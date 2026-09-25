@@ -6,6 +6,12 @@
 @source '../../vendor/livewire/flux-pro/stubs/**/*.blade.php';
 @source '../../vendor/livewire/flux/stubs/**/*.blade.php';
 
+/* Clip insets of the ported segmented-control pill, registered so each edge can transition on its own. */
+@property --seg-t { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --seg-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --seg-b { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --seg-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {

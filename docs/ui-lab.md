@@ -68,6 +68,13 @@ Lista completa: `gh api 'repos/xevrion/ui-lab/git/trees/main?recursive=1' --jq '
 
 ## Portados
 
-| Componente | Arquivo | Usado em |
-|---|---|---|
-| _nenhum ainda_ | | |
+| Componente | Arquivo | Usado em | Diferenças do original |
+|---|---|---|---|
+| `number-stepper` | `components/lab/number-stepper.blade.php` + `js/lab/number-stepper.js` | séries e descanso do treino, dias do programa | número rola inteiro (não dígito a dígito); compacto abaixo de `sm` |
+| `segmented-control` | `components/lab/segmented-control.blade.php` + `js/lab/segmented-control.js` | abas A/B/C, validade do programa | molas viram transições CSS por borda via `@property --seg-*` |
+| `reorder-list` | `components/lab/reorder-list.blade.php`, `reorder-handle.blade.php` + `js/lab/reorder-list.js` | exercícios do treino | arraste é o `wire:sort` do Livewire; teclado e anúncios portados |
+| `combobox` | `components/lab/combobox.blade.php` + `js/lab/combobox.js` | adicionar exercício ao treino | resultados vêm do servidor; sem a animação do avatar |
+
+Validação no navegador: roteiro Playwright (login, abas por clique e teclado, stepper
+persistindo após reload, reordenação por teclado com anúncio, combobox com setas + Enter,
+viewport 390px sem rolagem horizontal).
