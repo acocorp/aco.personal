@@ -71,6 +71,14 @@ class Student extends Model
         $query->where($this->qualifyColumn('personal_id'), $user->id);
     }
 
+    /**
+     * Age in full years, or null when the birth date is unknown.
+     */
+    public function age(): ?int
+    {
+        return $this->birth_date?->age;
+    }
+
     protected function casts(): array
     {
         return [

@@ -9,6 +9,11 @@ Route::prefix('{current_team}')
     ->middleware(['auth', 'verified', EnsureTeamMembership::class])
     ->group(function () {
         Route::view('dashboard', 'dashboard')->name('dashboard');
+
+        Route::livewire('students', 'pages::students.index')->name('students.index');
+        Route::livewire('students/create', 'pages::students.create')->name('students.create');
+        Route::livewire('students/{student}', 'pages::students.show')->name('students.show');
+        Route::livewire('students/{student}/edit', 'pages::students.edit')->name('students.edit');
     });
 
 require __DIR__.'/settings.php';
