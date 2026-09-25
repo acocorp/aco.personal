@@ -13,7 +13,11 @@ enum TeamRole: string
      */
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::Owner => __('Owner'),
+            self::Admin => __('Admin'),
+            self::Member => __('Member'),
+        };
     }
 
     /**

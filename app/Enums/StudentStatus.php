@@ -10,8 +10,8 @@ enum StudentStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Active => __('Ativo'),
-            self::Inactive => __('Inativo'),
+            self::Active => __('Active'),
+            self::Inactive => __('Inactive'),
         };
     }
 }
