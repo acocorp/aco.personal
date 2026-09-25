@@ -14,6 +14,8 @@ Route::prefix('{current_team}')
         Route::livewire('students/create', 'pages::students.create')->name('students.create');
         Route::livewire('students/{student}', 'pages::students.show')->name('students.show');
         Route::livewire('students/{student}/edit', 'pages::students.edit')->name('students.edit');
+
+        Route::livewire('profiles', 'pages::profiles.index')->name('profiles.index');
     });
 
 require __DIR__.'/settings.php';

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Actions\ProfileTemplates\CreateDefaultProfileTemplates;
+use App\Models\Team;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +26,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        Team::created(fn (Team $team) => app(CreateDefaultProfileTemplates::class)->handle($team));
     }
 
     /**

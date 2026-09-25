@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -20,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string $ulid
  * @property int $team_id
  * @property int $personal_id
+ * @property int|null $profile_template_id
  * @property string $name
  * @property string|null $phone
  * @property Carbon|null $birth_date
@@ -27,7 +29,7 @@ use Illuminate\Support\Carbon;
  * @property StudentStatus $status
  * @property Carbon|null $consent_at
  */
-#[Fillable(['personal_id', 'name', 'phone', 'birth_date', 'goal', 'status', 'consent_at'])]
+#[Fillable(['personal_id', 'profile_template_id', 'name', 'phone', 'birth_date', 'goal', 'status', 'consent_at'])]
 class Student extends Model
 {
     /** @use HasFactory<StudentFactory> */
@@ -52,6 +54,30 @@ class Student extends Model
     public function personal(): BelongsTo
     {
         return $this->belongsTo(User::class, 'personal_id');
+    }
+
+    /**
+     * @return BelongsTo<ProfileTemplate, $this>
+     */
+    public function profileTemplate(): BelongsTo
+    {
+        return $this->belongsTo(ProfileTemplate::class);
+    }
+
+    /**
+     * @return HasMany<StudentTag, $this>
+     */
+    public function tags(): HasMany
+    {
+        return $this->hasMany(StudentTag::class)->orderBy('name');
+    }
+
+    /**
+     * @return HasMany<StudentRestriction, $this>
+     */
+    public function restrictions(): HasMany
+    {
+        return $this->hasMany(StudentRestriction::class)->orderBy('severity')->orderBy('target_name');
     }
 
     /**
