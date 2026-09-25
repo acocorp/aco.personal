@@ -14,6 +14,8 @@ Route::prefix('{current_team}')
         Route::livewire('students/create', 'pages::students.create')->name('students.create');
         Route::livewire('students/{student}', 'pages::students.show')->name('students.show');
         Route::livewire('students/{student}/edit', 'pages::students.edit')->name('students.edit');
+        Route::livewire('students/{student}/programs/create', 'pages::programs.create')->name('programs.create');
+        Route::livewire('students/{student}/programs/{program}', 'pages::programs.show')->name('programs.show');
 
         Route::livewire('profiles', 'pages::profiles.index')->name('profiles.index');
         Route::livewire('exercises', 'pages::exercises.index')->name('exercises.index');

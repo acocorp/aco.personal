@@ -72,6 +72,44 @@ new class extends Component {
         </flux:card>
     </div>
 
+    <flux:card class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <flux:heading>{{ __('Programs') }}</flux:heading>
+                <flux:text>{{ __('Workouts with a validity period. Renew when they expire.') }}</flux:text>
+            </div>
+            @can('update', $student)
+                <flux:button size="sm" icon="plus" :href="route('programs.create', $student)" wire:navigate data-test="program-new">{{ __('New program') }}</flux:button>
+            @endcan
+        </div>
+
+        <div class="space-y-2" data-test="student-programs">
+            @forelse ($student->programs()->withCount('workouts')->get() as $program)
+                @php($status = $program->status())
+                <a
+                    href="{{ route('programs.show', ['student' => $student, 'program' => $program]) }}"
+                    wire:navigate
+                    wire:key="program-{{ $program->ulid }}"
+                    class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 p-3 transition hover:border-zinc-300 dark:border-zinc-700 dark:hover:border-zinc-600"
+                >
+                    <div class="min-w-0">
+                        <div class="truncate font-medium">{{ $program->name }}</div>
+                        <flux:text class="text-sm">
+                            {{ $program->starts_on->format('d/m') }} – {{ $program->ends_on->format('d/m/Y') }}
+                            · {{ trans_choice(':count workout|:count workouts', $program->workouts_count) }}
+                            @if (in_array($status, [App\Enums\ProgramStatus::Active, App\Enums\ProgramStatus::Expiring], true))
+                                · {{ trans_choice(':count day left|:count days left', $program->daysLeft()) }}
+                            @endif
+                        </flux:text>
+                    </div>
+                    <flux:badge size="sm" :color="$status->color()">{{ $status->label() }}</flux:badge>
+                </a>
+            @empty
+                <flux:text>{{ __('No programs yet.') }}</flux:text>
+            @endforelse
+        </div>
+    </flux:card>
+
     <livewire:pages::students.restrictions-panel :student="$student" />
 
     <livewire:pages::students.profile-panel :student="$student" />
