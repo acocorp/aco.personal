@@ -94,6 +94,14 @@ class Student extends Model
     }
 
     /**
+     * @return HasMany<Program, $this>
+     */
+    public function programs(): HasMany
+    {
+        return $this->hasMany(Program::class)->orderByDesc('starts_on')->orderByDesc('id');
+    }
+
+    /**
      * @return HasMany<StudentNote, $this>
      */
     public function notes(): HasMany
