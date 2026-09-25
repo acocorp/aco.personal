@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Data\CatalogExercise;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
@@ -34,6 +35,91 @@ class KronoGymApi
             ])
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
+    }
+
+    /**
+     * The whole exercise catalog, compacted (no instructions or media) and cached.
+     *
+     * The API has no name search and pages at most 100 items, so the catalog is
+     * fetched page by page and searched locally. A partial failure caches nothing.
+     *
+     * @return Collection<int, CatalogExercise>
+     */
+    public function exercises(): Collection
+    {
+        $cacheKey = 'kronos_gym_api:exercises';
+
+        /** @var list<array<string, mixed>> $rows */
+        $rows = Cache::get($cacheKey) ?? $this->fetchExercises();
+
+        if ($rows !== [] && ! Cache::has($cacheKey)) {
+            Cache::put($cacheKey, $rows, (int) config('services.kronos_gym_api.cache_ttl'));
+        }
+
+        return collect($rows)->map(fn (array $row) => CatalogExercise::fromSnapshot($row));
+    }
+
+    /**
+     * Drop cached catalog data so the next read fetches fresh data.
+     */
+    public function flush(): void
+    {
+        Cache::forget('kronos_gym_api:muscles');
+        Cache::forget('kronos_gym_api:exercises');
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function fetchExercises(): array
+    {
+        $rows = [];
+        $page = 1;
+
+        try {
+            do {
+                $response = $this->request()
+                    ->get('/api/v1/exercicios', ['limite' => 100, 'pagina' => $page])
+                    ->throw()
+                    ->json();
+
+                foreach ($response['dados'] ?? [] as $exercise) {
+                    $rows[] = $this->compact($exercise)->toSnapshot();
+                }
+
+                $pages = (int) ($response['paginas'] ?? 1);
+                $page++;
+            } while ($page <= $pages);
+        } catch (ConnectionException|RequestException $e) {
+            Log::warning('kronos_gym_api catalog fetch failed', ['page' => $page, 'error' => $e->getMessage()]);
+
+            return [];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  array<string, mixed>  $exercise
+     */
+    private function compact(array $exercise): CatalogExercise
+    {
+        $muscles = fn (array $list) => array_values(array_map(fn (array $muscle) => [
+            'slug' => $muscle['slug'],
+            'name' => $muscle['nome'],
+            'group' => $muscle['grupo'],
+        ], $list));
+
+        return new CatalogExercise(
+            source: CatalogExercise::SOURCE_API,
+            ref: $exercise['slug'],
+            name: $exercise['nome'],
+            nameEn: $exercise['nome_en'] ?? null,
+            primaryMuscles: $muscles($exercise['musculos_primarios'] ?? []),
+            auxMuscles: $muscles($exercise['musculos_auxiliares'] ?? []),
+            equipment: array_values(array_map(fn (array $item) => $item['nome'], $exercise['equipamentos'] ?? [])),
+            level: $exercise['nivel'] ?? null,
+        );
     }
 
     /**

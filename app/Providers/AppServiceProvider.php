@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Actions\ProfileTemplates\CreateDefaultProfileTemplates;
 use App\Models\Team;
+use App\Services\ExerciseCatalog;
+use App\Services\KronoGymApi;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +19,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One instance per request, so the catalog and aliases are loaded once.
+        $this->app->scoped(KronoGymApi::class);
+        $this->app->scoped(ExerciseCatalog::class);
     }
 
     /**

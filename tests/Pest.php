@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /*
@@ -44,7 +45,38 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Fakes kronos_gym_api with a tiny catalog: three muscles and four exercises,
+ * split across two pages to exercise pagination.
+ */
+function fakeKronoGymApi(): void
 {
-    // ..
+    $muscle = fn (string $slug, string $name, string $group) => ['id' => $slug, 'nome' => $name, 'nomeEn' => null, 'slug' => $slug, 'grupo' => $group];
+    $lombar = $muscle('lombar', 'Lombar', 'costas');
+    $dorsal = $muscle('latissimo-dorso', 'Latíssimo do Dorso', 'costas');
+    $quadriceps = $muscle('quadriceps', 'Quadríceps', 'pernas');
+
+    $exercise = fn (string $slug, string $name, string $nameEn, array $primary, array $aux = []) => [
+        'id' => $slug, 'slug' => $slug, 'nome' => $name, 'nome_en' => $nameEn, 'nivel' => 'iniciante',
+        'musculos_primarios' => $primary, 'musculos_auxiliares' => $aux,
+        'equipamentos' => [['nome' => 'Máquina', 'slug' => 'maquina']],
+    ];
+
+    Http::fake([
+        '*/api/v1/musculos' => Http::response([$lombar, $dorsal, $quadriceps]),
+        '*/api/v1/exercicios?limite=100&pagina=1' => Http::response([
+            'total' => 4, 'pagina' => 1, 'paginas' => 2, 'limite' => 100,
+            'dados' => [
+                $exercise('lat-pulldown', 'Puxar para baixo', 'Wide-Grip Lat Pulldown', [$dorsal]),
+                $exercise('leg-extensions', 'Extensões de pernas', 'Leg Extensions', [$quadriceps]),
+            ],
+        ]),
+        '*/api/v1/exercicios?limite=100&pagina=2' => Http::response([
+            'total' => 4, 'pagina' => 2, 'paginas' => 2, 'limite' => 100,
+            'dados' => [
+                $exercise('barbell-squat', 'Agachamento com barra', 'Barbell Squat', [$quadriceps], [$lombar]),
+                $exercise('stiff-legged-deadlift', 'Levantamento terra', 'Stiff-Legged Barbell Deadlift', [$lombar]),
+            ],
+        ]),
+    ]);
 }

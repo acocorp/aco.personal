@@ -9,3 +9,5 @@ Schedule::call(function () {
         ->where('expires_at', '<', now())
         ->delete();
 })->daily()->description('Delete expired team invitations');
+
+Schedule::command('catalog:warm')->dailyAt('04:00')->description('Refresh the cached exercise catalog');

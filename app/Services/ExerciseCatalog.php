@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Services;
+
+use App\Data\CatalogExercise;
+use App\Models\CustomExercise;
+use App\Models\ExerciseAlias;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+
+/**
+ * Searches the gym API catalog together with the current team's custom
+ * exercises and aliases, understanding Brazilian gym jargon.
+ */
+class ExerciseCatalog
+{
+    public const DEFAULT_LIMIT = 30;
+
+    /** Words that carry no meaning in an exercise search. */
+    private const STOPWORDS = ['a', 'o', 'e', 'de', 'da', 'do', 'das', 'dos', 'com', 'na', 'no', 'em', 'para'];
+
+    /** @var Collection<int, CatalogExercise>|null */
+    private ?Collection $exercises = null;
+
+    /** @var Collection<string, list<string>>|null */
+    private ?Collection $aliases = null;
+
+    public function __construct(private KronoGymApi $api)
+    {
+        //
+    }
+
+    /**
+     * @return Collection<int, CatalogExercise>
+     */
+    public function search(string $query, ?string $muscleGroup = null, int $limit = self::DEFAULT_LIMIT): Collection
+    {
+        $normalized = self::normalize($query);
+        $tokens = $this->tokens($normalized);
+
+        return $this->all()
+            ->when($muscleGroup, fn (Collection $all) => $all->filter(
+                fn (CatalogExercise $exercise) => collect($exercise->primaryMuscles)->contains('group', $muscleGroup)
+            ))
+            ->map(fn (CatalogExercise $exercise) => [
+                'exercise' => $exercise,
+                'score' => $this->score($exercise, $normalized, $tokens),
+            ])
+            ->filter(fn (array $hit) => $hit['score'] !== null)
+            ->sortBy([
+                fn (array $a, array $b) => $a['score'] <=> $b['score'],
+                fn (array $a, array $b) => strlen($a['exercise']->name) <=> strlen($b['exercise']->name),
+            ])
+            ->take($limit)
+            ->pluck('exercise')
+            ->values();
+    }
+
+    public function find(string $key): ?CatalogExercise
+    {
+        [$source, $ref] = array_pad(explode(':', $key, 2), 2, '');
+
+        return match ($source) {
+            CatalogExercise::SOURCE_CUSTOM => CustomExercise::find((int) $ref)?->toCatalogExercise(),
+            CatalogExercise::SOURCE_API => $this->apiExercises()->first(fn (CatalogExercise $exercise) => $exercise->ref === $ref),
+            default => null,
+        };
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function aliasesFor(string $key): array
+    {
+        return $this->aliases()->get($key, []);
+    }
+
+    /**
+     * Drop the memoized aliases after they change within the same request.
+     */
+    public function forgetAliases(): void
+    {
+        $this->aliases = null;
+    }
+
+    public static function normalize(string $value): string
+    {
+        return Str::of($value)->ascii()->lower()->squish()->toString();
+    }
+
+    /**
+     * @return Collection<int, CatalogExercise>
+     */
+    private function all(): Collection
+    {
+        return CustomExercise::query()->orderBy('name')->get()
+            ->map(fn (CustomExercise $exercise) => $exercise->toCatalogExercise())
+            ->concat($this->apiExercises());
+    }
+
+    /**
+     * @return Collection<int, CatalogExercise>
+     */
+    private function apiExercises(): Collection
+    {
+        return $this->exercises ??= $this->api->exercises();
+    }
+
+    /**
+     * @return Collection<string, list<string>>
+     */
+    private function aliases(): Collection
+    {
+        if ($this->aliases === null) {
+            /** @var Collection<string, list<string>> $aliases */
+            $aliases = ExerciseAlias::query()->get(['exercise_key', 'alias'])
+                ->groupBy('exercise_key')
+                ->map(fn (Collection $rows) => $rows->pluck('alias')->values()->all());
+
+            $this->aliases = $aliases;
+        }
+
+        return $this->aliases;
+    }
+
+    /**
+     * Each token is a list of alternatives; an exercise matches a token when it
+     * contains any of them. Multi-word jargon ("barra fixa") is one token.
+     *
+     * @return list<list<string>>
+     */
+    private function tokens(string $query): array
+    {
+        /** @var array<string, list<string>> $synonyms */
+        $synonyms = config('exercise_synonyms', []);
+        $tokens = [];
+        $rest = " {$query} ";
+
+        $phrases = array_values(array_filter(array_keys($synonyms), fn (string $key) => str_contains($key, ' ')));
+        usort($phrases, fn (string $a, string $b) => strlen($b) <=> strlen($a));
+
+        foreach ($phrases as $phrase) {
+            if (str_contains($rest, " {$phrase} ")) {
+                $tokens[] = [$phrase, ...array_map(self::normalize(...), $synonyms[$phrase])];
+                $rest = str_replace(" {$phrase} ", ' ', $rest);
+            }
+        }
+
+        $words = array_diff(array_filter(explode(' ', trim($rest))), self::STOPWORDS);
+
+        foreach ($words as $word) {
+            $tokens[] = [$word, ...array_map(self::normalize(...), $synonyms[$word] ?? [])];
+        }
+
+        return $tokens;
+    }
+
+    /**
+     * Lower is better; null means no match.
+     *
+     * @param  list<list<string>>  $tokens
+     */
+    private function score(CatalogExercise $exercise, string $query, array $tokens): ?int
+    {
+        if ($tokens === []) {
+            return 3;
+        }
+
+        $name = self::normalize($exercise->name);
+        $aliases = self::normalize(implode(' | ', $this->aliasesFor($exercise->key())));
+        $haystack = $name.' | '.self::normalize((string) $exercise->nameEn).' | '.$aliases;
+
+        foreach ($tokens as $alternatives) {
+            if (! collect($alternatives)->contains(fn (string $alternative) => str_contains($haystack, $alternative))) {
+                return null;
+            }
+        }
+
+        return match (true) {
+            str_starts_with($name, $query) => 0,
+            $aliases !== '' && str_contains($aliases, $query) => 1,
+            str_contains($name, $query) => 2,
+            default => 3,
+        };
+    }
+}
