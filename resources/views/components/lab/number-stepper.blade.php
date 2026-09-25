@@ -13,7 +13,7 @@
     x-data="labNumberStepper({ min: {{ (int) $min }}, max: {{ (int) $max }}, step: {{ (int) $step }} })"
     x-modelable="value"
     {{ $attributes->whereStartsWith('wire:model') }}
-    {{ $attributes->whereDoesntStartWith('wire:model')->class('inline-flex h-10 sm:h-11 items-center rounded-full bg-zinc-100 p-1 shadow-raised outline-offset-2 outline-zinc-900 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-solid dark:bg-zinc-900 dark:outline-zinc-100') }}
+    {{ $attributes->whereDoesntStartWith('wire:model')->class('inline-flex w-fit h-10 sm:h-11 items-center rounded-full bg-zinc-100 p-1 shadow-raised outline-offset-2 outline-zinc-900 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-solid dark:bg-zinc-900 dark:outline-zinc-100') }}
 >
     @foreach ([['-', -1, 'Decrease', 'M3.5 8h9'], ['+', 1, 'Increase', 'M3.5 8h9M8 3.5v9']] as [$key, $sign, $action, $path])
         @if ($sign === 1)
