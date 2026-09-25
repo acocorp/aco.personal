@@ -102,6 +102,14 @@ class Student extends Model
     }
 
     /**
+     * @return HasMany<Appointment, $this>
+     */
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class)->orderBy('starts_at');
+    }
+
+    /**
      * @return HasMany<StudentNote, $this>
      */
     public function notes(): HasMany

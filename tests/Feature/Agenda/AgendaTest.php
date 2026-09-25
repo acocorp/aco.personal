@@ -1,0 +1,193 @@
+<?php
+
+use App\Actions\Appointments\DeleteAppointments;
+use App\Actions\Appointments\FindOverlaps;
+use App\Actions\Appointments\ScheduleAppointments;
+use App\Enums\AppointmentStatus;
+use App\Enums\TeamRole;
+use App\Models\Appointment;
+use App\Models\Student;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Livewire\Livewire;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Carbon::setTestNow('2026-09-28 10:00'); // a Monday
+    $this->actingAs($this->owner = User::factory()->create());
+    $this->student = Student::factory()->ownedBy($this->owner)->create(['name' => 'Maria']);
+});
+
+afterEach(fn () => Carbon::setTestNow());
+
+function teamMember(User $owner): User
+{
+    $member = User::factory()->create();
+    $owner->currentTeam->members()->attach($member, ['role' => TeamRole::Member->value]);
+    $member->switchTeam($owner->currentTeam);
+
+    return $member->fresh();
+}
+
+describe('scheduling', function () {
+    it('schedules a weekly series with the student personal', function () {
+        $created = app(ScheduleAppointments::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60, weeks: 4);
+
+        expect($created)->toHaveCount(4)
+            ->and($created->pluck('series_id')->unique())->toHaveCount(1)
+            ->and($created->last()->starts_at->toDateTimeString())->toBe('2026-10-20 07:00:00')
+            ->and($created->first()->ends_at->format('H:i'))->toBe('08:00')
+            ->and($created->first()->personal_id)->toBe($this->owner->id);
+    });
+
+    it('warns about clashes but ignores canceled sessions', function () {
+        $existing = app(ScheduleAppointments::class)->handle($this->student, Carbon::parse('2026-09-29 07:30'), 60)->first();
+        $other = Student::factory()->ownedBy($this->owner)->create();
+
+        expect(app(FindOverlaps::class)->handle($this->owner->id, Carbon::parse('2026-09-29 07:00'), 60))->toHaveCount(1)
+            ->and(app(FindOverlaps::class)->handle($this->owner->id, Carbon::parse('2026-09-29 08:30'), 60))->toBeEmpty();
+
+        $existing->update(['status' => AppointmentStatus::Canceled]);
+
+        expect(app(FindOverlaps::class)->handle($this->owner->id, Carbon::parse('2026-09-29 07:00'), 60))->toBeEmpty();
+    });
+
+    it('asks before scheduling over another session, then schedules on confirmation', function () {
+        app(ScheduleAppointments::class)->handle($this->student, Carbon::parse('2026-09-30 07:00'), 60);
+        $other = Student::factory()->ownedBy($this->owner)->create(['name' => 'João']);
+
+        $page = Livewire::test('pages::agenda.index')
+            ->call('create', '2026-09-30')
+            ->set('studentId', $other->id)
+            ->set('time', '07:30')
+            ->call('schedule')
+            ->assertSee('This time clashes with other sessions');
+
+        expect(Appointment::count())->toBe(1);
+
+        $page->call('schedule', true);
+
+        expect(Appointment::count())->toBe(2);
+    });
+
+    it('schedules from the page with weekly repeat', function () {
+        Livewire::test('pages::agenda.index')
+            ->call('create', '2026-09-29', $this->student->id)
+            ->set('time', '18:00')
+            ->set('minutes', 45)
+            ->set('repeat', true)
+            ->set('weeks', 3)
+            ->call('schedule')
+            ->assertHasNoErrors();
+
+        expect(Appointment::count())->toBe(3)
+            ->and(Appointment::first()->durationInMinutes())->toBe(45);
+    });
+
+    it('rejects scheduling a student the personal cannot see', function () {
+        $personal = teamMember($this->owner);
+        $this->actingAs($personal);
+
+        Livewire::test('pages::agenda.index')
+            ->set('studentId', $this->student->id)
+            ->set('date', '2026-09-29')
+            ->call('schedule')
+            ->assertHasErrors(['studentId']);
+
+        expect(Appointment::count())->toBe(0);
+    });
+
+    it('opens the modal preselected when coming from the student page', function () {
+        $this->get(route('agenda.index', ['current_team' => $this->owner->currentTeam->slug, 'aluno' => $this->student->ulid]))->assertOk();
+
+        Livewire::withQueryParams(['aluno' => $this->student->ulid])
+            ->test('pages::agenda.index')
+            ->assertSet('studentId', $this->student->id);
+    });
+});
+
+describe('week view', function () {
+    it('shows the week sessions and moves between weeks', function () {
+        app(ScheduleAppointments::class)->handle($this->student, Carbon::parse('2026-10-01 07:00'), 60);
+        app(ScheduleAppointments::class)->handle($this->student, Carbon::parse('2026-10-08 07:00'), 60);
+
+        Livewire::test('pages::agenda.index')
+            ->assertSet('week', '2026-09-28')
+            ->assertSeeHtml('data-test="appointment"')
+            ->call('nextWeek')
+            ->assertSet('week', '2026-10-05')
+            ->call('nextWeek')
+            ->assertDontSeeHtml('data-test="appointment"')
+            ->call('thisWeek')
+            ->assertSet('week', '2026-09-28');
+    });
+
+    it('shows a personal only their own sessions and the owner everyone', function () {
+        $personal = teamMember($this->owner);
+        $theirs = Student::factory()->ownedBy($personal)->create(['name' => 'Carla']);
+        app(ScheduleAppointments::class)->handle($theirs, Carbon::parse('2026-09-29 07:00'), 60);
+        app(ScheduleAppointments::class)->handle($this->student, Carbon::parse('2026-09-29 09:00'), 60);
+
+        Livewire::test('pages::agenda.index')->assertSee('Carla')->assertSee('Maria');
+
+        $this->actingAs($personal);
+
+        Livewire::test('pages::agenda.index')->assertSee('Carla')->assertDontSee('Maria');
+    });
+
+    it('hides other teams sessions', function () {
+        app(ScheduleAppointments::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60);
+
+        $this->actingAs(User::factory()->create());
+
+        expect(Appointment::count())->toBe(0);
+        Livewire::test('pages::agenda.index')->assertDontSee('Maria');
+    });
+});
+
+describe('managing a session', function () {
+    it('marks a session as done and keeps the note encrypted', function () {
+        $appointment = app(ScheduleAppointments::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60)->first();
+
+        Livewire::test('pages::agenda.index')
+            ->call('open', $appointment->ulid)
+            ->set('notes', 'Treinou bem, sem dor')
+            ->call('saveSelected')
+            ->call('open', $appointment->ulid)
+            ->call('setStatus', 'done');
+
+        expect($appointment->fresh()->status)->toBe(AppointmentStatus::Done)
+            ->and($appointment->fresh()->notes)->toBe('Treinou bem, sem dor')
+            ->and(DB::table('appointments')->value('notes'))->not->toContain('dor');
+    });
+
+    it('removes a session or it and the following ones of the series', function () {
+        $series = app(ScheduleAppointments::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60, weeks: 5);
+
+        app(DeleteAppointments::class)->handle($series[4]);
+        expect(Appointment::count())->toBe(4);
+
+        Livewire::test('pages::agenda.index')->call('open', $series[1]->ulid)->call('deleteSelected', true);
+
+        expect(Appointment::orderBy('starts_at')->pluck('id')->all())->toBe([$series[0]->id]);
+    });
+
+    it('does not open a session of another team', function () {
+        $appointment = app(ScheduleAppointments::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60)->first();
+
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::agenda.index')->call('open', $appointment->ulid)->assertNotFound();
+    });
+
+    it('shows next sessions on the student page', function () {
+        app(ScheduleAppointments::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60, weeks: 2);
+
+        $this->get(route('students.show', ['current_team' => $this->owner->currentTeam->slug, 'student' => $this->student->ulid]))
+            ->assertOk()
+            ->assertSee('Next sessions')
+            ->assertSeeInOrder(['29/09', '06/10']);
+    });
+});

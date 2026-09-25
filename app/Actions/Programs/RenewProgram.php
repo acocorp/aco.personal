@@ -5,7 +5,7 @@ namespace App\Actions\Programs;
 use App\Models\Program;
 use App\Models\Workout;
 use App\Models\WorkoutItem;
-use Illuminate\Support\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 class RenewProgram
@@ -16,7 +16,7 @@ class RenewProgram
      * The copy starts the day after the original ends, or today if it already
      * expired, so renewing early never overlaps and renewing late never backdates.
      */
-    public function handle(Program $program, ?Carbon $today = null): Program
+    public function handle(Program $program, ?CarbonInterface $today = null): Program
     {
         $today = ($today ?? now())->copy()->startOfDay();
         $startsOn = $program->ends_on->copy()->addDay()->max($today);

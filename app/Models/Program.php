@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProgramStatus;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -76,7 +77,7 @@ class Program extends Model
         return $this->belongsTo(self::class, 'renewed_from_id');
     }
 
-    public function status(?Carbon $today = null): ProgramStatus
+    public function status(?CarbonInterface $today = null): ProgramStatus
     {
         $today = ($today ?? now())->copy()->startOfDay();
 
@@ -91,7 +92,7 @@ class Program extends Model
     /**
      * Whole days left until the end date, zero once it has passed.
      */
-    public function daysLeft(?Carbon $today = null): int
+    public function daysLeft(?CarbonInterface $today = null): int
     {
         $today = ($today ?? now())->copy()->startOfDay();
 

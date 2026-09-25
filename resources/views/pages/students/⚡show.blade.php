@@ -110,6 +110,27 @@ new class extends Component {
         </div>
     </flux:card>
 
+    <flux:card class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <flux:heading>{{ __('Next sessions') }}</flux:heading>
+            @can('update', $student)
+                <flux:button size="sm" icon="plus" :href="route('agenda.index', ['aluno' => $student->ulid])" wire:navigate data-test="student-schedule">{{ __('Schedule') }}</flux:button>
+            @endcan
+        </div>
+
+        <div class="space-y-1" data-test="student-sessions">
+            @forelse ($student->appointments()->where('starts_at', '>=', now()->startOfDay())->where('status', '!=', 'canceled')->limit(5)->get() as $appointment)
+                <div wire:key="session-{{ $appointment->ulid }}" class="flex items-center gap-2 text-sm">
+                    <x-lab.status-badge :status="$appointment->status" />
+                    <span class="capitalize">{{ $appointment->starts_at->translatedFormat('D d/m') }}</span>
+                    <span class="tabular-nums text-zinc-500">{{ $appointment->starts_at->format('H:i') }}–{{ $appointment->ends_at->format('H:i') }}</span>
+                </div>
+            @empty
+                <flux:text>{{ __('No sessions scheduled.') }}</flux:text>
+            @endforelse
+        </div>
+    </flux:card>
+
     <livewire:pages::students.restrictions-panel :student="$student" />
 
     <livewire:pages::students.profile-panel :student="$student" />

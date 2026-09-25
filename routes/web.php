@@ -19,6 +19,7 @@ Route::prefix('{current_team}')
 
         Route::livewire('profiles', 'pages::profiles.index')->name('profiles.index');
         Route::livewire('exercises', 'pages::exercises.index')->name('exercises.index');
+        Route::livewire('agenda', 'pages::agenda.index')->name('agenda.index');
     });
 
 require __DIR__.'/settings.php';
