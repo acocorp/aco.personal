@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * @property int $id
@@ -33,7 +35,18 @@ use Illuminate\Support\Carbon;
 class Student extends Model
 {
     /** @use HasFactory<StudentFactory> */
-    use BelongsToTeam, HasFactory, HasUlids, SoftDeletes;
+    use BelongsToTeam, HasFactory, HasUlids, LogsActivity, SoftDeletes;
+
+    /**
+     * Only non-sensitive fields reach the activity log; goal and notes stay out of it.
+     */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['status', 'personal_id'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges();
+    }
 
     /**
      * @return array<int, string>
@@ -78,6 +91,14 @@ class Student extends Model
     public function restrictions(): HasMany
     {
         return $this->hasMany(StudentRestriction::class)->orderBy('severity')->orderBy('target_name');
+    }
+
+    /**
+     * @return HasMany<StudentNote, $this>
+     */
+    public function notes(): HasMany
+    {
+        return $this->hasMany(StudentNote::class)->latest();
     }
 
     /**

@@ -75,4 +75,6 @@ new class extends Component {
     <livewire:pages::students.restrictions-panel :student="$student" />
 
     <livewire:pages::students.profile-panel :student="$student" />
+
+    <livewire:pages::students.timeline-panel :student="$student" />
 </section>

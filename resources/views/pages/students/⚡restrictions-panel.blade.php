@@ -3,8 +3,10 @@
 use App\Enums\RestrictionSeverity;
 use App\Enums\RestrictionTarget;
 use App\Models\Student;
+use App\Models\StudentRestriction;
 use App\Services\KronoGymApi;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -37,7 +39,7 @@ new class extends Component {
 
         [$type, $slug] = explode(':', $this->target, 2);
 
-        $this->student->restrictions()->updateOrCreate(
+        $restriction = $this->student->restrictions()->updateOrCreate(
             ['target_type' => $type, 'target_slug' => $slug],
             [
                 'target_name' => $this->targets[$this->target],
@@ -45,6 +47,8 @@ new class extends Component {
                 'note' => blank($this->note) ? null : $this->note,
             ],
         );
+
+        $this->logRestriction($restriction->wasRecentlyCreated ? 'restriction_added' : 'restriction_updated', $restriction);
 
         $this->reset('target', 'note');
         $this->severity = RestrictionSeverity::Avoid->value;
@@ -55,9 +59,30 @@ new class extends Component {
     {
         Gate::authorize('update', $this->student);
 
-        $this->student->restrictions()->whereKey($restrictionId)->delete();
+        $restriction = $this->student->restrictions()->findOrFail($restrictionId);
+        $restriction->delete();
+
+        $this->logRestriction('restriction_removed', $restriction);
 
         unset($this->restrictions);
+    }
+
+    /**
+     * Timeline entry on the student. The free-text note stays out of the log.
+     */
+    private function logRestriction(string $event, StudentRestriction $restriction): void
+    {
+        activity()
+            ->performedOn($this->student)
+            ->causedBy(Auth::user())
+            ->event($event)
+            ->withProperties([
+                'target_name' => $restriction->target_name,
+                'severity' => $restriction->severity->value,
+            ])
+            ->log($event);
+
+        $this->dispatch('student-history-changed');
     }
 
     /**
