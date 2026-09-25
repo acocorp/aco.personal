@@ -20,6 +20,9 @@
                     <flux:sidebar.item icon="users" :href="route('students.index')" :current="request()->routeIs('students.*')" wire:navigate>
                         {{ __('Students') }}
                     </flux:sidebar.item>
+                    <flux:sidebar.item icon="bolt" :href="route('exercises.index')" :current="request()->routeIs('exercises.*')" wire:navigate>
+                        {{ __('Exercises') }}
+                    </flux:sidebar.item>
                     @can('create', App\Models\ProfileTemplate::class)
                         <flux:sidebar.item icon="tag" :href="route('profiles.index')" :current="request()->routeIs('profiles.*')" wire:navigate>
                             {{ __('Profiles') }}
