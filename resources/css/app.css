@@ -23,6 +23,13 @@
     --color-zinc-900: #171717;
     --color-zinc-950: #0a0a0a;
 
+    /* From xevrion/ui-lab: raised surfaces and its ease-out curve, for ported components. */
+    --shadow-raised:
+        0 0 0 1px oklch(0 0 0 / 0.06),
+        0 1px 2px oklch(0 0 0 / 0.06),
+        0 6px 16px -6px oklch(0 0 0 / 0.12);
+    --ease-lab: cubic-bezier(0.23, 1, 0.32, 1);
+
     --color-accent: var(--color-neutral-800);
     --color-accent-content: var(--color-neutral-800);
     --color-accent-foreground: var(--color-white);
@@ -30,6 +37,10 @@
 
 @layer theme {
     .dark {
+        --shadow-raised:
+            0 0 0 1px oklch(1 0 0 / 0.08),
+            0 1px 2px oklch(0 0 0 / 0.4),
+            0 6px 16px -6px oklch(0 0 0 / 0.6);
         --color-accent: var(--color-white);
         --color-accent-content: var(--color-white);
         --color-accent-foreground: var(--color-neutral-800);
