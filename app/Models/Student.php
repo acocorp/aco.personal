@@ -110,6 +110,14 @@ class Student extends Model
     }
 
     /**
+     * @return HasMany<WorkoutSession, $this>
+     */
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(WorkoutSession::class)->orderByDesc('performed_on')->orderByDesc('id');
+    }
+
+    /**
      * @return HasMany<StudentNote, $this>
      */
     public function notes(): HasMany
