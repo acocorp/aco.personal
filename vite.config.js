@@ -9,9 +9,7 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/js/app.js',
-                /* @chisel-passkeys */
                 'resources/js/passkeys.js',
-                /* @end-chisel-passkeys */
             ],
             refresh: true,
             fonts: [
@@ -23,6 +21,10 @@ export default defineConfig({
         tailwindcss(),
     ]),
     server: {
+        host: '0.0.0.0',
+        port: 5174,
+        strictPort: true,
+        hmr: { host: 'localhost' },
         cors: true,
         watch: {
             ignored: [

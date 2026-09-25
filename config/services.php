@@ -18,6 +18,12 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
+    'kronos_gym_api' => [
+        'url' => env('KRONOS_GYM_API_URL', 'http://kronos-gym-api:3000'),
+        'cache_ttl' => (int) env('KRONOS_GYM_API_CACHE_TTL', 86400),
+        'timeout' => 5,
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],
