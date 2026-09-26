@@ -71,10 +71,10 @@ Lista completa: `gh api 'repos/xevrion/ui-lab/git/trees/main?recursive=1' --jq '
 | Componente | Arquivo | Usado em | Diferenças do original |
 |---|---|---|---|
 | `number-stepper` | `components/lab/number-stepper.blade.php` + `js/lab/number-stepper.js` | séries e descanso do treino, dias do programa | número rola inteiro (não dígito a dígito); compacto abaixo de `sm` |
-| `segmented-control` | `components/lab/segmented-control.blade.php` + `js/lab/segmented-control.js` | abas A/B/C, validade do programa, treino e esforço no registro de treino | molas viram transições CSS por borda via `@property --seg-*`; sem valor escolhido, a primeira opção recebe o Tab |
+| `segmented-control` | `components/lab/segmented-control.blade.php` + `js/lab/segmented-control.js` | abas A/B/C, validade da fase, treino e esforço no registro de treino, visão da agenda (mês/semana/lista) | molas viram transições CSS por borda via `@property --seg-*`; sem valor escolhido, a primeira opção recebe o Tab |
 | `reorder-list` | `components/lab/reorder-list.blade.php`, `reorder-handle.blade.php` + `js/lab/reorder-list.js` | exercícios do treino | arraste é o `wire:sort` do Livewire; teclado e anúncios portados |
 | `combobox` | `components/lab/combobox.blade.php` + `js/lab/combobox.js` | adicionar exercício ao treino | resultados vêm do servidor; sem a animação do avatar |
-| `status-picker` (só o badge) | `components/lab/status-badge.blade.php` | status dos atendimentos e dos treinos realizados | só a ideia de forma + cor por status; a escolha usa botões em grade; treino parcial é meio círculo, "não fez" usa o traço de "faltou" |
+| `status-picker` (só o badge) | `components/lab/status-badge.blade.php` | status dos atendimentos (agenda em mês, semana e lista) e dos treinos realizados | só a ideia de forma + cor por status; a escolha usa botões em grade; treino parcial é meio círculo, "não fez" usa o traço de "faltou" |
 | `toggle-switch` | `components/lab/toggle-switch.blade.php` + `js/lab/toggle-switch.js` | repetir atendimento toda semana, exercício feito no registro de treino | sem arrastar o botão; inclinação e assentamento em CSS |
 
 ## Avaliados e adiados

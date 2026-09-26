@@ -1,31 +1,69 @@
 <?php
 
+use App\Actions\Agenda\FindPhasesToRenew;
+use App\Actions\Agenda\ListAgendaEvents;
 use App\Actions\Appointments\DeleteAppointments;
 use App\Actions\Appointments\FindOverlaps;
 use App\Actions\Appointments\ScheduleAppointments;
+use App\Actions\Programs\RenewProgram;
+use App\Data\AgendaEvent;
+use App\Enums\AgendaLayer;
 use App\Enums\AppointmentStatus;
 use App\Enums\StudentStatus;
 use App\Livewire\Concerns\InteractsWithTeamPersonals;
 use App\Models\Appointment;
+use App\Models\Program;
 use App\Models\Student;
-use Flux\Flux;
 use Carbon\CarbonInterface;
-use Illuminate\Support\Facades\Date;
+use Flux\Flux;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
+/**
+ * The personal's agenda, Google Calendar style: month, week or a list over any
+ * period, with sessions, phases starting and ending and students joining as
+ * layers that turn on and off. Phases to renew are flagged on top.
+ */
 new #[Title('Agenda')] class extends Component {
     use InteractsWithTeamPersonals;
 
-    /** Monday of the visible week, Y-m-d. */
-    #[Url(as: 'semana', except: '')]
-    public string $week = '';
+    public const MODES = ['mes', 'semana', 'lista'];
+
+    /** Longest period the list shows at once, in days. */
+    public const MAX_LIST_DAYS = 366;
+
+    /** Height of one hour in the week grid, in pixels. */
+    public const HOUR_HEIGHT = 48;
+
+    #[Url(as: 'visao', keep: true)]
+    public string $mode = 'semana';
+
+    /** Whether the URL chose the mode; if not, phones start on the list. */
+    #[Locked]
+    public bool $modeChosen = false;
+
+    /** Any day of the month or week shown, Y-m-d. */
+    #[Url(as: 'data', except: '')]
+    public string $day = '';
+
+    /** Period of the list, Y-m-d. */
+    #[Url(as: 'de', except: '')]
+    public string $from = '';
+
+    #[Url(as: 'ate', except: '')]
+    public string $to = '';
+
+    /** @var list<string> Layers shown (AgendaLayer values). */
+    #[Url(as: 'mostrar')]
+    public array $layers = [];
 
     #[Url(as: 'personal', except: null)]
     public ?int $personalFilter = null;
@@ -57,7 +95,12 @@ new #[Title('Agenda')] class extends Component {
 
     public function mount(): void
     {
-        $this->week = $this->monday($this->week)->toDateString();
+        $this->modeChosen = request()->query->has('visao');
+        $this->mode = in_array($this->mode, self::MODES, true) ? $this->mode : 'semana';
+        $this->day = $this->parseDay($this->day)->toDateString();
+        $this->from = $this->parseDay($this->from)->toDateString();
+        $this->to = $this->parseDay($this->to ?: now()->addDays(30)->toDateString())->toDateString();
+        $this->layers = $this->layers === [] ? AgendaLayer::values() : $this->layers;
 
         if ($ulid = request()->query('aluno')) {
             $student = Student::visibleTo(Auth::user())->where('ulid', $ulid)->first();
@@ -68,33 +111,135 @@ new #[Title('Agenda')] class extends Component {
     }
 
     /**
-     * Not #[Computed]: the week changes mid-request (previous/next), and a memoized value would go stale.
+     * First and last day shown. Not #[Computed]: navigating changes it mid-request.
+     *
+     * @return array{0: CarbonInterface, 1: CarbonInterface}
      */
-    public function start(): CarbonInterface
+    public function period(): array
     {
-        return $this->monday($this->week);
+        $day = $this->parseDay($this->day);
+
+        if ($this->mode === 'mes') {
+            $first = $day->copy()->startOfMonth()->startOfWeek(CarbonInterface::MONDAY);
+
+            return [$first, $first->copy()->addDays(41)];
+        }
+
+        if ($this->mode === 'lista') {
+            $from = $this->parseDay($this->from);
+            $to = $this->parseDay($this->to);
+
+            return [$from, $to->lt($from) ? $from : $to->min($from->copy()->addDays(self::MAX_LIST_DAYS - 1))];
+        }
+
+        $monday = $day->copy()->startOfWeek(CarbonInterface::MONDAY);
+
+        return [$monday, $monday->copy()->addDays(6)];
+    }
+
+    public function periodLabel(): string
+    {
+        [$start, $end] = $this->period();
+
+        return match ($this->mode) {
+            'mes' => $this->parseDay($this->day)->translatedFormat('F \d\e Y'),
+            'lista' => $start->format('d/m/Y').' – '.$end->format('d/m/Y'),
+            default => $start->translatedFormat('d M').' – '.$end->translatedFormat('d M Y'),
+        };
     }
 
     /**
-     * The week's appointments grouped by day (Y-m-d), Monday first.
-     *
-     * @return Collection<string, Collection<int, Appointment>>
+     * @return Collection<int, AgendaEvent>
      */
     #[Computed]
-    public function days(): Collection
+    public function events(): Collection
     {
-        $appointments = Appointment::query()
-            ->visibleTo(Auth::user())
-            ->with(['student:id,ulid,name', 'personal:id,name'])
-            ->when($this->managesTeam && $this->personalFilter, fn ($query) => $query->where('personal_id', $this->personalFilter))
-            ->where('starts_at', '>=', $this->start())
-            ->where('starts_at', '<', $this->start()->copy()->addWeek())
-            ->orderBy('starts_at')
-            ->get()
-            ->groupBy(fn (Appointment $appointment) => $appointment->starts_at->toDateString());
+        [$start, $end] = $this->period();
 
-        return collect(range(0, 6))
-            ->mapWithKeys(fn (int $offset) => [$this->start()->copy()->addDays($offset)->toDateString() => $appointments->get($this->start()->copy()->addDays($offset)->toDateString(), collect())]);
+        return app(ListAgendaEvents::class)->handle(Auth::user(), $start, $end, $this->activeLayers(), $this->personalScope());
+    }
+
+    /**
+     * @return Collection<string, Collection<int, AgendaEvent>>
+     */
+    #[Computed]
+    public function eventsByDay(): Collection
+    {
+        return $this->events->groupBy(fn (AgendaEvent $event) => $event->day->toDateString());
+    }
+
+    /**
+     * Personal names and the personal filter only help in a team with several personals.
+     */
+    #[Computed]
+    public function showsPersonals(): bool
+    {
+        return $this->managesTeam && $this->personals->count() > 1;
+    }
+
+    /**
+     * @return Collection<int, Program>
+     */
+    #[Computed]
+    public function renewals(): Collection
+    {
+        return app(FindPhasesToRenew::class)->handle(Auth::user(), $this->personalScope());
+    }
+
+    /**
+     * Hours the week grid spans: 6h to 22h, stretched to fit earlier or later sessions.
+     *
+     * @return array{0: int, 1: int}
+     */
+    public function hours(): array
+    {
+        $timed = $this->events->filter(fn (AgendaEvent $event) => $event->isTimed());
+
+        return [
+            (int) min(6, $timed->min(fn (AgendaEvent $event) => $event->startsAt->hour) ?? 6),
+            (int) max(22, $timed->max(fn (AgendaEvent $event) => $event->endsAt->hour + ($event->endsAt->minute > 0 ? 1 : 0)) ?? 22),
+        ];
+    }
+
+    /**
+     * Side-by-side lanes for sessions that overlap on one day, like Google Calendar.
+     *
+     * @param  Collection<int, AgendaEvent>  $events  timed events of one day
+     * @return list<array{event: AgendaEvent, lane: int, lanes: int}>
+     */
+    public function lanes(Collection $events): array
+    {
+        $placed = [];
+        $group = [];
+        $laneEnds = [];
+        $groupEnd = null;
+
+        $close = function () use (&$placed, &$group, &$laneEnds) {
+            foreach ($group as $index) {
+                $placed[$index]['lanes'] = count($laneEnds);
+            }
+            $group = [];
+            $laneEnds = [];
+        };
+
+        foreach ($events->sortBy(fn (AgendaEvent $event) => $event->startsAt) as $event) {
+            if ($groupEnd !== null && $event->startsAt->gte($groupEnd)) {
+                $close();
+                $groupEnd = null;
+            }
+
+            $lane = collect($laneEnds)->search(fn (CarbonInterface $end) => $end->lte($event->startsAt));
+            $lane = $lane === false ? count($laneEnds) : $lane;
+            $laneEnds[$lane] = $event->endsAt;
+
+            $placed[] = ['event' => $event, 'lane' => $lane, 'lanes' => 1];
+            $group[] = array_key_last($placed);
+            $groupEnd = $groupEnd === null || $event->endsAt->gt($groupEnd) ? $event->endsAt : $groupEnd;
+        }
+
+        $close();
+
+        return $placed;
     }
 
     /**
@@ -115,27 +260,74 @@ new #[Title('Agenda')] class extends Component {
             : null;
     }
 
-    public function previousWeek(): void
+    public function updatedMode(): void
     {
-        $this->week = $this->start()->copy()->subWeek()->toDateString();
+        $this->mode = in_array($this->mode, self::MODES, true) ? $this->mode : 'semana';
     }
 
-    public function nextWeek(): void
+    public function previous(): void
     {
-        $this->week = $this->start()->copy()->addWeek()->toDateString();
+        $this->shift(-1);
     }
 
-    public function thisWeek(): void
+    public function next(): void
     {
-        $this->week = $this->monday('')->toDateString();
+        $this->shift(1);
     }
 
-    public function create(?string $date = null, ?int $studentId = null): void
+    public function today(): void
+    {
+        $this->day = now()->toDateString();
+
+        if ($this->mode === 'lista') {
+            [$start, $end] = $this->period();
+            $this->from = now()->toDateString();
+            $this->to = now()->addDays((int) $start->diffInDays($end))->toDateString();
+        }
+    }
+
+    /**
+     * Everything on one day, in the list.
+     */
+    public function showDay(string $day): void
+    {
+        $this->mode = 'lista';
+        $this->day = $this->from = $this->to = $this->parseDay($day)->toDateString();
+    }
+
+    /**
+     * The list of every phase end that needs renewing.
+     */
+    public function showRenewals(): void
+    {
+        $this->mode = 'lista';
+        $this->layers = [AgendaLayer::PhaseEnds->value];
+        $this->from = ($this->renewals->min('ends_on') ?? now())->toDateString();
+        $this->to = now()->addDays(Program::EXPIRING_DAYS)->toDateString();
+    }
+
+    public function renewPhase(string $ulid, RenewProgram $renew): void
+    {
+        $program = Program::query()->with('student')->where('ulid', $ulid)->firstOrFail();
+        Gate::authorize('update', $program);
+
+        $renewal = $renew->handle($program);
+
+        Flux::toast(variant: 'success', text: __(':name: phase renewed from :date.', [
+            'name' => $program->student?->name,
+            'date' => $renewal->starts_on->format('d/m/Y'),
+        ]));
+
+        unset($this->renewals, $this->events, $this->eventsByDay);
+    }
+
+    public function create(?string $date = null, ?int $studentId = null, ?string $time = null): void
     {
         $this->reset('newNotes', 'overlaps', 'repeat');
         $this->resetValidation();
         $this->studentId = $studentId;
         $this->date = $date ?? now()->toDateString();
+        $this->time = $time && preg_match('/^\d{2}:\d{2}$/', $time) ? $time : '07:00';
         $this->minutes = 60;
         $this->weeks = 8;
 
@@ -177,9 +369,11 @@ new #[Title('Agenda')] class extends Component {
         Flux::modal('new-appointment')->close();
         Flux::toast(variant: 'success', text: trans_choice(':count session scheduled.|:count sessions scheduled.', $created->count()));
 
-        $this->week = $this->monday($this->date)->toDateString();
+        if ($this->mode !== 'lista') {
+            $this->day = $this->date;
+        }
         $this->reset('overlaps');
-        unset($this->days);
+        unset($this->events, $this->eventsByDay);
     }
 
     public function open(string $ulid): void
@@ -209,7 +403,7 @@ new #[Title('Agenda')] class extends Component {
         $appointment->update(['status' => $this->status, 'notes' => blank($this->notes) ? null : $this->notes]);
 
         Flux::modal('appointment')->close();
-        unset($this->days);
+        unset($this->events, $this->eventsByDay);
     }
 
     public function setStatus(string $status): void
@@ -230,41 +424,78 @@ new #[Title('Agenda')] class extends Component {
         Flux::toast(variant: 'success', text: trans_choice(':count session removed.|:count sessions removed.', $count));
 
         $this->selectedUlid = null;
-        unset($this->days);
+        unset($this->events, $this->eventsByDay);
     }
 
-    private function monday(string $date): CarbonInterface
+    /**
+     * @return list<AgendaLayer>
+     */
+    private function activeLayers(): array
     {
-        try {
-            $day = $date === '' ? now() : Date::parse($date);
-        } catch (Throwable) {
-            $day = now();
+        return array_values(array_filter(array_map(fn ($value) => AgendaLayer::tryFrom((string) $value), $this->layers)));
+    }
+
+    private function personalScope(): ?int
+    {
+        return $this->managesTeam ? $this->personalFilter : null;
+    }
+
+    private function shift(int $direction): void
+    {
+        if ($this->mode === 'lista') {
+            [$start, $end] = $this->period();
+            $length = (int) $start->diffInDays($end) + 1;
+            $this->from = $start->copy()->addDays($direction * $length)->toDateString();
+            $this->to = $end->copy()->addDays($direction * $length)->toDateString();
+
+            return;
         }
 
-        return $day->copy()->startOfWeek(CarbonInterface::MONDAY)->startOfDay();
+        $day = $this->parseDay($this->day);
+
+        $this->day = ($this->mode === 'mes'
+            ? $day->copy()->startOfMonth()->addMonthsNoOverflow($direction)
+            : $day->copy()->addWeeks($direction))->toDateString();
+    }
+
+    private function parseDay(string $date): CarbonInterface
+    {
+        try {
+            return ($date === '' ? now() : Date::parse($date))->copy()->startOfDay();
+        } catch (Throwable) {
+            return now()->startOfDay();
+        }
     }
 }; ?>
 
-@php($today = now()->toDateString())
+@php([$periodStart, $periodEnd] = $this->period())
 
-<section class="w-full space-y-6">
+<section
+    class="w-full space-y-5"
+    x-data
+    x-init="if (! @js($modeChosen) && window.matchMedia('(max-width: 639px)').matches) $wire.set('mode', 'lista')"
+>
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
             <flux:heading size="xl" level="1">{{ __('Agenda') }}</flux:heading>
-            <flux:subheading>
-                {{ $this->start()->translatedFormat('d M') }} – {{ $this->start()->copy()->addDays(6)->translatedFormat('d M Y') }}
-            </flux:subheading>
+            <flux:subheading class="first-letter:uppercase" data-test="agenda-period">{{ $this->periodLabel() }}</flux:subheading>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
             <flux:button.group>
-                <flux:button size="sm" icon="chevron-left" wire:click="previousWeek" :aria-label="__('Previous week')" />
-                <flux:button size="sm" wire:click="thisWeek">{{ __('Today') }}</flux:button>
-                <flux:button size="sm" icon="chevron-right" wire:click="nextWeek" :aria-label="__('Next week')" />
+                <flux:button size="sm" icon="chevron-left" wire:click="previous" :aria-label="__('Previous period')" data-test="agenda-previous" />
+                <flux:button size="sm" wire:click="today">{{ __('Today') }}</flux:button>
+                <flux:button size="sm" icon="chevron-right" wire:click="next" :aria-label="__('Next period')" data-test="agenda-next" />
             </flux:button.group>
 
-            @if ($this->managesTeam)
-                <flux:select wire:model.live="personalFilter" size="sm" class="max-w-44">
+            <x-lab.segmented-control
+                wire:model.live="mode"
+                :label="__('View')"
+                :options="['mes' => __('Month'), 'semana' => __('Week'), 'lista' => __('List')]"
+            />
+
+            @if ($this->showsPersonals)
+                <flux:select wire:model.live="personalFilter" size="sm" class="max-w-44" :aria-label="__('Personal trainer')">
                     <flux:select.option value="">{{ __('All personals') }}</flux:select.option>
                     @foreach ($this->personals as $personal)
                         <flux:select.option :value="$personal->id">{{ $personal->name }}</flux:select.option>
@@ -276,46 +507,65 @@ new #[Title('Agenda')] class extends Component {
         </div>
     </div>
 
-    <div class="grid gap-3 lg:grid-cols-7" data-test="agenda-week">
-        @foreach ($this->days as $day => $appointments)
-            @php($date = Illuminate\Support\Facades\Date::parse($day))
-            <div wire:key="day-{{ $day }}" @class([
-                'flex flex-col gap-2 rounded-xl border p-2 lg:min-h-40',
-                'border-zinc-900 dark:border-zinc-100' => $day === $today,
-                'border-zinc-200 dark:border-zinc-700' => $day !== $today,
-            ])>
-                <div class="flex items-center justify-between px-1">
-                    <span class="text-sm font-medium capitalize">{{ $date->translatedFormat('D d/m') }}</span>
-                    <flux:button size="xs" variant="ghost" icon="plus" wire:click="create('{{ $day }}')" :aria-label="__('New session on :date', ['date' => $date->format('d/m')])" />
+    @if ($this->renewals->isNotEmpty())
+        <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10" data-test="agenda-renewals">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <flux:icon.exclamation-triangle variant="mini" class="text-amber-600 dark:text-amber-400" />
+                    <flux:heading>{{ trans_choice(':count phase to renew|:count phases to renew', $this->renewals->count()) }}</flux:heading>
                 </div>
-
-                @forelse ($appointments as $appointment)
-                    <button
-                        type="button"
-                        wire:key="appointment-{{ $appointment->ulid }}"
-                        wire:click="open('{{ $appointment->ulid }}')"
-                        @class([
-                            'flex w-full items-start gap-2 rounded-lg bg-zinc-100 p-2 text-left transition hover:bg-zinc-200 dark:bg-zinc-900 dark:hover:bg-zinc-800',
-                            'opacity-60' => $appointment->status === App\Enums\AppointmentStatus::Canceled,
-                        ])
-                        data-test="appointment"
-                    >
-                        <x-lab.status-badge :status="$appointment->status" class="mt-1" />
-                        <span class="min-w-0">
-                            <span class="block text-xs tabular-nums text-zinc-500">{{ $appointment->starts_at->format('H:i') }}–{{ $appointment->ends_at->format('H:i') }}</span>
-                            <span @class(['block truncate text-sm font-medium', 'line-through' => $appointment->status === App\Enums\AppointmentStatus::Canceled])>{{ $appointment->student?->name }}</span>
-                            @if ($this->managesTeam && ! $personalFilter)
-                                <span class="block truncate text-xs text-zinc-500">{{ $appointment->personal?->name }}</span>
-                            @endif
-                            <span class="sr-only">{{ $appointment->status->label() }}</span>
-                        </span>
-                    </button>
-                @empty
-                    <flux:text class="px-1 text-xs lg:hidden">{{ __('Free') }}</flux:text>
-                @endforelse
+                @if ($this->renewals->count() > 5)
+                    <flux:button size="xs" variant="ghost" wire:click="showRenewals">{{ __('See all') }}</flux:button>
+                @endif
             </div>
+
+            <ul class="mt-2 divide-y divide-amber-200/70 dark:divide-amber-500/20">
+                @foreach ($this->renewals->take(5) as $program)
+                    @php($daysLeft = (int) now()->startOfDay()->diffInDays($program->ends_on, false))
+                    <li wire:key="renew-{{ $program->ulid }}" class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" data-test="agenda-renewal">
+                        <span class="min-w-0">
+                            <span class="font-medium">{{ $program->student?->name }}</span>
+                            <span class="text-zinc-600 dark:text-zinc-300">· {{ $program->name }} ·</span>
+                            <span @class(['font-medium', 'text-red-700 dark:text-red-400' => $daysLeft < 0, 'text-amber-800 dark:text-amber-300' => $daysLeft >= 0])>
+                                {{ match (true) {
+                                    $daysLeft < 0 => trans_choice('Ended :count day ago|Ended :count days ago', -$daysLeft),
+                                    $daysLeft === 0 => __('Ends today'),
+                                    default => trans_choice('Ends in :count day|Ends in :count days', $daysLeft),
+                                } }}
+                            </span>
+                        </span>
+                        <span class="flex gap-1">
+                            <flux:button size="xs" variant="ghost" :href="route('programs.show', ['student' => $program->student, 'program' => $program])" wire:navigate>{{ __('See phase') }}</flux:button>
+                            @can('update', $program)
+                                <flux:button size="xs" variant="primary" icon="arrow-path" wire:click="renewPhase('{{ $program->ulid }}')" wire:confirm="{{ __('Create the next phase of :name with the same workouts?', ['name' => $program->student?->name]) }}" data-test="agenda-renew">{{ __('Renew') }}</flux:button>
+                            @endcan
+                        </span>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="{{ __('Show on the agenda') }}">
+        @foreach (App\Enums\AgendaLayer::cases() as $layer)
+            <label
+                wire:key="layer-{{ $layer->value }}"
+                class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-zinc-200 px-3 py-1 text-sm text-zinc-500 transition select-none hover:border-zinc-300 has-checked:border-zinc-900 has-checked:text-zinc-900 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-zinc-900 dark:border-zinc-700 dark:hover:border-zinc-600 dark:has-checked:border-zinc-100 dark:has-checked:text-zinc-100 dark:has-focus-visible:outline-zinc-100"
+            >
+                <input type="checkbox" wire:model.live="layers" value="{{ $layer->value }}" class="peer sr-only" data-test="layer-{{ $layer->value }}" />
+                <x-agenda.dot :layer="$layer" class="opacity-40 peer-checked:opacity-100" />
+                {{ $layer->label() }}
+            </label>
         @endforeach
     </div>
+
+    @if ($mode === 'mes')
+        @include('pages.agenda.month')
+    @elseif ($mode === 'lista')
+        @include('pages.agenda.list')
+    @else
+        @include('pages.agenda.week')
+    @endif
 
     <div class="flex flex-wrap gap-4 text-xs text-zinc-500">
         @foreach (App\Enums\AppointmentStatus::cases() as $case)

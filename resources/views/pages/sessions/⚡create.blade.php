@@ -190,7 +190,7 @@ new class extends Component {
         Flux::toast(variant: 'success', text: __('Workout logged.'));
 
         $appointment
-            ? $this->redirectRoute('agenda.index', ['semana' => $appointment->starts_at->toDateString()], navigate: true)
+            ? $this->redirectRoute('agenda.index', ['data' => $appointment->starts_at->toDateString()], navigate: true)
             : $this->redirectRoute('students.show', $this->student, navigate: true);
     }
 
