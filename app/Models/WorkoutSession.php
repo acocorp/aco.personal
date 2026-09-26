@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\SessionDifficulty;
 use App\Enums\SessionStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,7 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string $workout_label
  * @property Carbon $performed_on
  * @property SessionStatus $status
- * @property int|null $difficulty
+ * @property SessionDifficulty|null $difficulty
  * @property string|null $feedback
  */
 #[Fillable(['workout_id', 'appointment_id', 'logged_by', 'workout_label', 'performed_on', 'status', 'difficulty', 'feedback'])]
@@ -62,6 +63,14 @@ class WorkoutSession extends Model
     }
 
     /**
+     * @return BelongsTo<Appointment, $this>
+     */
+    public function appointment(): BelongsTo
+    {
+        return $this->belongsTo(Appointment::class);
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function logger(): BelongsTo
@@ -82,7 +91,7 @@ class WorkoutSession extends Model
         return [
             'performed_on' => 'date',
             'status' => SessionStatus::class,
-            'difficulty' => 'integer',
+            'difficulty' => SessionDifficulty::class,
             'feedback' => 'encrypted',
         ];
     }

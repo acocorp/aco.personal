@@ -31,7 +31,7 @@ class LogWorkoutSession
                 'feedback' => blank($data['feedback'] ?? null) ? null : $data['feedback'],
             ]);
 
-            foreach (array_values($data['items']) as $position => $item) {
+            foreach ($data['items'] as $position => $item) {
                 $session->items()->create([
                     'workout_item_id' => $item['workoutItemId'],
                     'exercise_key' => $item['exerciseKey'],

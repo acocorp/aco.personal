@@ -111,7 +111,7 @@ new #[Title('Agenda')] class extends Component {
     {
         return $this->selectedUlid
             // Full student: the policy needs its team and personal, not just the name.
-            ? Appointment::visibleTo(Auth::user())->with('student')->where('ulid', $this->selectedUlid)->first()
+            ? Appointment::visibleTo(Auth::user())->with(['student', 'session:id,appointment_id,workout_label,status'])->where('ulid', $this->selectedUlid)->first()
             : null;
     }
 
@@ -411,6 +411,19 @@ new #[Title('Agenda')] class extends Component {
                         </button>
                     @endforeach
                 </div>
+
+                @if ($appointment->session)
+                    <div class="flex items-center gap-2 rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-900" data-test="appointment-workout">
+                        <x-lab.status-badge :status="$appointment->session->status" />
+                        <span class="min-w-0 flex-1 truncate">{{ __('Workout logged: :workout', ['workout' => $appointment->session->workout_label]) }}</span>
+                    </div>
+                @elseif ($appointment->status !== App\Enums\AppointmentStatus::Canceled && $appointment->starts_at->lte(now()->endOfDay()))
+                    @can('update', $appointment)
+                        <flux:button icon="check-circle" variant="primary" class="w-full" :href="route('sessions.create', ['student' => $appointment->student, 'agenda' => $appointment->ulid])" wire:navigate data-test="appointment-log">
+                            {{ __('Log workout') }}
+                        </flux:button>
+                    @endcan
+                @endif
 
                 <form wire:submit="saveSelected" class="space-y-3">
                     <flux:input wire:model="notes" :label="__('Note')" maxlength="500" />

@@ -327,6 +327,9 @@ new class extends Component {
         />
         @can('update', $program)
             <flux:button size="sm" variant="ghost" icon="plus" wire:click="addWorkout" data-test="workout-add">{{ __('Workout') }}</flux:button>
+            @if ($this->workout)
+                <flux:button size="sm" icon="check-circle" :href="route('sessions.create', ['student' => $student, 'treino' => $this->workout->id])" wire:navigate class="ms-auto" data-test="workout-log">{{ __('Log workout :label', ['label' => $this->workout->label]) }}</flux:button>
+            @endif
         @endcan
     </div>
 
