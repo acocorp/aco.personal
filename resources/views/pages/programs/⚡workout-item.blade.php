@@ -64,21 +64,30 @@ new class extends Component {
 @php($exercise = $item->exercise())
 
 <div class="min-w-0 flex-1 space-y-3">
-    <div class="space-y-1">
-        <div class="flex flex-wrap items-center gap-2">
-            <span class="font-medium">{{ $exercise->name }}</span>
-            @if ($exercise->isCustom())
-                <flux:badge size="sm" color="sky">{{ __('Custom') }}</flux:badge>
-            @endif
-        </div>
-        <flux:text class="text-sm">{{ collect($exercise->primaryMuscles)->pluck('name')->implode(', ') }}</flux:text>
+    <div class="flex items-start gap-3">
+        <x-exercise.thumb :exercise="$exercise" />
 
-        @foreach ($conflicts as $conflict)
-            <div class="flex items-center gap-1.5 text-sm" data-test="item-conflict">
-                <flux:badge size="sm" :color="$conflict['severity'] === 'avoid' ? 'red' : 'amber'" icon="exclamation-triangle">{{ $conflict['label'] }}</flux:badge>
-                <flux:text class="text-sm">{{ $conflict['name'] }}{{ $conflict['primary'] ? '' : ' · '.__('stabilizer') }}</flux:text>
+        <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="font-medium">{{ $exercise->name }}</span>
+                @if ($exercise->isCustom())
+                    <flux:badge size="sm" color="sky">{{ __('Custom') }}</flux:badge>
+                @endif
             </div>
-        @endforeach
+            <flux:text class="text-sm">{{ collect($exercise->primaryMuscles)->pluck('name')->implode(', ') }}</flux:text>
+
+            @foreach ($conflicts as $conflict)
+                <div class="flex items-center gap-1.5 text-sm" data-test="item-conflict">
+                    <flux:badge size="sm" :color="$conflict['severity'] === 'avoid' ? 'red' : 'amber'" icon="exclamation-triangle">{{ $conflict['label'] }}</flux:badge>
+                    <flux:text class="text-sm">{{ $conflict['name'] }}{{ $conflict['primary'] ? '' : ' · '.__('stabilizer') }}</flux:text>
+                </div>
+            @endforeach
+        </div>
+
+        {{-- Without a picture the thumb already is the body map. --}}
+        @if (app(App\Services\ExerciseCatalog::class)->thumbnailFor($exercise))
+            <span class="hidden sm:block"><x-exercise.body-map :exercise="$exercise" class="h-12" /></span>
+        @endif
     </div>
 
     {{-- Two columns on phones (steppers side by side, then reps and load); one row from sm up. --}}

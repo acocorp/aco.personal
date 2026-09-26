@@ -158,8 +158,9 @@ new class extends Component {
                 @if ($session->items->isNotEmpty())
                     <ul class="divide-y divide-zinc-200 dark:divide-zinc-700" data-test="workout-session-items">
                         @foreach ($session->items as $item)
-                            <li wire:key="item-log-{{ $item->id }}" class="flex items-start justify-between gap-3 py-2 text-sm">
-                                <span @class(['min-w-0', 'text-zinc-400 line-through' => ! $item->done])>{{ $item->exercise_name }}</span>
+                            <li wire:key="item-log-{{ $item->id }}" class="flex items-center gap-3 py-2 text-sm">
+                                <x-exercise.thumb :exercise="app(App\Services\ExerciseCatalog::class)->find($item->exercise_key)" size="sm" />
+                                <span @class(['min-w-0 flex-1', 'text-zinc-400 line-through' => ! $item->done])>{{ $item->exercise_name }}</span>
                                 <span class="shrink-0 tabular-nums text-zinc-500">{{ $item->done ? ($item->summary() ?: '—') : __('Not done') }}</span>
                             </li>
                         @endforeach

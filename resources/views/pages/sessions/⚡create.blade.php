@@ -282,11 +282,15 @@ new class extends Component {
                         ])
                         data-test="session-item"
                     >
-                        <x-lab.toggle-switch
-                            wire:model.live="items.{{ $index }}.done"
-                            :label="$item->exercise()->name"
-                            :description="__('Plan: :summary', ['summary' => collect([$item->sets.' × '.($item->reps ?: '—'), $item->load])->filter()->implode(' · ')])"
-                        />
+                        <div class="flex items-center gap-3">
+                            <x-exercise.thumb :exercise="$item->exercise()" />
+                            <x-lab.toggle-switch
+                                wire:model.live="items.{{ $index }}.done"
+                                :label="$item->exercise()->name"
+                                :description="__('Plan: :summary', ['summary' => collect([$item->sets.' × '.($item->reps ?: '—'), $item->load])->filter()->implode(' · ')])"
+                                class="min-w-0 flex-1"
+                            />
+                        </div>
 
                         @if ($last)
                             <flux:text class="text-xs" data-test="session-item-last">

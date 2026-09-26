@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Data\CatalogExercise;
+use App\Enums\EquipmentFilter;
 use App\Models\CustomExercise;
 use App\Models\ExerciseAlias;
 use Illuminate\Support\Collection;
@@ -22,6 +23,9 @@ class ExerciseCatalog
     /** @var Collection<int, CatalogExercise>|null */
     private ?Collection $exercises = null;
 
+    /** @var Collection<string, CatalogExercise>|null */
+    private ?Collection $exercisesByRef = null;
+
     /** @var Collection<string, list<string>>|null */
     private ?Collection $aliases = null;
 
@@ -31,16 +35,31 @@ class ExerciseCatalog
     }
 
     /**
+     * Filters narrow by the main muscles: a muscle group from the API, or a body
+     * map area (BodyMap regions). Custom exercises have no equipment type, so an
+     * equipment filter leaves them out.
+     *
      * @return Collection<int, CatalogExercise>
      */
-    public function search(string $query, ?string $muscleGroup = null, int $limit = self::DEFAULT_LIMIT): Collection
-    {
+    public function search(
+        string $query,
+        ?string $muscleGroup = null,
+        int $limit = self::DEFAULT_LIMIT,
+        ?EquipmentFilter $equipment = null,
+        ?string $area = null,
+    ): Collection {
         $normalized = self::normalize($query);
         $tokens = $this->tokens($normalized);
 
         return $this->all()
             ->when($muscleGroup, fn (Collection $all) => $all->filter(
                 fn (CatalogExercise $exercise) => collect($exercise->primaryMuscles)->contains('group', $muscleGroup)
+            ))
+            ->when($equipment, fn (Collection $all) => $all->filter(
+                fn (CatalogExercise $exercise) => array_intersect($exercise->equipmentTypes, $equipment->types()) !== []
+            ))
+            ->when($area, fn (Collection $all) => $all->filter(
+                fn (CatalogExercise $exercise) => in_array($area, BodyMap::regions($exercise->primaryMuscles)['primary'], true)
             ))
             ->map(fn (CatalogExercise $exercise) => [
                 'exercise' => $exercise,
@@ -62,9 +81,24 @@ class ExerciseCatalog
 
         return match ($source) {
             CatalogExercise::SOURCE_CUSTOM => CustomExercise::find((int) $ref)?->toCatalogExercise(),
-            CatalogExercise::SOURCE_API => $this->apiExercises()->first(fn (CatalogExercise $exercise) => $exercise->ref === $ref),
+            CatalogExercise::SOURCE_API => ($this->exercisesByRef ??= $this->apiExercises()->keyBy('ref'))->get($ref),
             default => null,
         };
+    }
+
+    /**
+     * The current reference picture for an exercise, which may come from a snapshot:
+     * pictures are looked up live, so a workout shows the catalog's latest ones.
+     * Custom exercises have no pictures.
+     */
+    public function thumbnailFor(CatalogExercise $exercise): ?string
+    {
+        return $exercise->isCustom() ? null : ($this->find($exercise->key()) ?? $exercise)->thumbnailUrl();
+    }
+
+    public function animationFor(CatalogExercise $exercise): ?string
+    {
+        return $exercise->isCustom() ? null : ($this->find($exercise->key()) ?? $exercise)->animationUrl();
     }
 
     /**

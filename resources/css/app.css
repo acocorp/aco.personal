@@ -42,6 +42,26 @@
 }
 
 @layer theme {
+    /*
+     * Body map (components/exercise/body-map): translucent so it reads on any surface.
+     * Neutral on purpose: red and amber already mean "avoid" and "caution" for restrictions.
+     */
+    :root {
+        --bm-idle: oklch(0 0 0 / 0.07);
+        --bm-stroke: oklch(0 0 0 / 0.3);
+        --bm-secondary: oklch(0 0 0 / 0.32);
+        --bm-primary: var(--color-zinc-900);
+        --bm-hover: oklch(0 0 0 / 0.2);
+    }
+
+    .dark {
+        --bm-idle: oklch(1 0 0 / 0.08);
+        --bm-stroke: oklch(1 0 0 / 0.3);
+        --bm-secondary: oklch(1 0 0 / 0.4);
+        --bm-primary: var(--color-white);
+        --bm-hover: oklch(1 0 0 / 0.24);
+    }
+
     .dark {
         --shadow-raised:
             0 0 0 1px oklch(1 0 0 / 0.08),

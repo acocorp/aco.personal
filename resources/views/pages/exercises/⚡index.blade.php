@@ -1,9 +1,11 @@
 <?php
 
 use App\Data\CatalogExercise;
+use App\Enums\EquipmentFilter;
 use App\Livewire\Concerns\InteractsWithTeamPersonals;
 use App\Models\CustomExercise;
 use App\Models\ExerciseAlias;
+use App\Services\BodyMap;
 use App\Services\ExerciseCatalog;
 use App\Services\KronoGymApi;
 use Flux\Flux;
@@ -22,8 +24,17 @@ new #[Title('Exercises')] class extends Component {
     #[Url(except: '')]
     public string $search = '';
 
+    #[Url(as: 'equipamento', except: '')]
+    public string $equipmentFilter = '';
+
+    /** A body map area (BodyMap::areas()). */
     #[Url(except: '')]
-    public string $group = '';
+    public string $area = '';
+
+    public int $limit = ExerciseCatalog::DEFAULT_LIMIT;
+
+    /** Body map open on phones; from lg up it is always shown. */
+    public bool $showMap = false;
 
     public ?int $editingId = null;
 
@@ -42,27 +53,50 @@ new #[Title('Exercises')] class extends Component {
     public string $newAlias = '';
 
     /**
-     * Search results, or the team's custom exercises when nothing was typed.
+     * Search results, or the team's custom exercises when nothing was typed or
+     * filtered. One more than the limit is fetched, to know if there are more.
      *
      * @return Collection<int, CatalogExercise>
      */
     #[Computed]
     public function exercises(): Collection
     {
-        if (trim($this->search) === '' && $this->group === '') {
+        if (! $this->filtering()) {
             return CustomExercise::orderBy('name')->get()->map->toCatalogExercise();
         }
 
-        return app(ExerciseCatalog::class)->search($this->search, $this->group ?: null);
+        return app(ExerciseCatalog::class)->search(
+            $this->search,
+            limit: $this->limit + 1,
+            equipment: EquipmentFilter::tryFrom($this->equipmentFilter),
+            area: array_key_exists($this->area, BodyMap::areas()) ? $this->area : null,
+        );
+    }
+
+    public function filtering(): bool
+    {
+        return trim($this->search) !== '' || $this->equipmentFilter !== '' || $this->area !== '';
+    }
+
+    public function updated(string $property): void
+    {
+        if (in_array($property, ['search', 'equipmentFilter', 'area'], true)) {
+            $this->limit = ExerciseCatalog::DEFAULT_LIMIT;
+        }
     }
 
     /**
-     * @return Collection<string, string>
+     * From the body map: pick an area, or clear it when it is already picked.
      */
-    #[Computed]
-    public function groups(): Collection
+    public function toggleArea(string $area): void
     {
-        return app(KronoGymApi::class)->muscleGroups();
+        $this->area = $this->area === $area || ! array_key_exists($area, BodyMap::areas()) ? '' : $area;
+        $this->updated('area');
+    }
+
+    public function showMore(): void
+    {
+        $this->limit += ExerciseCatalog::DEFAULT_LIMIT;
     }
 
     /**
@@ -203,7 +237,7 @@ new #[Title('Exercises')] class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-3xl space-y-6">
+<section class="w-full max-w-5xl space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
             <flux:heading size="xl" level="1">{{ __('Exercises') }}</flux:heading>
@@ -213,63 +247,109 @@ new #[Title('Exercises')] class extends Component {
         <flux:button variant="primary" icon="plus" wire:click="create" data-test="new-exercise-button">{{ __('New exercise') }}</flux:button>
     </div>
 
-    <div class="flex flex-col gap-3 sm:flex-row">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('e.g., puxada, cadeira extensora, stiff')" class="sm:max-w-sm" data-test="exercise-search" />
+    @php($areas = App\Services\BodyMap::areas())
 
-        <flux:select wire:model.live="group" class="sm:max-w-48">
-            <flux:select.option value="">{{ __('All regions') }}</flux:select.option>
-            @foreach ($this->groups as $slug => $label)
-                <flux:select.option :value="$slug">{{ $label }}</flux:select.option>
-            @endforeach
-        </flux:select>
-    </div>
+    <div class="grid items-start gap-x-6 gap-y-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
+        <div class="flex flex-col gap-3 sm:flex-row lg:col-start-1">
+            <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('e.g., puxada, cadeira extensora, stiff')" class="sm:flex-1" data-test="exercise-search" />
 
-    @if (trim($search) === '' && $group === '')
-        <flux:heading size="sm" class="text-zinc-500">{{ __('Your custom exercises') }}</flux:heading>
-    @endif
+            <flux:select wire:model.live="equipmentFilter" :aria-label="__('Equipment')" class="sm:max-w-44" data-test="exercise-equipment">
+                <flux:select.option value="">{{ __('Any equipment') }}</flux:select.option>
+                @foreach (App\Enums\EquipmentFilter::cases() as $case)
+                    <flux:select.option :value="$case->value">{{ $case->label() }}</flux:select.option>
+                @endforeach
+            </flux:select>
 
-    <div class="space-y-2">
-        @forelse ($this->exercises as $exercise)
-            <div wire:key="exercise-{{ $exercise->key() }}" class="flex items-start justify-between gap-4 rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900" data-test="exercise-row">
-                <div class="min-w-0 space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-medium">{{ $exercise->name }}</span>
-                        @if ($exercise->isCustom())
-                            <flux:badge size="sm" color="sky">{{ __('Custom') }}</flux:badge>
-                        @endif
-                    </div>
-                    @if ($exercise->nameEn && $exercise->nameEn !== $exercise->name)
-                        <flux:text class="text-xs">{{ $exercise->nameEn }}</flux:text>
+            <flux:select wire:model.live="area" :aria-label="__('Activation area')" class="sm:max-w-44" data-test="exercise-area">
+                <flux:select.option value="">{{ __('Any area') }}</flux:select.option>
+                @foreach ($areas as $value => $label)
+                    <flux:select.option :value="$value">{{ $label }}</flux:select.option>
+                @endforeach
+            </flux:select>
+        </div>
+
+        <aside class="lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <flux:button size="sm" variant="ghost" :icon="$showMap ? 'chevron-up' : 'chevron-down'" wire:click="$toggle('showMap')" :aria-expanded="$showMap ? 'true' : 'false'" class="lg:hidden">
+                {{ __('Pick the area on the body') }}
+            </flux:button>
+
+            <div @class([
+                'space-y-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700 max-lg:mt-2',
+                'max-lg:hidden' => ! $showMap,
+            ])>
+                <x-exercise.body-map-picker handler="toggleArea" :selected="$area" class="mx-auto h-64" />
+
+                <div class="flex min-h-6 items-center justify-center gap-2 text-center text-xs text-zinc-500">
+                    @if (isset($areas[$area]))
+                        <span class="font-medium text-zinc-900 dark:text-zinc-100">{{ $areas[$area] }}</span>
+                        <flux:button size="xs" variant="ghost" wire:click="$set('area', '')">{{ __('Clear') }}</flux:button>
+                    @else
+                        {{ __('Tap an area to see the exercises that work it.') }}
                     @endif
-                    <flux:text class="whitespace-normal text-sm">
-                        {{ collect($exercise->primaryMuscles)->pluck('name')->implode(', ') }}@if ($exercise->auxMuscles) <span class="text-zinc-400">+ {{ collect($exercise->auxMuscles)->pluck('name')->implode(', ') }}</span>@endif
-                    </flux:text>
-                    @if ($aliases = app(App\Services\ExerciseCatalog::class)->aliasesFor($exercise->key()))
-                        <div class="flex flex-wrap gap-1">
-                            @foreach ($aliases as $alias)
-                                <flux:badge size="sm" color="zinc">{{ $alias }}</flux:badge>
-                            @endforeach
+                </div>
+            </div>
+        </aside>
+
+        <div class="min-w-0 space-y-2 lg:col-start-1">
+            @if (! $this->filtering())
+                <flux:heading size="sm" class="pb-1 text-zinc-500">{{ __('Your custom exercises') }}</flux:heading>
+            @endif
+
+            @forelse ($this->filtering() ? $this->exercises->take($limit) : $this->exercises as $exercise)
+                <div wire:key="exercise-{{ $exercise->key() }}" class="flex items-start justify-between gap-4 rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900" data-test="exercise-row">
+                    <div class="flex min-w-0 items-start gap-3">
+                        <x-exercise.thumb :exercise="$exercise" />
+                        <div class="min-w-0 space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-medium">{{ $exercise->name }}</span>
+                                @if ($exercise->isCustom())
+                                    <flux:badge size="sm" color="sky">{{ __('Custom') }}</flux:badge>
+                                @endif
+                            </div>
+                            @if ($exercise->nameEn && $exercise->nameEn !== $exercise->name)
+                                <flux:text class="text-xs">{{ $exercise->nameEn }}</flux:text>
+                            @endif
+                            <flux:text class="whitespace-normal text-sm">
+                                {{ collect($exercise->primaryMuscles)->pluck('name')->implode(', ') }}@if ($exercise->auxMuscles) <span class="text-zinc-400">+ {{ collect($exercise->auxMuscles)->pluck('name')->implode(', ') }}</span>@endif
+                            </flux:text>
+                            @if ($aliases = app(App\Services\ExerciseCatalog::class)->aliasesFor($exercise->key()))
+                                <div class="flex flex-wrap gap-1">
+                                    @foreach ($aliases as $alias)
+                                        <flux:badge size="sm" color="zinc">{{ $alias }}</flux:badge>
+                                    @endforeach
+                                </div>
+                            @endif
                         </div>
-                    @endif
-                </div>
+                    </div>
 
-                <div class="flex shrink-0 gap-1">
-                    <flux:tooltip :content="__('Aliases')">
-                        <flux:button variant="ghost" size="sm" icon="tag" wire:click="openAliases('{{ $exercise->key() }}')" :aria-label="__('Aliases')" />
-                    </flux:tooltip>
-                    @if ($exercise->isCustom() && $this->managesTeam)
-                        <flux:button variant="ghost" size="sm" icon="pencil" wire:click="edit({{ $exercise->ref }})" :aria-label="__('Edit :name', ['name' => $exercise->name])" />
-                        <flux:button variant="ghost" size="sm" icon="trash" wire:click="delete({{ $exercise->ref }})" wire:confirm="{{ __('Delete :name?', ['name' => $exercise->name]) }}" :aria-label="__('Delete :name', ['name' => $exercise->name])" />
-                    @endif
+                    <div class="flex shrink-0 items-start gap-3">
+                        {{-- Without a picture the thumb already is the body map. --}}
+                        @if (app(App\Services\ExerciseCatalog::class)->thumbnailFor($exercise))
+                            <span class="hidden sm:block"><x-exercise.body-map :exercise="$exercise" class="h-12" /></span>
+                        @endif
+                        <div class="flex gap-1">
+                            <flux:tooltip :content="__('Aliases')">
+                                <flux:button variant="ghost" size="sm" icon="tag" wire:click="openAliases('{{ $exercise->key() }}')" :aria-label="__('Aliases')" />
+                            </flux:tooltip>
+                            @if ($exercise->isCustom() && $this->managesTeam)
+                                <flux:button variant="ghost" size="sm" icon="pencil" wire:click="edit({{ $exercise->ref }})" :aria-label="__('Edit :name', ['name' => $exercise->name])" />
+                                <flux:button variant="ghost" size="sm" icon="trash" wire:click="delete({{ $exercise->ref }})" wire:confirm="{{ __('Delete :name?', ['name' => $exercise->name]) }}" :aria-label="__('Delete :name', ['name' => $exercise->name])" />
+                            @endif
+                        </div>
+                    </div>
                 </div>
-            </div>
-        @empty
-            <div class="rounded-lg border border-dashed border-zinc-300 p-8 text-center dark:border-zinc-700" data-test="exercises-empty">
-                <flux:heading>
-                    {{ trim($search) === '' && $group === '' ? __('No custom exercises yet. Search the catalog above.') : __('No exercise found. Try another name or create it.') }}
-                </flux:heading>
-            </div>
-        @endforelse
+            @empty
+                <div class="rounded-lg border border-dashed border-zinc-300 p-8 text-center dark:border-zinc-700" data-test="exercises-empty">
+                    <flux:heading>
+                        {{ ! $this->filtering() ? __('No custom exercises yet. Search the catalog above.') : __('No exercise found. Try another name or create it.') }}
+                    </flux:heading>
+                </div>
+            @endforelse
+
+            @if ($this->filtering() && $this->exercises->count() > $limit)
+                <flux:button size="sm" variant="ghost" wire:click="showMore" data-test="exercises-more">{{ __('Show more') }}</flux:button>
+            @endif
+        </div>
     </div>
 
     <flux:modal name="exercise-form" focusable class="w-full max-w-2xl">

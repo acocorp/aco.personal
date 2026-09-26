@@ -57,7 +57,7 @@ describe('catalog loading', function () {
         ]);
 
         expect(app(KronoGymApi::class)->exercises())->toBeEmpty()
-            ->and(Cache::has('kronos_gym_api:exercises'))->toBeFalse();
+            ->and(Cache::has(KronoGymApi::EXERCISES_CACHE_KEY))->toBeFalse();
     });
 
     it('warms the cache from the command line', function () {

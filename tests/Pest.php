@@ -47,7 +47,9 @@ expect()->extend('toBeOne', function () {
 
 /**
  * Fakes kronos_gym_api with a tiny catalog: three muscles and four exercises,
- * split across two pages to exercise pagination.
+ * split across two pages to exercise pagination. Pictures cover every case:
+ * the pulldown has both, the squat only a GIF, the leg extension only a still
+ * image and the deadlift none. Equipment: cable, machine and two barbells.
  */
 function fakeKronoGymApi(): void
 {
@@ -56,10 +58,18 @@ function fakeKronoGymApi(): void
     $dorsal = $muscle('latissimo-dorso', 'Latíssimo do Dorso', 'costas');
     $quadriceps = $muscle('quadriceps', 'Quadríceps', 'pernas');
 
-    $exercise = fn (string $slug, string $name, string $nameEn, array $primary, array $aux = []) => [
+    $equipment = [
+        'cabo' => ['nome' => 'Cabo / Polia', 'slug' => 'cabo', 'tipo' => 'cabo'],
+        'maquina' => ['nome' => 'Máquina', 'slug' => 'maquina', 'tipo' => 'maquina'],
+        'barra' => ['nome' => 'Barra', 'slug' => 'barra', 'tipo' => 'barra'],
+    ];
+
+    $exercise = fn (string $slug, string $name, string $nameEn, array $primary, array $aux = [], bool $image = false, bool $gif = false, string $gear = 'maquina') => [
         'id' => $slug, 'slug' => $slug, 'nome' => $name, 'nome_en' => $nameEn, 'nivel' => 'iniciante',
         'musculos_primarios' => $primary, 'musculos_auxiliares' => $aux,
-        'equipamentos' => [['nome' => 'Máquina', 'slug' => 'maquina']],
+        'equipamentos' => [$equipment[$gear]],
+        'imagem_url' => $image ? "https://cdn.test/images/{$slug}.jpg" : null,
+        'gif_url' => $gif ? "https://cdn.test/gifs/{$slug}.gif" : null,
     ];
 
     Http::fake([
@@ -67,15 +77,15 @@ function fakeKronoGymApi(): void
         '*/api/v1/exercicios?limite=100&pagina=1' => Http::response([
             'total' => 4, 'pagina' => 1, 'paginas' => 2, 'limite' => 100,
             'dados' => [
-                $exercise('lat-pulldown', 'Puxar para baixo', 'Wide-Grip Lat Pulldown', [$dorsal]),
-                $exercise('leg-extensions', 'Extensões de pernas', 'Leg Extensions', [$quadriceps]),
+                $exercise('lat-pulldown', 'Puxar para baixo', 'Wide-Grip Lat Pulldown', [$dorsal], image: true, gif: true, gear: 'cabo'),
+                $exercise('leg-extensions', 'Extensões de pernas', 'Leg Extensions', [$quadriceps], image: true),
             ],
         ]),
         '*/api/v1/exercicios?limite=100&pagina=2' => Http::response([
             'total' => 4, 'pagina' => 2, 'paginas' => 2, 'limite' => 100,
             'dados' => [
-                $exercise('barbell-squat', 'Agachamento com barra', 'Barbell Squat', [$quadriceps], [$lombar]),
-                $exercise('stiff-legged-deadlift', 'Levantamento terra', 'Stiff-Legged Barbell Deadlift', [$lombar]),
+                $exercise('barbell-squat', 'Agachamento com barra', 'Barbell Squat', [$quadriceps], [$lombar], gif: true, gear: 'barra'),
+                $exercise('stiff-legged-deadlift', 'Levantamento terra', 'Stiff-Legged Barbell Deadlift', [$lombar], gear: 'barra'),
             ],
         ]),
     ]);

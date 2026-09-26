@@ -357,9 +357,12 @@ new class extends Component {
                         class="relative flex h-14 cursor-default items-center justify-between gap-3 rounded-lg px-2.5 select-none"
                         data-test="exercise-option"
                     >
-                        <span class="min-w-0">
-                            <span class="block truncate text-sm text-zinc-900 dark:text-zinc-100">{{ $exercise->name }}</span>
-                            <span class="block truncate text-xs text-zinc-500">{{ collect($exercise->primaryMuscles)->pluck('name')->implode(', ') }}</span>
+                        <span class="flex min-w-0 items-center gap-2.5">
+                            <x-exercise.thumb :exercise="$exercise" size="sm" :interactive="false" />
+                            <span class="min-w-0">
+                                <span class="block truncate text-sm text-zinc-900 dark:text-zinc-100">{{ $exercise->name }}</span>
+                                <span class="block truncate text-xs text-zinc-500">{{ collect($exercise->primaryMuscles)->pluck('name')->implode(', ') }}</span>
+                            </span>
                         </span>
                         @if ($result['conflicts']->isNotEmpty())
                             <flux:badge size="sm" icon="exclamation-triangle" :color="$result['conflicts']->contains('severity', App\Enums\RestrictionSeverity::Avoid) ? 'red' : 'amber'">

@@ -98,6 +98,8 @@
 
         <livewire:create-team-modal />
 
+        <livewire:exercise-preview />
+
         @persist('toast')
             <flux:toast.group>
                 <flux:toast />
