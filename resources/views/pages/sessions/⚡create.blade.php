@@ -76,7 +76,7 @@ new class extends Component {
             : null;
 
         $this->program = $requested?->program ?? $student->currentProgram(Date::parse($this->performedOn));
-        $workout = $requested ?? ($this->program ? app(SuggestWorkout::class)->handle($this->program) : null);
+        $workout = $requested ?? ($this->program ? app(SuggestWorkout::class)->handle($this->program, Date::parse($this->performedOn)) : null);
 
         $this->workoutId = $workout?->id ?? self::FREE;
         $this->fillItems();
@@ -253,7 +253,7 @@ new class extends Component {
                 <x-lab.segmented-control
                     wire:model.live="workoutId"
                     :label="__('Workout')"
-                    :options="$this->workouts->mapWithKeys(fn ($workout) => [$workout->id => $workout->label.($workout->name ? ' · '.$workout->name : '')])->put(0, __('Free workout'))->all()"
+                    :options="$this->workouts->mapWithKeys(fn ($workout) => [$workout->id => $workout->title()])->put(0, __('Free workout'))->all()"
                 />
                 <flux:error name="workoutId" />
             </flux:field>

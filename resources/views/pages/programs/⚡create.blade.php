@@ -43,7 +43,7 @@ new class extends Component {
 
         $program = $createProgram->handle($this->student, $validated);
 
-        Flux::toast(variant: 'success', text: __('Program created. Add the exercises to workout A.'));
+        Flux::toast(variant: 'success', text: __('Phase created. Now add its workouts.'));
 
         $this->redirectRoute('programs.show', ['student' => $this->student, 'program' => $program], navigate: true);
     }
@@ -57,7 +57,7 @@ new class extends Component {
 <section class="w-full max-w-2xl space-y-6">
     <div>
         <flux:heading size="xl" level="1">{{ __('New program') }}</flux:heading>
-        <flux:subheading>{{ __('For :name. You can add more workouts (B, C...) after creating it.', ['name' => $student->name]) }}</flux:subheading>
+        <flux:subheading>{{ __('For :name. You add its workouts, and the day of each one, right after.', ['name' => $student->name]) }}</flux:subheading>
     </div>
 
     <form wire:submit="save" class="space-y-6">

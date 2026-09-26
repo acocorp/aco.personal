@@ -11,6 +11,7 @@ use App\Enums\TeamRole;
 use App\Models\Program;
 use App\Models\Student;
 use App\Models\User;
+use App\Models\Workout;
 use App\Models\WorkoutSession;
 use App\Services\ExerciseCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -30,12 +31,13 @@ beforeEach(function () {
 afterEach(fn () => Carbon::setTestNow());
 
 /**
- * A program whose workout A has a pulldown (planned 20kg) and a squat (planned by RPE).
+ * A program whose first workout, "Superiores" (any day), has a pulldown
+ * (planned 20kg) and a squat (planned by RPE).
  */
 function plannedProgram(Student $student): Program
 {
     $program = app(CreateProgram::class)->handle($student, ['name' => 'Hipertrofia', 'startsOn' => '2026-09-01', 'validity' => 'days', 'days' => 60]);
-    $workout = $program->workouts()->firstOrFail();
+    $workout = app(AddWorkout::class)->handle($program, 'Superiores');
     $catalog = app(ExerciseCatalog::class);
 
     app(AddWorkoutItem::class)->handle($workout, $catalog->find('api:lat-pulldown'))->update(['load' => '20kg']);
@@ -53,9 +55,9 @@ function sessionsTeamMember(User $owner): User
     return $member->fresh();
 }
 
-function editorFor(Program $program)
+function workoutScreen(Workout $workout)
 {
-    return Livewire::test('pages::programs.show', ['student' => $program->student, 'program' => $program]);
+    return Livewire::test('pages::workouts.show', ['student' => $workout->program->student, 'program' => $workout->program, 'workout' => $workout]);
 }
 
 describe('logging a workout', function () {
@@ -115,7 +117,7 @@ describe('logging a workout', function () {
         $session = WorkoutSession::query()->with('items')->firstOrFail();
 
         expect($session->status)->toBe(SessionStatus::Partial)
-            ->and($session->workout_label)->toBe('A')
+            ->and($session->workout_label)->toBe('Superiores')
             ->and($session->difficulty?->value)->toBe(4)
             ->and($session->feedback)->toBe('Cansada, agachamento ficou para a próxima')
             ->and($session->items->pluck('exercise_name')->all())->toBe(['Puxar para baixo', 'Agachamento com barra'])
@@ -164,7 +166,7 @@ describe('logging a workout', function () {
             ->test('pages::sessions.create', ['student' => $this->student])
             ->assertSet('workoutId', $b->id);
 
-        editorFor($program)->assertSeeHtml('data-test="workout-log"');
+        workoutScreen($b)->assertSeeHtml('data-test="workout-log"');
     });
 
     it('is forbidden to a personal who does not train the student', function () {
@@ -195,7 +197,7 @@ describe('from the agenda', function () {
 
         Livewire::test('pages::agenda.index')
             ->call('open', $appointment->ulid)
-            ->assertSee('Workout logged: A')
+            ->assertSee('Workout logged: Superiores')
             ->assertDontSeeHtml('data-test="appointment-log"');
 
         Livewire::withQueryParams(['agenda' => $appointment->ulid])
@@ -229,7 +231,7 @@ describe('on the student page', function () {
             ->assertOk()
             ->assertSee('Logged workouts')
             ->assertSee('1 of 2 exercises')
-            ->assertSee('Workout logged: A (Partial)');
+            ->assertSee('Workout logged: Superiores (Partial)');
 
         Livewire::test('pages::students.sessions-panel', ['student' => $this->student])
             ->assertSee('1 workout in the last 30 days.')

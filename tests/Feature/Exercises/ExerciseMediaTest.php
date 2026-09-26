@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Programs\AddWorkout;
 use App\Actions\Programs\AddWorkoutItem;
 use App\Actions\Programs\CreateProgram;
 use App\Data\CatalogExercise;
@@ -105,11 +106,11 @@ describe('where exercises show', function () {
     it('shows the picture and the body map in the workout editor', function () {
         $student = Student::factory()->ownedBy($this->owner)->create();
         $program = app(CreateProgram::class)->handle($student, ['name' => 'Hipertrofia', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
-        $workout = $program->workouts()->firstOrFail();
+        $workout = app(AddWorkout::class)->handle($program, 'Superiores');
         app(AddWorkoutItem::class)->handle($workout, app(ExerciseCatalog::class)->find('api:lat-pulldown'));
         app(AddWorkoutItem::class)->handle($workout, app(ExerciseCatalog::class)->find('api:stiff-legged-deadlift'));
 
-        $this->get(route('programs.show', ['current_team' => $this->owner->currentTeam->slug, 'student' => $student->ulid, 'program' => $program->ulid]))
+        $this->get(route('workouts.show', ['current_team' => $this->owner->currentTeam->slug, 'student' => $student->ulid, 'program' => $program->ulid, 'workout' => $workout->id]))
             ->assertOk()
             ->assertSeeHtml('src="https://cdn.test/images/lat-pulldown.jpg"')
             ->assertSeeHtml('aria-label="See Levantamento terra"')

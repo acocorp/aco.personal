@@ -24,7 +24,7 @@ class LogWorkoutSession
                 'workout_id' => $workout?->id,
                 'appointment_id' => $appointment?->id,
                 'logged_by' => $actor->id,
-                'workout_label' => $workout ? trim($workout->label.' '.$workout->name) : __('Free workout'),
+                'workout_label' => $workout ? $workout->title() : __('Free workout'),
                 'performed_on' => $data['performedOn'],
                 'status' => $data['status'],
                 'difficulty' => $data['difficulty'] ?? null,

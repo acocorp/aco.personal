@@ -11,6 +11,7 @@ use App\Actions\Sessions\SuggestWorkout;
 use App\Enums\AppointmentStatus;
 use App\Enums\SessionDifficulty;
 use App\Enums\SessionStatus;
+use App\Enums\Weekday;
 use App\Models\Program;
 use App\Models\SessionItemLog;
 use App\Models\Student;
@@ -103,9 +104,7 @@ describe('rules', function () {
 
 describe('logging', function () {
     it('records the session with a snapshot of each exercise', function () {
-        $program = trainingProgram($this->student);
-        $workout = $program->workouts()->firstOrFail();
-        $workout->update(['name' => 'Superiores']);
+        $workout = app(AddWorkout::class)->handle(trainingProgram($this->student), 'Superiores');
         $item = app(AddWorkoutItem::class)->handle($workout, app(ExerciseCatalog::class)->find('api:lat-pulldown'));
 
         $session = app(LogWorkoutSession::class)->handle($this->owner, $this->student, $workout, [
@@ -119,7 +118,7 @@ describe('logging', function () {
             ],
         ]);
 
-        expect($session->workout_label)->toBe('A Superiores')
+        expect($session->workout_label)->toBe('Superiores')
             ->and($session->status)->toBe(SessionStatus::Partial)
             ->and($session->difficulty)->toBe(SessionDifficulty::Hard)
             ->and($session->logged_by)->toBe($this->owner->id);
@@ -176,9 +175,7 @@ describe('history', function () {
 
     it('suggests the workout after the last one logged, wrapping around', function () {
         $program = trainingProgram($this->student);
-        app(AddWorkout::class)->handle($program);
-        app(AddWorkout::class)->handle($program);
-        [$a, $b, $c] = $program->workouts()->get()->all();
+        [$a, $b, $c] = collect(['A', 'B', 'C'])->map(fn (string $name) => app(AddWorkout::class)->handle($program, $name))->all();
 
         expect(app(SuggestWorkout::class)->handle($program)->is($a))->toBeTrue();
 
@@ -187,6 +184,17 @@ describe('history', function () {
 
         logSession($this->student, '2026-09-23', [], $c);
         expect(app(SuggestWorkout::class)->handle($program)->is($a))->toBeTrue();
+    });
+
+    it('suggests the workout planned for the day before the rotation', function () {
+        $program = trainingProgram($this->student);
+        $upper = app(AddWorkout::class)->handle($program, 'Superiores', Weekday::Monday);
+        $legs = app(AddWorkout::class)->handle($program, 'Pernas', Weekday::Wednesday);
+
+        expect(app(SuggestWorkout::class)->handle($program, Carbon::parse('2026-09-30'))->is($legs))->toBeTrue()
+            ->and(app(SuggestWorkout::class)->handle($program, Carbon::parse('2026-09-28'))->is($upper))->toBeTrue()
+            // Tuesday has nothing planned: the rotation decides.
+            ->and(app(SuggestWorkout::class)->handle($program, Carbon::parse('2026-09-29'))->is($upper))->toBeTrue();
     });
 
     it('trains with the latest program already started, else the next one scheduled', function () {

@@ -2,21 +2,25 @@
 
 namespace App\Models;
 
+use App\Enums\Weekday;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * One workout of a program, e.g. "A - Upper body". Reached through its program.
+ * One workout of a phase (program), named freely by the personal, e.g. "Upper body",
+ * and optionally planned for a weekday. The letter label (A, B...) is internal:
+ * it keeps workouts unique within the phase and orders the rotation.
  *
  * @property int $id
  * @property int $program_id
  * @property string $label
  * @property string|null $name
+ * @property Weekday|null $weekday
  * @property int $position
  */
-#[Fillable(['label', 'name', 'position'])]
+#[Fillable(['label', 'name', 'weekday', 'position'])]
 class Workout extends Model
 {
     /**
@@ -33,5 +37,20 @@ class Workout extends Model
     public function items(): HasMany
     {
         return $this->hasMany(WorkoutItem::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * The name the personal gave it; workouts from before free names fall back to their letter.
+     */
+    public function title(): string
+    {
+        return $this->name ?: __('Workout :label', ['label' => $this->label]);
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'weekday' => Weekday::class,
+        ];
     }
 }
