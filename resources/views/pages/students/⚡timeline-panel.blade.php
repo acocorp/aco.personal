@@ -59,6 +59,8 @@ new class extends Component {
     #[On('student-history-changed')]
     public function refreshEntries(): void
     {
+        // The consent may have changed in the health panel.
+        $this->student->refresh();
         unset($this->entries);
     }
 
@@ -115,6 +117,8 @@ new class extends Component {
             'restriction_added' => __('Restriction added: :target (:severity)', ['target' => $target, 'severity' => $severity]),
             'restriction_updated' => __('Restriction updated: :target (:severity)', ['target' => $target, 'severity' => $severity]),
             'restriction_removed' => __('Restriction removed: :target', ['target' => $target]),
+            'consent_recorded' => $activity->getProperty('by_guardian') ? __('Health consent recorded, given by the legal guardian') : __('Health consent recorded'),
+            'consent_revoked' => __('Health consent withdrawn'),
             'session_logged' => __('Workout logged: :workout (:status)', [
                 'workout' => (string) $activity->getProperty('workout'),
                 'status' => SessionStatus::tryFrom((string) $activity->getProperty('status'))?->label(),
@@ -142,50 +146,44 @@ new class extends Component {
     }
 }; ?>
 
-<flux:card class="space-y-5">
-    <div>
-        <flux:heading>{{ __('History') }}</flux:heading>
-        <flux:text>{{ __('Notes about the student and what changed over time.') }}</flux:text>
-    </div>
-
+<x-kronofit.section :title="__('History')" :description="__('Notes about the student and what changed over time.')">
     @can('update', $student)
         <form wire:submit="addNote" class="space-y-2">
-            <flux:textarea wire:model="body" :placeholder="__('e.g., complained about the left knee after squats; lower back cleared for light load')" rows="2" data-test="note-body" />
+            <flux:textarea wire:model="body" :placeholder="$student->consent_at ? __('e.g., complained about the left knee after squats; lower back cleared for light load') : __('e.g., prefers training in the morning; travels in July')" rows="2" data-test="note-body" />
+            @unless ($student->consent_at)
+                <p class="text-xs text-ink-subtle" data-test="note-consent-hint">{{ __('No health consent on record yet: leave injuries and health conditions out of the notes for now.') }}</p>
+            @endunless
             <div class="flex justify-end">
                 <flux:button type="submit" size="sm" icon="plus" data-test="note-add">{{ __('Add note') }}</flux:button>
             </div>
         </form>
     @endcan
 
-    <ol class="space-y-4" data-test="student-timeline">
-        @forelse ($this->entries as $entry)
-            <li wire:key="{{ $entry['key'] }}" class="flex gap-3">
-                <div @class([
-                    'mt-1.5 size-2 shrink-0 rounded-full',
-                    'bg-zinc-800 dark:bg-zinc-200' => $entry['note'],
-                    'bg-zinc-300 dark:bg-zinc-600' => ! $entry['note'],
-                ])></div>
-
-                <div class="min-w-0 flex-1">
-                    <flux:text class="text-xs">
-                        {{ $entry['at']->format('d/m/Y H:i') }}@if ($entry['author']) · {{ $entry['author'] }}@endif
-                    </flux:text>
-                    <div @class(['whitespace-pre-line text-sm', 'text-zinc-500 dark:text-zinc-400' => ! $entry['note']])>{{ $entry['text'] }}</div>
-                </div>
-
-                @if ($entry['deletable'])
-                    <flux:button
-                        variant="ghost"
-                        size="xs"
-                        icon="trash"
-                        wire:click="deleteNote({{ $entry['id'] }})"
-                        wire:confirm="{{ __('Delete this note?') }}"
-                        :aria-label="__('Delete note')"
-                    />
-                @endif
-            </li>
-        @empty
-            <flux:text>{{ __('Nothing recorded yet.') }}</flux:text>
-        @endforelse
-    </ol>
-</flux:card>
+    @if ($this->entries->isEmpty())
+        <p class="text-sm text-ink-subtle" data-test="student-timeline">{{ __('Nothing recorded yet.') }}</p>
+    @else
+        <x-kronofit.timeline class="pt-2" data-test="student-timeline">
+            @foreach ($this->entries as $entry)
+                <x-kronofit.timeline-item
+                    :strong="$entry['note']"
+                    :when="$entry['at']->format('d/m/Y H:i').($entry['author'] ? ' · '.$entry['author'] : '')"
+                    wire:key="{{ $entry['key'] }}"
+                >
+                    {{ $entry['text'] }}
+                    @if ($entry['deletable'])
+                        <x-slot:actions>
+                            <x-kronofit.icon-button
+                                icon="trash"
+                                size="xs"
+                                :label="__('Delete note')"
+                                wire:click="deleteNote({{ $entry['id'] }})"
+                                wire:kf-confirm="{{ __('Delete this note?') }}"
+                                data-confirm-label="{{ __('Delete') }}"
+                            />
+                        </x-slot:actions>
+                    @endif
+                </x-kronofit.timeline-item>
+            @endforeach
+        </x-kronofit.timeline>
+    @endif
+</x-kronofit.section>

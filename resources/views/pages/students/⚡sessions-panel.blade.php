@@ -98,99 +98,94 @@ new class extends Component {
     }
 }; ?>
 
-<flux:card class="space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <flux:heading>{{ __('Logged workouts') }}</flux:heading>
-            <flux:text data-test="workout-sessions-recent">{{ trans_choice(':count workout in the last 30 days.|:count workouts in the last 30 days.', $this->recentCount) }}</flux:text>
-        </div>
+<x-kronofit.section :title="__('Logged workouts')">
+    <x-slot:actions>
+        <span class="text-xs text-ink-subtle" data-test="workout-sessions-recent">{{ trans_choice(':count workout in the last 30 days.|:count workouts in the last 30 days.', $this->recentCount) }}</span>
         @can('update', $student)
             <flux:button size="sm" icon="plus" :href="route('sessions.create', $student)" wire:navigate data-test="session-new">{{ __('Log workout') }}</flux:button>
         @endcan
-    </div>
+    </x-slot:actions>
 
-    <div class="-mx-2 space-y-1" data-test="student-workout-sessions">
-        @forelse ($this->sessions->take($limit) as $session)
-            <button
-                type="button"
-                wire:key="workout-session-{{ $session->ulid }}"
-                wire:click="open('{{ $session->ulid }}')"
-                class="flex w-full items-center gap-3 rounded-lg p-2 text-left transition hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                data-test="workout-session"
-            >
-                <x-lab.status-badge :status="$session->status" />
-                <span class="min-w-0 flex-1">
-                    <span class="block truncate text-sm font-medium">{{ $session->workout_label }}</span>
-                    <span class="block truncate text-xs text-zinc-500">
-                        <span class="capitalize">{{ $session->performed_on->translatedFormat('D d/m') }}</span>
+    @if ($this->sessions->isEmpty())
+        <x-kronofit.empty-state icon="clipboard-document-check" :title="__('No workouts logged yet.')" :description="__('Log each session with the load lifted, and the history builds up here.')" />
+    @else
+        <x-kronofit.rows data-test="student-workout-sessions">
+            @foreach ($this->sessions->take($limit) as $session)
+                <x-kronofit.row dense :action="'open(\''.$session->ulid.'\')'" wire:key="workout-session-{{ $session->ulid }}" data-test="workout-session">
+                    <x-slot:leading><x-kronofit.status-icon :status="$session->status" /></x-slot:leading>
+                    {{ $session->workout_label }}
+                    <span class="sr-only">{{ $session->status->label() }}</span>
+                    <x-slot:meta>
+                        <span class="first-letter:uppercase">{{ $session->performed_on->translatedFormat('D d/m') }}</span>
                         @if ($session->items_count)
                             · {{ __(':done of :total exercises', ['done' => $session->done_count, 'total' => $session->items_count]) }}
                         @endif
                         @if ($session->difficulty)
                             · {{ __('Effort :value/5', ['value' => $session->difficulty->value]) }}
                         @endif
-                    </span>
-                </span>
-                <span class="sr-only">{{ $session->status->label() }}</span>
-                <flux:icon.chevron-right variant="micro" class="text-zinc-400" />
-            </button>
-        @empty
-            <flux:text class="px-2">{{ __('No workouts logged yet.') }}</flux:text>
-        @endforelse
-    </div>
+                    </x-slot:meta>
+                    <x-slot:trailing>
+                        <flux:icon.chevron-right variant="micro" class="size-4 text-ink-subtle" />
+                    </x-slot:trailing>
+                </x-kronofit.row>
+            @endforeach
+        </x-kronofit.rows>
+    @endif
 
     @if ($this->sessions->count() > $limit)
         <flux:button size="sm" variant="ghost" wire:click="showMore" data-test="workout-sessions-more">{{ __('Show more') }}</flux:button>
     @endif
 
-    <flux:modal name="workout-session" focusable class="w-full max-w-lg">
+    <x-kronofit.drawer name="workout-session" size="sm">
         @if ($session = $this->selected)
-            <div class="space-y-5">
-                <div>
-                    <flux:heading size="lg">{{ $session->workout_label }}</flux:heading>
-                    <flux:subheading class="flex flex-wrap items-center gap-1.5">
-                        <x-lab.status-badge :status="$session->status" />
-                        {{ $session->status->label() }} ·
-                        <span class="capitalize">{{ $session->performed_on->translatedFormat('l, d/m/Y') }}</span>
-                    </flux:subheading>
-                </div>
+            <x-slot:heading>
+                <h2 class="text-base font-semibold text-ink">{{ $session->workout_label }}</h2>
+                <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
+                    <x-kronofit.status-icon :status="$session->status" />
+                    {{ $session->status->label() }} ·
+                    <span class="first-letter:uppercase">{{ $session->performed_on->translatedFormat('l, d/m/Y') }}</span>
+                </p>
+            </x-slot:heading>
 
+            <div class="space-y-6">
                 @if ($session->items->isNotEmpty())
-                    <ul class="divide-y divide-zinc-200 dark:divide-zinc-700" data-test="workout-session-items">
+                    <x-kronofit.rows data-test="workout-session-items">
                         @foreach ($session->items as $item)
-                            <li wire:key="item-log-{{ $item->id }}" class="flex items-center gap-3 py-2 text-sm">
-                                <x-exercise.thumb :exercise="app(App\Services\ExerciseCatalog::class)->find($item->exercise_key)" size="sm" />
-                                <span @class(['min-w-0 flex-1', 'text-zinc-400 line-through' => ! $item->done])>{{ $item->exercise_name }}</span>
-                                <span class="shrink-0 tabular-nums text-zinc-500">{{ $item->done ? ($item->summary() ?: '—') : __('Not done') }}</span>
-                            </li>
+                            <x-kronofit.row dense wire:key="item-log-{{ $item->id }}">
+                                <x-slot:leading><x-exercise.thumb :exercise="app(App\Services\ExerciseCatalog::class)->find($item->exercise_key)" size="sm" /></x-slot:leading>
+                                <span @class(['text-ink-subtle line-through' => ! $item->done])>{{ $item->exercise_name }}</span>
+                                <x-slot:trailing>
+                                    <span class="text-xs tabular-nums text-ink-muted">{{ $item->done ? ($item->summary() ?: '—') : __('Not done') }}</span>
+                                </x-slot:trailing>
+                            </x-kronofit.row>
                         @endforeach
-                    </ul>
+                    </x-kronofit.rows>
                 @endif
 
-                <dl class="grid grid-cols-2 gap-3 text-sm">
+                <dl class="grid grid-cols-2 gap-4 text-sm">
                     <div>
-                        <dt class="text-zinc-500">{{ __('Effort') }}</dt>
-                        <dd>{{ $session->difficulty ? $session->difficulty->value.' · '.$session->difficulty->label() : '—' }}</dd>
+                        <dt class="eyebrow">{{ __('Effort') }}</dt>
+                        <dd class="mt-1 text-ink">{{ $session->difficulty ? $session->difficulty->value.' · '.$session->difficulty->label() : '—' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-zinc-500">{{ __('Logged by') }}</dt>
-                        <dd>{{ $session->logger?->name ?? '—' }}</dd>
+                        <dt class="eyebrow">{{ __('Logged by') }}</dt>
+                        <dd class="mt-1 text-ink">{{ $session->logger?->name ?? '—' }}</dd>
                     </div>
                 </dl>
 
                 @if ($session->feedback)
-                    <div class="space-y-1">
-                        <flux:heading>{{ __('How it went') }}</flux:heading>
-                        <flux:text class="whitespace-pre-line" data-test="workout-session-feedback">{{ $session->feedback }}</flux:text>
+                    <div>
+                        <div class="eyebrow">{{ __('How it went') }}</div>
+                        <p class="mt-1 text-sm whitespace-pre-line text-ink" data-test="workout-session-feedback">{{ $session->feedback }}</p>
                     </div>
                 @endif
-
-                @can('update', $student)
-                    <div class="flex justify-end">
-                        <flux:button size="sm" variant="ghost" icon="trash" wire:click="delete" wire:confirm="{{ __('Remove this logged workout?') }}" data-test="workout-session-delete">{{ __('Remove') }}</flux:button>
-                    </div>
-                @endcan
             </div>
+
+            @can('update', $student)
+                <x-slot:footer>
+                    <flux:button size="sm" variant="ghost" icon="trash" wire:click="delete" wire:kf-confirm="{{ __('Remove this logged workout?') }}" data-confirm-label="{{ __('Remove') }}" data-test="workout-session-delete">{{ __('Remove') }}</flux:button>
+                </x-slot:footer>
+            @endcan
         @endif
-    </flux:modal>
-</flux:card>
+    </x-kronofit.drawer>
+</x-kronofit.section>

@@ -82,15 +82,10 @@ new class extends Component {
     }
 }; ?>
 
-<flux:card class="space-y-5">
-    <div>
-        <flux:heading>{{ __('Profile and tags') }}</flux:heading>
-        <flux:text>{{ __('A profile fills in common tags. Adjust them as you get to know the student.') }}</flux:text>
-    </div>
-
+<x-kronofit.section :title="__('Profile and tags')" :description="__('A profile fills in common tags. Adjust them as you get to know the student.')">
     @can('update', $student)
-        <form wire:submit="applyTemplate" class="flex flex-col gap-2 sm:flex-row sm:items-end">
-            <flux:select wire:model="templateId" :label="__('Profile')" :placeholder="__('Choose a profile')" class="sm:max-w-xs" data-test="profile-select">
+        <form wire:submit="applyTemplate" class="flex items-end gap-2">
+            <flux:select wire:model="templateId" :label="__('Profile')" :placeholder="__('Choose a profile')" class="min-w-0 flex-1" data-test="profile-select">
                 @foreach ($this->templates as $template)
                     <flux:select.option :value="$template->id">{{ $template->name }}</flux:select.option>
                 @endforeach
@@ -99,24 +94,19 @@ new class extends Component {
         </form>
     @endcan
 
-    <div class="flex flex-wrap gap-2" data-test="student-tags">
+    <div class="flex flex-wrap gap-1.5" data-test="student-tags">
         @forelse ($this->tags as $tag)
-            <flux:badge wire:key="tag-{{ $tag->id }}">
-                {{ $tag->name }}
-                @can('update', $student)
-                    <flux:badge.close wire:click="removeTag({{ $tag->id }})" :aria-label="__('Remove :name', ['name' => $tag->name])" />
-                @endcan
-            </flux:badge>
+            <x-kronofit.chip :remove="auth()->user()->can('update', $student) ? 'removeTag('.$tag->id.')' : null" :label="$tag->name" wire:key="tag-{{ $tag->id }}">{{ $tag->name }}</x-kronofit.chip>
         @empty
-            <flux:text>{{ __('No tags yet.') }}</flux:text>
+            <p class="text-sm text-ink-subtle">{{ __('No tags yet.') }}</p>
         @endforelse
     </div>
 
     @can('update', $student)
         <form wire:submit="addTag" class="flex gap-2">
-            <flux:input wire:model="newTag" :placeholder="__('Add a tag, e.g., hypertension')" :maxlength="App\Actions\ProfileTemplates\StudentTagName::MAX_LENGTH" class="sm:max-w-xs" data-test="tag-input" />
+            <flux:input wire:model="newTag" :placeholder="__('Add a tag, e.g., prefers mornings')" :maxlength="App\Actions\ProfileTemplates\StudentTagName::MAX_LENGTH" class="min-w-0 flex-1" data-test="tag-input" />
             <flux:button type="submit" icon="plus" :aria-label="__('Add tag')" />
         </form>
         <flux:error name="newTag" />
     @endcan
-</flux:card>
+</x-kronofit.section>

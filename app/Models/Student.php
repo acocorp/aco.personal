@@ -38,6 +38,12 @@ class Student extends Model
     /** @use HasFactory<StudentFactory> */
     use BelongsToTeam, HasFactory, HasUlids, LogsActivity, SoftDeletes;
 
+    /** Without a logged workout for this many days, a student who trained before shows as absent. */
+    public const ABSENT_AFTER_DAYS = 14;
+
+    /** Below this age, consent for health information comes from a legal guardian. */
+    public const ADULT_AGE = 18;
+
     /**
      * Only non-sensitive fields reach the activity log; goal and notes stay out of it.
      */
@@ -153,11 +159,64 @@ class Student extends Model
     }
 
     /**
+     * Students with no phase at all: their training has not been planned yet.
+     *
+     * @param  Builder<Student>  $query
+     */
+    public function scopeWithoutPhase(Builder $query): void
+    {
+        $query->doesntHave('programs');
+    }
+
+    /**
+     * Students whose latest phase ends within a week or is over (Program::needsRenewal).
+     *
+     * @param  Builder<Student>  $query
+     */
+    public function scopeWithPhaseToRenew(Builder $query): void
+    {
+        $query->whereHas('programs', fn (Builder $program) => $program->needsRenewal());
+    }
+
+    /**
+     * Students who trained before but logged nothing in the last ABSENT_AFTER_DAYS days.
+     *
+     * @param  Builder<Student>  $query
+     */
+    public function scopeAbsent(Builder $query): void
+    {
+        $query->whereHas('sessions')
+            ->whereDoesntHave('sessions', fn (Builder $session) => $session->where('performed_on', '>', now()->subDays(self::ABSENT_AFTER_DAYS)->toDateString()));
+    }
+
+    /**
+     * WhatsApp link for the phone; Brazilian numbers without a country code get 55.
+     */
+    public function whatsappUrl(): ?string
+    {
+        $digits = preg_replace('/\D/', '', (string) $this->phone);
+
+        if ($digits === null || strlen($digits) < 10) {
+            return null;
+        }
+
+        return 'https://wa.me/'.(strlen($digits) <= 11 ? '55' : '').$digits;
+    }
+
+    /**
      * Age in full years, or null when the birth date is unknown.
      */
     public function age(): ?int
     {
         return $this->birth_date?->age;
+    }
+
+    /**
+     * Under ADULT_AGE by the birth date; unknown birth dates count as adults.
+     */
+    public function isMinor(): bool
+    {
+        return $this->age() !== null && $this->age() < self::ADULT_AGE;
     }
 
     protected function casts(): array
