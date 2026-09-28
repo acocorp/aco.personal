@@ -7,7 +7,7 @@ use App\Models\ProgramTemplate;
 use App\Models\Team;
 use App\Models\Workout;
 use App\Services\ExerciseCatalog;
-use App\Services\KronoGymApi;
+use App\Services\KronofitGymApi;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
@@ -23,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // One instance per request, so the catalog and aliases are loaded once.
-        $this->app->scoped(KronoGymApi::class);
+        $this->app->scoped(KronofitGymApi::class);
         $this->app->scoped(ExerciseCatalog::class);
     }
 

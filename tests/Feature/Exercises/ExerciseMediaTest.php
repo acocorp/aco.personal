@@ -9,14 +9,14 @@ use App\Models\Student;
 use App\Models\User;
 use App\Services\BodyMap;
 use App\Services\ExerciseCatalog;
-use App\Services\KronoGymApi;
+use App\Services\KronofitGymApi;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    fakeKronoGymApi();
+    fakeKronofitGymApi();
     $this->actingAs($this->owner = User::factory()->create());
 });
 
@@ -34,7 +34,7 @@ describe('pictures', function () {
     ]);
 
     it('looks pictures up live, so a workout saved before them shows the current ones', function () {
-        $old = app(KronoGymApi::class)->exercises()->firstWhere('ref', 'lat-pulldown')->toSnapshot();
+        $old = app(KronofitGymApi::class)->exercises()->firstWhere('ref', 'lat-pulldown')->toSnapshot();
         unset($old['image_url'], $old['gif_url']);
 
         expect(app(ExerciseCatalog::class)->thumbnailFor(CatalogExercise::fromSnapshot($old)))

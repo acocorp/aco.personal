@@ -10,7 +10,7 @@ use App\Enums\ExerciseMechanic;
 use App\Models\ExerciseFavorite;
 use App\Services\BodyMap;
 use App\Services\ExerciseCatalog;
-use App\Services\KronoGymApi;
+use App\Services\KronofitGymApi;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -120,7 +120,7 @@ trait FiltersExerciseCatalog
     {
         $rank = array_flip(self::GROUP_ORDER);
 
-        return app(KronoGymApi::class)->muscleGroups()
+        return app(KronofitGymApi::class)->muscleGroups()
             ->sortBy(fn (string $label, string $slug) => sprintf('%02d %s', $rank[$slug] ?? 99, $label));
     }
 
