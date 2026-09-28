@@ -20,9 +20,15 @@ export default ({ value = null } = {}) => ({
     init() {
         this.$nextTick(() => this.measure('place'));
         this.$watch('value', () => this.$nextTick(() => this.measure(this.mode)));
-        new ResizeObserver(() => this.measure('place')).observe(this.$refs.list);
+        this.observer = new ResizeObserver(() => this.measure('place'));
+        this.observer.observe(this.$refs.list);
         // Labels can change width after a Livewire render (e.g. a renamed workout).
         this.$wire?.$hook?.('morphed', () => this.$nextTick(() => this.measure('place')));
+    },
+
+    // wire:navigate tears the element down while the observer can still fire.
+    destroy() {
+        this.observer?.disconnect();
     },
 
     tabs() {
@@ -32,8 +38,10 @@ export default ({ value = null } = {}) => ({
     measure(how) {
         const list = this.$refs.list;
         const overlay = this.$refs.overlay;
+        if (!list || !overlay) return;
+
         const tab = this.tabs().find((el) => el.dataset.value === String(this.value));
-        if (!list || !overlay || !tab) return;
+        if (!tab) return;
 
         const nextLeft = tab.offsetLeft;
         const nextRight = list.clientWidth - nextLeft - tab.offsetWidth;

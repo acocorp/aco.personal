@@ -24,14 +24,14 @@ class LogWorkoutSession
                 'workout_id' => $workout?->id,
                 'appointment_id' => $appointment?->id,
                 'logged_by' => $actor->id,
-                'workout_label' => $workout ? trim($workout->label.' '.$workout->name) : __('Free workout'),
+                'workout_label' => $workout ? $workout->title() : __('Free workout'),
                 'performed_on' => $data['performedOn'],
                 'status' => $data['status'],
                 'difficulty' => $data['difficulty'] ?? null,
                 'feedback' => blank($data['feedback'] ?? null) ? null : $data['feedback'],
             ]);
 
-            foreach (array_values($data['items']) as $position => $item) {
+            foreach ($data['items'] as $position => $item) {
                 $session->items()->create([
                     'workout_item_id' => $item['workoutItemId'],
                     'exercise_key' => $item['exerciseKey'],

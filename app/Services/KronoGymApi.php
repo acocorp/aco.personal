@@ -19,6 +19,9 @@ use Illuminate\Support\Facades\Log;
  */
 class KronoGymApi
 {
+    /** Versioned: bump it when the compacted row shape changes, so stale rows are not reused. */
+    public const EXERCISES_CACHE_KEY = 'kronos_gym_api:exercises:v2';
+
     /**
      * @return Collection<int, array{slug: string, name: string, group: string}>
      */
@@ -38,7 +41,7 @@ class KronoGymApi
     }
 
     /**
-     * The whole exercise catalog, compacted (no instructions or media) and cached.
+     * The whole exercise catalog, compacted (no instructions) and cached.
      *
      * The API has no name search and pages at most 100 items, so the catalog is
      * fetched page by page and searched locally. A partial failure caches nothing.
@@ -47,7 +50,7 @@ class KronoGymApi
      */
     public function exercises(): Collection
     {
-        $cacheKey = 'kronos_gym_api:exercises';
+        $cacheKey = self::EXERCISES_CACHE_KEY;
 
         /** @var list<array<string, mixed>> $rows */
         $rows = Cache::get($cacheKey) ?? $this->fetchExercises();
@@ -65,7 +68,7 @@ class KronoGymApi
     public function flush(): void
     {
         Cache::forget('kronos_gym_api:muscles');
-        Cache::forget('kronos_gym_api:exercises');
+        Cache::forget(self::EXERCISES_CACHE_KEY);
     }
 
     /**
@@ -119,6 +122,9 @@ class KronoGymApi
             auxMuscles: $muscles($exercise['musculos_auxiliares'] ?? []),
             equipment: array_values(array_map(fn (array $item) => $item['nome'], $exercise['equipamentos'] ?? [])),
             level: $exercise['nivel'] ?? null,
+            imageUrl: $exercise['imagem_url'] ?? null,
+            gifUrl: $exercise['gif_url'] ?? null,
+            equipmentTypes: array_values(array_unique(array_map(fn (array $item) => $item['tipo'] ?? 'outro', $exercise['equipamentos'] ?? []))),
         );
     }
 

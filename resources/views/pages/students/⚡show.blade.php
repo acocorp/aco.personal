@@ -131,6 +131,8 @@ new class extends Component {
         </div>
     </flux:card>
 
+    <livewire:pages::students.sessions-panel :student="$student" />
+
     <livewire:pages::students.restrictions-panel :student="$student" />
 
     <livewire:pages::students.profile-panel :student="$student" />

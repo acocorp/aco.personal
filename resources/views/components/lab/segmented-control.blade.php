@@ -4,7 +4,7 @@
     'options' => [],
 ])
 
-{{-- $options: [value => label]. Bind the selected value with wire:model. --}}
+{{-- $options: [value => label]. Bind the selected value with wire:model; with no value yet, the first option takes the tab stop. --}}
 <div
     x-data="labSegmentedControl()"
     x-modelable="value"
@@ -24,7 +24,7 @@
                 role="radio"
                 data-value="{{ $value }}"
                 :aria-checked="String(value) === '{{ $value }}'"
-                :tabindex="String(value) === '{{ $value }}' ? 0 : -1"
+                :tabindex="String(value) === '{{ $value }}' || ({{ $loop->first ? 'true' : 'false' }} && (value === null || value === '')) ? 0 : -1"
                 x-on:click="select('{{ $value }}')"
                 class="flex h-8 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap text-zinc-500 outline-hidden transition-[color] duration-150 ease-lab hover:text-zinc-900 dark:hover:text-zinc-100"
             >{{ $text }}</button>

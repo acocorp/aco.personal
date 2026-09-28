@@ -32,7 +32,7 @@ class RenewProgram
             ]);
 
             $program->workouts()->with('items')->get()->each(function (Workout $workout) use ($renewal) {
-                $copy = $renewal->workouts()->create($workout->only(['label', 'name', 'position']));
+                $copy = $renewal->workouts()->create($workout->only(['label', 'name', 'weekday', 'position']));
 
                 $copy->items()->createMany($workout->items->map(fn (WorkoutItem $item) => $item->only([
                     'exercise_key', 'snapshot', 'sets', 'reps', 'load', 'rest_seconds', 'notes', 'position',

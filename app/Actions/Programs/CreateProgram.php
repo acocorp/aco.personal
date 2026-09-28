@@ -5,12 +5,12 @@ namespace App\Actions\Programs;
 use App\Models\Program;
 use App\Models\Student;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 class CreateProgram
 {
     /**
-     * Create a program valid until a date, or for a number of days, with an empty workout A.
+     * Create a program (phase) valid until a date, or for a number of days. It starts
+     * with no workouts: the personal adds and names them.
      *
      * @param  array{name: string, startsOn: string, validity: 'date'|'days', endsOn?: ?string, days?: ?int}  $data
      */
@@ -24,17 +24,11 @@ class CreateProgram
             ? [$startsOn->copy()->addDays($days - 1), $days]
             : [Carbon::parse((string) ($data['endsOn'] ?? ''))->startOfDay(), null];
 
-        return DB::transaction(function () use ($student, $data, $startsOn, $endsOn, $duration) {
-            $program = $student->programs()->create([
-                'name' => $data['name'],
-                'starts_on' => $startsOn,
-                'ends_on' => $endsOn,
-                'duration_days' => $duration,
-            ]);
-
-            $program->workouts()->create(['label' => 'A', 'position' => 0]);
-
-            return $program;
-        });
+        return $student->programs()->create([
+            'name' => $data['name'],
+            'starts_on' => $startsOn,
+            'ends_on' => $endsOn,
+            'duration_days' => $duration,
+        ]);
     }
 }

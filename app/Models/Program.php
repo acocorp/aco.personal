@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProgramStatus;
+use App\Enums\StudentStatus;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -75,6 +76,25 @@ class Program extends Model
     public function renewedFrom(): BelongsTo
     {
         return $this->belongsTo(self::class, 'renewed_from_id');
+    }
+
+    /**
+     * Phases that call for a new one: the student's latest phase, ending within
+     * EXPIRING_DAYS or already over, for a student still active. Renewing adds a
+     * later phase, which takes the student off this list.
+     *
+     * @param  Builder<Program>  $query
+     */
+    public function scopeNeedsRenewal(Builder $query, ?CarbonInterface $today = null): void
+    {
+        $today = ($today ?? now())->copy()->startOfDay();
+
+        $query->where($this->qualifyColumn('ends_on'), '<=', $today->copy()->addDays(self::EXPIRING_DAYS)->toDateString())
+            ->whereHas('student', fn (Builder $student) => $student->where('status', StudentStatus::Active))
+            ->whereNotExists(fn ($newer) => $newer->selectRaw('1')
+                ->from('programs as newer')
+                ->whereColumn('newer.student_id', 'programs.student_id')
+                ->whereColumn('newer.starts_on', '>', 'programs.starts_on'));
     }
 
     public function status(?CarbonInterface $today = null): ProgramStatus

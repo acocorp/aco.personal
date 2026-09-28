@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\RestrictionSeverity;
+use App\Enums\SessionStatus;
 use App\Enums\StudentStatus;
 use App\Enums\TeamRole;
 use App\Models\Student;
@@ -8,6 +9,7 @@ use App\Models\StudentNote;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -113,6 +115,14 @@ new class extends Component {
             'restriction_added' => __('Restriction added: :target (:severity)', ['target' => $target, 'severity' => $severity]),
             'restriction_updated' => __('Restriction updated: :target (:severity)', ['target' => $target, 'severity' => $severity]),
             'restriction_removed' => __('Restriction removed: :target', ['target' => $target]),
+            'session_logged' => __('Workout logged: :workout (:status)', [
+                'workout' => (string) $activity->getProperty('workout'),
+                'status' => SessionStatus::tryFrom((string) $activity->getProperty('status'))?->label(),
+            ]),
+            'session_removed' => __('Logged workout removed: :workout of :date', [
+                'workout' => (string) $activity->getProperty('workout'),
+                'date' => Date::parse((string) $activity->getProperty('performed_on'))->format('d/m'),
+            ]),
             default => '',
         };
     }

@@ -12,8 +12,9 @@ enum ProgramStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Scheduled => __('Scheduled'),
-            self::Active => __('Active'),
+            // Own keys: "Scheduled" and "Active" also label appointments and students.
+            self::Scheduled => __('Upcoming'),
+            self::Active => __('Ongoing'),
             self::Expiring => __('Expiring'),
             self::Expired => __('Expired'),
         };

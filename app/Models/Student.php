@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Concerns\BelongsToTeam;
 use App\Enums\StudentStatus;
 use App\Enums\TeamRole;
+use Carbon\CarbonInterface;
 use Database\Factories\StudentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -99,6 +100,15 @@ class Student extends Model
     public function programs(): HasMany
     {
         return $this->hasMany(Program::class)->orderByDesc('starts_on')->orderByDesc('id');
+    }
+
+    /**
+     * The program to train with on a date: the latest one already started, else the next scheduled.
+     */
+    public function currentProgram(?CarbonInterface $on = null): ?Program
+    {
+        return $this->programs()->where('starts_on', '<=', ($on ?? now())->toDateString())->first()
+            ?? $this->programs()->reorder()->orderBy('starts_on')->first();
     }
 
     /**

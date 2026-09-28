@@ -114,14 +114,15 @@ describe('week view', function () {
         app(ScheduleAppointments::class)->handle($this->student, Carbon::parse('2026-10-08 07:00'), 60);
 
         Livewire::test('pages::agenda.index')
-            ->assertSet('week', '2026-09-28')
+            ->assertSet('mode', 'semana')
+            ->assertSet('day', '2026-09-28')
             ->assertSeeHtml('data-test="appointment"')
-            ->call('nextWeek')
-            ->assertSet('week', '2026-10-05')
-            ->call('nextWeek')
+            ->call('next')
+            ->assertSet('day', '2026-10-05')
+            ->call('next')
             ->assertDontSeeHtml('data-test="appointment"')
-            ->call('thisWeek')
-            ->assertSet('week', '2026-09-28');
+            ->call('today')
+            ->assertSet('day', '2026-09-28');
     });
 
     it('shows a personal only their own sessions and the owner everyone', function () {

@@ -17,7 +17,9 @@
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
-                    <flux:sidebar.item icon="calendar-days" :href="route('agenda.index')" :current="request()->routeIs('agenda.*')" wire:navigate>
+                    {{-- The badge counts phases to renew: the agenda flags them on top. --}}
+                    @php($phasesToRenew = app(App\Actions\Agenda\FindPhasesToRenew::class)->count(auth()->user()))
+                    <flux:sidebar.item icon="calendar-days" :href="route('agenda.index')" :current="request()->routeIs('agenda.*')" :badge="$phasesToRenew ?: null" badge:color="amber" wire:navigate data-test="nav-agenda">
                         {{ __('Agenda') }}
                     </flux:sidebar.item>
                     <flux:sidebar.item icon="users" :href="route('students.index')" :current="request()->routeIs('students.*')" wire:navigate>
@@ -97,6 +99,8 @@
         {{ $slot }}
 
         <livewire:create-team-modal />
+
+        <livewire:exercise-preview />
 
         @persist('toast')
             <flux:toast.group>

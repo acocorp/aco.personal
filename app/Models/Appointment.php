@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -62,6 +63,16 @@ class Appointment extends Model
     public function personal(): BelongsTo
     {
         return $this->belongsTo(User::class, 'personal_id');
+    }
+
+    /**
+     * The workout logged for this appointment, if any.
+     *
+     * @return HasOne<WorkoutSession, $this>
+     */
+    public function session(): HasOne
+    {
+        return $this->hasOne(WorkoutSession::class);
     }
 
     /**

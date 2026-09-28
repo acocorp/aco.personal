@@ -6,9 +6,11 @@ use App\Actions\Programs\CreateProgram;
 use App\Actions\Programs\MoveWorkoutItem;
 use App\Actions\Programs\RenewProgram;
 use App\Enums\ProgramStatus;
+use App\Enums\Weekday;
 use App\Models\Program;
 use App\Models\Student;
 use App\Models\User;
+use App\Models\Workout;
 use App\Services\ExerciseCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -32,14 +34,19 @@ function program(array $overrides = []): Program
     ]);
 }
 
+function firstWorkout(): Workout
+{
+    return app(AddWorkout::class)->handle(program(), 'Superiores', Weekday::Monday);
+}
+
 describe('creating', function () {
-    it('creates a program valid for a number of days with workout A', function () {
+    it('creates a program valid for a number of days, with no workouts yet', function () {
         $program = program();
 
         expect($program->starts_on->toDateString())->toBe('2026-10-01')
             ->and($program->ends_on->toDateString())->toBe('2026-10-30')
             ->and($program->duration_days)->toBe(30)
-            ->and($program->workouts()->pluck('label')->all())->toBe(['A']);
+            ->and($program->workouts()->count())->toBe(0);
     });
 
     it('creates a program valid until a date', function () {
@@ -65,16 +72,21 @@ describe('status', function () {
 });
 
 describe('workouts and items', function () {
-    it('adds the next workout letter', function () {
+    it('adds named workouts with a day, lettered internally in order', function () {
         $program = program();
-        app(AddWorkout::class)->handle($program);
-        app(AddWorkout::class)->handle($program);
+        app(AddWorkout::class)->handle($program, 'Superiores', Weekday::Monday);
+        app(AddWorkout::class)->handle($program, '  Pernas ', Weekday::Wednesday);
+        $cardio = app(AddWorkout::class)->handle($program, 'Cardio');
 
-        expect($program->workouts()->pluck('label')->all())->toBe(['A', 'B', 'C']);
+        expect($program->workouts()->pluck('label')->all())->toBe(['A', 'B', 'C'])
+            ->and($program->workouts()->pluck('name')->all())->toBe(['Superiores', 'Pernas', 'Cardio'])
+            ->and($cardio->weekday)->toBeNull()
+            ->and($cardio->title())->toBe('Cardio')
+            ->and((new Workout(['label' => 'D']))->title())->toBe('Workout D');
     });
 
     it('adds an exercise as a snapshot at the end', function () {
-        $workout = program()->workouts()->firstOrFail();
+        $workout = firstWorkout();
         $catalog = app(ExerciseCatalog::class);
 
         app(AddWorkoutItem::class)->handle($workout, $catalog->find('api:lat-pulldown'));
@@ -86,7 +98,7 @@ describe('workouts and items', function () {
     });
 
     it('moves an item and renumbers the rest', function () {
-        $workout = program()->workouts()->firstOrFail();
+        $workout = firstWorkout();
         $catalog = app(ExerciseCatalog::class);
         $add = fn (string $key) => app(AddWorkoutItem::class)->handle($workout, $catalog->find($key));
         $first = $add('api:lat-pulldown');
@@ -104,8 +116,8 @@ describe('workouts and items', function () {
     });
 
     it('ignores moving an item from another workout', function () {
-        $workout = program()->workouts()->firstOrFail();
-        $other = app(AddWorkout::class)->handle($workout->program);
+        $workout = firstWorkout();
+        $other = app(AddWorkout::class)->handle($workout->program, 'Pernas');
         $foreign = app(AddWorkoutItem::class)->handle($other, app(ExerciseCatalog::class)->find('api:lat-pulldown'));
 
         app(MoveWorkoutItem::class)->handle($workout, $foreign->id, 0);
@@ -116,11 +128,11 @@ describe('workouts and items', function () {
 
 describe('renewing', function () {
     it('copies workouts and items into the next period of the same length', function () {
-        $program = program();
-        $workout = $program->workouts()->firstOrFail();
+        $workout = firstWorkout();
+        $program = $workout->program;
         $item = app(AddWorkoutItem::class)->handle($workout, app(ExerciseCatalog::class)->find('api:barbell-squat'));
         $item->update(['sets' => 4, 'load' => '40kg']);
-        app(AddWorkout::class)->handle($program);
+        app(AddWorkout::class)->handle($program, 'Pernas');
 
         $renewal = app(RenewProgram::class)->handle($program, Carbon::parse('2026-10-25'));
 
@@ -128,6 +140,7 @@ describe('renewing', function () {
             ->and($renewal->ends_on->toDateString())->toBe('2026-11-29')
             ->and($renewal->renewed_from_id)->toBe($program->id)
             ->and($renewal->workouts()->pluck('label')->all())->toBe(['A', 'B'])
+            ->and($renewal->workouts()->first()->only(['name', 'weekday']))->toBe(['name' => 'Superiores', 'weekday' => Weekday::Monday])
             ->and($renewal->workouts()->first()->items()->first()->only(['sets', 'load']))->toBe(['sets' => 4, 'load' => '40kg']);
     });
 
