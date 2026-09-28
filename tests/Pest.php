@@ -51,6 +51,7 @@ expect()->extend('toBeOne', function () {
  * the pulldown has both, the squat only a GIF, the leg extension only a still
  * image and the deadlift none. Equipment: cable, machine and two barbells.
  * The squat is intermediate, the rest beginner; the deadlift has no mechanic.
+ * The catalog merged "wide-grip-lat-pulldown" into the pulldown.
  */
 function fakeKronofitGymApi(): void
 {
@@ -75,6 +76,7 @@ function fakeKronofitGymApi(): void
 
     Http::fake([
         '*/api/v1/musculos' => Http::response([$lombar, $dorsal, $quadriceps]),
+        '*/api/v1/redirecionamentos' => Http::response(['dados' => [['de' => 'wide-grip-lat-pulldown', 'para' => 'lat-pulldown']]]),
         '*/api/v1/exercicios?limite=100&pagina=1' => Http::response([
             'total' => 4, 'pagina' => 1, 'paginas' => 2, 'limite' => 100,
             'dados' => [

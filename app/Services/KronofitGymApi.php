@@ -63,11 +63,26 @@ class KronofitGymApi
     }
 
     /**
+     * Old slug => current slug, for exercises the catalog merged into another one
+     * (duplicates across its sources). Stored keys may still carry the old slug.
+     *
+     * @return Collection<string, string>
+     */
+    public function redirects(): Collection
+    {
+        /** @var array{dados?: list<array{de: string, para: string}>} $data */
+        $data = $this->cached('redirects', '/api/v1/redirecionamentos');
+
+        return collect($data['dados'] ?? [])->mapWithKeys(fn (array $row) => [$row['de'] => $row['para']]);
+    }
+
+    /**
      * Drop cached catalog data so the next read fetches fresh data.
      */
     public function flush(): void
     {
         Cache::forget('kronofit_gym_api:muscles');
+        Cache::forget('kronofit_gym_api:redirects');
         Cache::forget(self::EXERCISES_CACHE_KEY);
     }
 

@@ -146,9 +146,25 @@ class ExerciseCatalog
 
         return match ($source) {
             CatalogExercise::SOURCE_CUSTOM => CustomExercise::find((int) $ref)?->toCatalogExercise(),
-            CatalogExercise::SOURCE_API => ($this->exercisesByRef ??= $this->apiExercises()->keyBy('ref'))->get($ref),
+            CatalogExercise::SOURCE_API => $this->findApiExercise($ref),
             default => null,
         };
+    }
+
+    /**
+     * The catalog merged its duplicates, so an old ref leads to the exercise that stayed.
+     */
+    private function findApiExercise(string $ref): ?CatalogExercise
+    {
+        $byRef = $this->exercisesByRef ??= $this->apiExercises()->keyBy('ref');
+
+        if (($exercise = $byRef->get($ref)) !== null) {
+            return $exercise;
+        }
+
+        $current = $this->api->redirects()->get($ref);
+
+        return $current !== null ? $byRef->get($current) : null;
     }
 
     /**
