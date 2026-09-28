@@ -173,10 +173,12 @@ describe('workout page', function () {
             'target_type' => 'muscle', 'target_slug' => 'lombar', 'target_name' => 'Lombar', 'severity' => 'avoid',
         ]);
 
-        workoutPage(upperBody(makeProgram($this->student)))
-            ->set('query', 'agachamento')
+        Livewire::test('exercise-picker', ['studentUlid' => $this->student->ulid])
+            ->call('open')
+            ->set('search', 'agachamento')
             ->assertSee('Agachamento com barra')
-            ->assertSeeHtml('data-test="exercise-option"')
+            ->assertSeeHtml('data-test="picker-option"')
+            ->assertSeeHtml('data-test="picker-conflict"')
             ->assertSee('Lombar');
     });
 

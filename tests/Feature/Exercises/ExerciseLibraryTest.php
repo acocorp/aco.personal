@@ -147,20 +147,43 @@ describe('adding to a workout', function () {
     });
 });
 
-describe('workout builder library', function () {
-    it('browses a muscle group without typing and keeps the search after adding', function () {
+describe('workout builder exercise picker', function () {
+    it('browses a muscle group without typing and hands the pick to the builder', function () {
         $workout = libraryWorkout(Student::factory()->ownedBy($this->owner)->create());
 
-        Livewire::test('pages::workouts.show', ['student' => $workout->program->student, 'program' => $workout->program, 'workout' => $workout])
+        Livewire::test('exercise-picker', ['studentUlid' => $workout->program->student->ulid])
+            ->assertDontSee('Puxar para baixo')
+            ->call('open')
             ->set('group', 'costas')
             ->assertSee(['Puxar para baixo', 'Levantamento terra'])
             ->assertDontSee('Extensões de pernas')
             ->set('group', '')
-            ->set('query', 'extens')
-            ->call('addExercise', 'api:leg-extensions')
-            ->assertSet('query', 'extens')
-            ->assertSeeHtml('Already in this workout');
+            ->set('search', 'extens')
+            ->call('pick', 'api:leg-extensions')
+            ->assertSet('search', 'extens')
+            ->assertDispatched('exercise-picked', key: 'api:leg-extensions');
 
-        expect($workout->items()->count())->toBe(1);
+        Livewire::test('pages::workouts.show', ['student' => $workout->program->student, 'program' => $workout->program, 'workout' => $workout])
+            ->dispatch('exercise-picked', key: 'api:leg-extensions');
+
+        expect($workout->items()->pluck('exercise_key')->all())->toBe(['api:leg-extensions']);
+    });
+
+    it('has the filters of the Exercises page and marks what is already in the workout', function () {
+        Livewire::test('exercise-picker', ['inWorkout' => ['api:lat-pulldown' => 2]])
+            ->call('open')
+            ->set('equipmentFilters', ['cabo'])
+            ->assertSee('Puxar para baixo')
+            ->assertDontSee('Agachamento com barra')
+            ->assertSee('In the workout · 2×')
+            ->call('clearFilters')
+            ->call('toggleArea', 'quads')
+            ->assertSee(['Agachamento com barra', 'Extensões de pernas'])
+            ->assertDontSee('Puxar para baixo')
+            ->set('levelFilters', ['intermediario'])
+            ->assertSee('Agachamento com barra')
+            ->assertDontSee('Extensões de pernas')
+            ->set('search', 'supino')
+            ->assertSeeHtml('data-test="picker-empty"');
     });
 });

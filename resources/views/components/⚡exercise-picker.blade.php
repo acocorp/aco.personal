@@ -1,0 +1,292 @@
+<?php
+
+use App\Data\CatalogExercise;
+use App\Livewire\Concerns\FiltersExerciseCatalog;
+use App\Models\Student;
+use App\Models\StudentRestriction;
+use App\Services\ExerciseCatalog;
+use App\Services\RestrictionChecker;
+use Flux\Flux;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
+use Livewire\Attributes\Reactive;
+use Livewire\Component;
+
+/**
+ * The exercise picker of the workout builders: the whole catalog with the same
+ * search and filters as the Exercises page (muscle group, favorites, body map
+ * areas, equipment, mechanic, level, sort), in a wide modal. Each result says what
+ * it works and, for a student's workout, which restriction it hits. "Add" hands
+ * the exercise to the builder page (exercise-picked), which adds it and asks
+ * first when the student must avoid it; the modal stays open for the next one.
+ * Opened with the open-exercise-picker event.
+ */
+new class extends Component {
+    use FiltersExerciseCatalog;
+
+    /** How many times each exercise is already in the workout, by key; follows the page. */
+    #[Reactive]
+    public array $inWorkout = [];
+
+    /** The student the workout is for, to flag restrictions; none for a template. */
+    #[Locked]
+    public ?string $studentUlid = null;
+
+    #[Locked]
+    public string $workoutTitle = '';
+
+    public string $search = '';
+
+    public string $group = '';
+
+    /** @var list<string> */
+    public array $selectedAreas = [];
+
+    /** @var list<string> */
+    public array $equipmentFilters = [];
+
+    /** @var list<string> */
+    public array $mechanicFilters = [];
+
+    /** @var list<string> */
+    public array $levelFilters = [];
+
+    public bool $onlyFavorites = false;
+
+    public string $sort = 'relevance';
+
+    public int $limit = ExerciseCatalog::DEFAULT_LIMIT;
+
+    /** The catalog is only searched once the picker opens. */
+    public bool $ready = false;
+
+    #[On('open-exercise-picker')]
+    public function open(): void
+    {
+        $this->ready = true;
+
+        Flux::modal('exercise-picker')->show();
+    }
+
+    #[Computed]
+    public function student(): ?Student
+    {
+        return $this->studentUlid
+            ? Student::query()->visibleTo(Auth::user())->with('restrictions')->where('ulid', $this->studentUlid)->first()
+            : null;
+    }
+
+    /**
+     * The student's restrictions an exercise hits.
+     *
+     * @return Collection<int, StudentRestriction>
+     */
+    public function conflicts(CatalogExercise $exercise): Collection
+    {
+        return $this->student ? app(RestrictionChecker::class)->conflicts($exercise, $this->student->restrictions) : collect();
+    }
+
+    public function pick(string $key): void
+    {
+        abort_if(app(ExerciseCatalog::class)->find($key) === null, 404);
+
+        $this->dispatch('exercise-picked', key: $key);
+    }
+}; ?>
+
+@php
+    $areaNames = App\Services\BodyMap::areas();
+    $picked = $this->pickedAreas();
+    $chips = $this->chips();
+    $favorites = $ready ? $this->favorites : [];
+    $results = $ready ? $this->exercises : collect();
+    $total = $results->count();
+    $catalog = app(App\Services\ExerciseCatalog::class);
+    $loadingTargets = 'search,group,selectedAreas,equipmentFilters,mechanicFilters,levelFilters,onlyFavorites,sort,toggleArea,removeFilter,clearFilters,showMore';
+@endphp
+
+<div>
+    <x-kronofit.dialog
+        name="exercise-picker"
+        size="xl"
+        :title="__('Add exercise')"
+        :description="$workoutTitle ? __('To :name. Each exercise goes in at the end; the list stays open for the next one.', ['name' => $workoutTitle]) : null"
+    >
+        <div x-data="{ tab: 'results' }" class="space-y-4" data-test="exercise-picker">
+            <x-kronofit.segmented x-model="tab" :label="__('Panel')" :options="['results' => __('Exercises'), 'filters' => $chips ? __('Filters').' · '.count($chips) : __('Filters')]" class="w-full *:flex-1 lg:hidden" />
+
+            <div class="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+                {{-- Filters: the same ones as the Exercises page. --}}
+                <div class="space-y-4 lg:sticky lg:top-0 lg:max-h-[70dvh] lg:overflow-y-auto lg:pe-2" :class="tab === 'filters' || 'max-lg:hidden'" data-test="picker-filters">
+                    <x-exercise.filter-section :title="__('Muscles')" :clear="$picked ? 'area' : null">
+                        <x-exercise.body-map-picker handler="toggleArea" :selected="$picked" class="mx-auto h-72" />
+
+                        <flux:checkbox.group wire:model.live="selectedAreas" class="grid grid-cols-2 items-start gap-x-3 gap-y-2" data-test="picker-area-filters">
+                            @foreach ($areaNames as $value => $label)
+                                <flux:checkbox :value="$value" :label="$label" />
+                            @endforeach
+                        </flux:checkbox.group>
+                    </x-exercise.filter-section>
+
+                    <x-exercise.filter-section :title="__('Equipment')" :clear="$equipmentFilters ? 'equipment' : null">
+                        <flux:checkbox.group wire:model.live="equipmentFilters" class="grid grid-cols-2 items-start gap-x-3 gap-y-2" data-test="picker-equipment-filters">
+                            @foreach (App\Enums\EquipmentFilter::cases() as $case)
+                                <flux:checkbox :value="$case->value" :label="$case->label()" />
+                            @endforeach
+                        </flux:checkbox.group>
+                    </x-exercise.filter-section>
+
+                    <x-exercise.filter-section :title="__('Mechanic')" :clear="$mechanicFilters ? 'mechanic' : null" :note="__('Not every catalog exercise has this yet.')">
+                        <flux:checkbox.group wire:model.live="mechanicFilters" class="grid grid-cols-2 items-start gap-x-3 gap-y-2">
+                            @foreach (App\Enums\ExerciseMechanic::cases() as $case)
+                                <flux:checkbox :value="$case->value" :label="$case->label()" />
+                            @endforeach
+                        </flux:checkbox.group>
+                    </x-exercise.filter-section>
+
+                    <x-exercise.filter-section :title="__('Level')" :clear="$levelFilters ? 'level' : null" :note="__('Not every catalog exercise has this yet.')">
+                        <flux:checkbox.group wire:model.live="levelFilters" class="grid grid-cols-2 items-start gap-x-3 gap-y-2">
+                            @foreach (App\Enums\ExerciseLevel::cases() as $case)
+                                <flux:checkbox :value="$case->value" :label="$case->label()" />
+                            @endforeach
+                        </flux:checkbox.group>
+                    </x-exercise.filter-section>
+                </div>
+
+                {{-- Search and results. --}}
+                <div class="min-w-0 space-y-3" :class="tab === 'results' || 'max-lg:hidden'">
+                    <x-kronofit.search
+                        wire:model.live.debounce.250ms="search"
+                        :placeholder="__('e.g., puxada, cadeira extensora, stiff')"
+                        autofocus
+                        data-test="picker-search"
+                    />
+
+                    <div class="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-0.5 scrollbar-none sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="{{ __('Muscle group') }}">
+                        <x-kronofit.filter-chip :active="$onlyFavorites" wire:click="$toggle('onlyFavorites')" :count="count($favorites) ?: null" data-test="picker-favorites">
+                            <flux:icon.star variant="micro" class="size-3.5" />
+                            {{ __('Favorites') }}
+                        </x-kronofit.filter-chip>
+
+                        <span aria-hidden="true" class="mx-1 w-px shrink-0 self-stretch bg-line"></span>
+
+                        @foreach (['' => __('All')] + ($ready ? $this->groups->all() : []) as $slug => $label)
+                            <x-kronofit.filter-chip :active="$group === (string) $slug" wire:click="$set('group', '{{ $slug }}')" data-test="picker-group-{{ $slug ?: 'all' }}">{{ $label }}</x-kronofit.filter-chip>
+                        @endforeach
+                    </div>
+
+                    @if ($chips)
+                        <div class="flex flex-wrap items-center gap-1.5" data-test="picker-active-filters">
+                            @foreach ($chips as [$filter, $value, $label])
+                                <x-kronofit.chip :remove="'removeFilter(\''.$filter.'\', \''.$value.'\')'" :label="$label" wire:key="picker-chip-{{ $filter }}-{{ $value }}">{{ $label }}</x-kronofit.chip>
+                            @endforeach
+                            <flux:button size="xs" variant="subtle" wire:click="clearFilters">{{ __('Clear filters') }}</flux:button>
+                        </div>
+                    @endif
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+                        <div class="flex items-center gap-3">
+                            <span class="text-sm font-medium tabular-nums text-ink" data-test="picker-count">{{ trans_choice(':count result|:count results', $total) }}</span>
+                            <x-kronofit.loading :target="$loadingTargets.',pick'" />
+                        </div>
+
+                        <flux:select wire:model.live="sort" size="sm" class="w-44" :aria-label="__('Sort by')">
+                            <flux:select.option value="relevance">{{ __('Most relevant') }}</flux:select.option>
+                            <flux:select.option value="used">{{ __('Most used') }}</flux:select.option>
+                            <flux:select.option value="name">{{ __('Name (A–Z)') }}</flux:select.option>
+                        </flux:select>
+                    </div>
+
+                    <div wire:loading.class="opacity-60" wire:target="{{ $loadingTargets }}" class="transition-opacity duration-150">
+                        @if (! $ready)
+                            <div class="flex justify-center py-10 text-ink-subtle"><flux:icon.loading variant="mini" /></div>
+                        @elseif ($total === 0)
+                            <x-kronofit.empty-state icon="magnifying-glass" :title="__('No exercise found. Try another name or create it in Exercises.')" data-test="picker-empty">
+                                @if ($chips || $group !== '' || $onlyFavorites)
+                                    <x-slot:actions>
+                                        <flux:button size="sm" wire:click="clearFilters">{{ __('Clear filters') }}</flux:button>
+                                    </x-slot:actions>
+                                @endif
+                            </x-kronofit.empty-state>
+                        @else
+                            <ul class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" aria-label="{{ __('Exercises') }}">
+                                @foreach ($results->take($limit) as $exercise)
+                                    @php
+                                        $key = $exercise->key();
+                                        $conflicts = $this->conflicts($exercise);
+                                        $avoid = $conflicts->contains('severity', App\Enums\RestrictionSeverity::Avoid);
+                                        $times = $inWorkout[$key] ?? 0;
+                                        $favorite = isset($favorites[$key]);
+                                        $tags = array_filter([
+                                            ...$exercise->equipment,
+                                            App\Enums\ExerciseMechanic::tryFrom((string) $exercise->mechanic)?->label(),
+                                            App\Enums\ExerciseLevel::tryFrom((string) $exercise->level)?->label(),
+                                        ]);
+                                    @endphp
+                                    <li wire:key="pick-{{ $key }}" @class(['flex items-center gap-3 px-3 py-2.5 transition-colors duration-150 ease-fluid hover:bg-hover sm:gap-4', 'shadow-[inset_2px_0_0_var(--color-red-500)]' => $avoid]) data-test="picker-option">
+                                        <x-exercise.thumb :exercise="$exercise" size="row" />
+
+                                        <div class="min-w-0 flex-1 space-y-1">
+                                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                                <span class="text-sm font-medium text-ink">{{ $exercise->name }}</span>
+                                                @if ($exercise->isCustom())
+                                                    <x-kronofit.badge tone="info">{{ __('Custom') }}</x-kronofit.badge>
+                                                @endif
+                                                @if ($times)
+                                                    <x-kronofit.badge tone="success" icon="check" data-test="picker-in-workout">{{ $times > 1 ? __('In the workout · :count×', ['count' => $times]) : __('In the workout') }}</x-kronofit.badge>
+                                                @endif
+                                            </div>
+                                            <p class="text-[13px] text-ink-muted">
+                                                {{ collect($exercise->primaryMuscles)->pluck('name')->implode(' · ') }}@if ($exercise->auxMuscles)<span class="text-ink-subtle"> · {{ collect($exercise->auxMuscles)->pluck('name')->implode(' · ') }}</span>@endif
+                                            </p>
+                                            @if ($tags || $conflicts->isNotEmpty())
+                                                <div class="flex flex-wrap items-center gap-1">
+                                                    @foreach ($conflicts as $conflict)
+                                                        <x-kronofit.badge :tone="$conflict->severity === App\Enums\RestrictionSeverity::Avoid ? 'danger' : 'warning'" icon="exclamation-triangle" data-test="picker-conflict">{{ $conflict->severity->label() }}: {{ $conflict->target_name }}</x-kronofit.badge>
+                                                    @endforeach
+                                                    @foreach ($tags as $tag)
+                                                        <x-kronofit.badge>{{ $tag }}</x-kronofit.badge>
+                                                    @endforeach
+                                                </div>
+                                            @endif
+                                        </div>
+
+                                        @if ($catalog->thumbnailFor($exercise))
+                                            <span class="hidden md:block" aria-hidden="true"><x-exercise.body-map :exercise="$exercise" class="h-12" /></span>
+                                        @endif
+
+                                        <div class="flex shrink-0 items-center gap-0.5">
+                                            <button
+                                                type="button"
+                                                wire:click="toggleFavorite('{{ $key }}')"
+                                                aria-pressed="{{ $favorite ? 'true' : 'false' }}"
+                                                aria-label="{{ __('Favorite :name', ['name' => $exercise->name]) }}"
+                                                class="grid size-8 place-items-center rounded-md text-ink-subtle transition-colors duration-150 ease-fluid hover:bg-hover hover:text-ink focus-ring aria-pressed:text-amber-500 max-sm:hidden"
+                                            >
+                                                <flux:icon.star :variant="$favorite ? 'solid' : 'outline'" class="size-4.5" />
+                                            </button>
+                                            <flux:button size="sm" :variant="$times ? 'filled' : 'primary'" icon="plus" wire:click="pick('{{ $key }}')" :aria-label="__('Add :name', ['name' => $exercise->name])" data-test="picker-add">
+                                                <span class="max-sm:sr-only">{{ __('Add') }}</span>
+                                            </flux:button>
+                                        </div>
+                                    </li>
+                                @endforeach
+                            </ul>
+
+                            @if ($total > $limit)
+                                <div class="flex justify-center pt-3">
+                                    <flux:button size="sm" variant="ghost" wire:click="showMore" data-test="picker-more">
+                                        {{ __('Show more') }} <span class="text-ink-subtle tabular-nums">({{ $total - $limit }})</span>
+                                    </flux:button>
+                                </div>
+                            @endif
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+    </x-kronofit.dialog>
+</div>
