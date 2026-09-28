@@ -1,7 +1,10 @@
 <?php
 
+use App\Actions\Programs\CreateProgram;
 use App\Enums\StudentStatus;
 use App\Enums\TeamRole;
+use App\Models\Appointment;
+use App\Models\ProfileTemplate;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -66,34 +69,95 @@ describe('listing', function () {
 });
 
 describe('creating', function () {
-    it('requires consent before storing health data', function () {
-        $this->actingAs(User::factory()->create());
-
-        Livewire::test('pages::students.create')
-            ->set('name', 'Maria')
-            ->call('save')
-            ->assertHasErrors(['consent' => 'accepted']);
-
-        expect(Student::count())->toBe(0);
-    });
-
-    it('creates a student with consent recorded', function () {
+    it('creates a student with the basics, without asking for consent', function () {
         $owner = User::factory()->create();
         $this->actingAs($owner);
 
         Livewire::test('pages::students.create')
-            ->set('name', 'Maria')
+            ->set('name', '  Maria   Souza ')
             ->set('birthDate', '1990-05-10')
-            ->set('consent', true)
+            ->set('phone', '(11) 99999-9999')
             ->call('save')
             ->assertHasNoErrors()
             ->assertRedirect();
 
         $student = Student::firstOrFail();
 
-        expect($student->personal_id)->toBe($owner->id)
-            ->and($student->consent_at)->not->toBeNull()
+        expect($student->name)->toBe('Maria Souza')
+            ->and($student->personal_id)->toBe($owner->id)
+            ->and($student->consent_at)->toBeNull()
+            ->and($student->profile_template_id)->toBeNull()
             ->and($student->birth_date->toDateString())->toBe('1990-05-10');
+    });
+
+    it('applies the starting profile and copies its tags', function () {
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $template = ProfileTemplate::where('name', 'Sedentário')->firstOrFail();
+
+        Livewire::test('pages::students.create')
+            ->set('name', 'Maria')
+            ->set('templateId', (string) $template->id)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $student = Student::firstOrFail();
+
+        expect($student->profile_template_id)->toBe($template->id)
+            ->and($student->tags()->pluck('name')->all())->toEqualCanonicalizing($template->tags);
+    });
+
+    it('rejects a profile from another team', function () {
+        $other = User::factory()->create();
+        $foreign = ProfileTemplate::withoutGlobalScopes()->where('team_id', $other->current_team_id)->firstOrFail();
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::students.create')
+            ->set('name', 'Maria')
+            ->set('templateId', (string) $foreign->id)
+            ->call('save')
+            ->assertHasErrors(['templateId']);
+
+        expect(Student::count())->toBe(0);
+    });
+
+    it('offers the team profiles to choose from', function () {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::students.create')
+            ->assertSee('Sedentário')
+            ->assertSee('Reabilitação');
+    });
+
+    it('accepts phones with the area code, with or without a mask', function (string $phone) {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::students.create')
+            ->set('name', 'Maria')
+            ->set('phone', $phone)
+            ->call('save')
+            ->assertHasNoErrors();
+    })->with(['(11) 99999-9999', '(11) 3333-4444', '11999999999', '+55 11 99999-9999', '+1 415 555 2671']);
+
+    it('rejects phones without the area code or with letters', function (string $phone) {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::students.create')
+            ->set('name', 'Maria')
+            ->set('phone', $phone)
+            ->call('save')
+            ->assertHasErrors(['phone']);
+    })->with(['99999-9999', 'ligar depois', '(11) 99999-9999 r. 22']);
+
+    it('asks for the personal only in a team with other personals', function () {
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+
+        Livewire::test('pages::students.create')->assertDontSeeHtml('data-test="student-personal"');
+
+        member($owner);
+
+        Livewire::test('pages::students.create')->assertSeeHtml('data-test="student-personal"');
     });
 
     it('ignores a personal trying to assign the student to someone else', function () {
@@ -104,7 +168,6 @@ describe('creating', function () {
         Livewire::test('pages::students.create')
             ->set('name', 'Maria')
             ->set('personalId', $owner->id)
-            ->set('consent', true)
             ->call('save')
             ->assertHasNoErrors();
 
@@ -119,7 +182,6 @@ describe('creating', function () {
         Livewire::test('pages::students.create')
             ->set('name', 'Maria')
             ->set('personalId', $personal->id)
-            ->set('consent', true)
             ->call('save')
             ->assertHasNoErrors();
 
@@ -134,9 +196,18 @@ describe('creating', function () {
         Livewire::test('pages::students.create')
             ->set('name', 'Maria')
             ->set('personalId', $outsider->id)
-            ->set('consent', true)
             ->call('save')
             ->assertHasErrors(['personalId']);
+    });
+
+    it('goes back to where the personal came from on cancel', function () {
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $dashboard = route('dashboard', ['current_team' => $owner->currentTeam->slug]);
+
+        Livewire::withHeaders(['Referer' => $dashboard])->test('pages::students.create')->assertSet('backUrl', $dashboard);
+        Livewire::withHeaders(['Referer' => 'https://elsewhere.test/page'])->test('pages::students.create')
+            ->assertSet('backUrl', route('students.index', ['current_team' => $owner->currentTeam->slug]));
     });
 });
 
@@ -197,5 +268,36 @@ describe('viewing and editing', function () {
 
         expect(Student::count())->toBe(0)
             ->and(Student::withTrashed()->count())->toBe(1);
+    });
+});
+
+describe('first steps', function () {
+    it('guides the personal after signing up a student', function () {
+        $owner = User::factory()->create();
+        $student = Student::factory()->ownedBy($owner)->create(['consent_at' => null]);
+
+        $this->actingAs($owner)->get(studentUrl('students.show', $student))
+            ->assertOk()
+            ->assertSee('First steps')
+            ->assertSeeHtml('data-test="first-step-phase"')
+            ->assertSee(route('programs.create', ['current_team' => $owner->currentTeam->slug, 'student' => $student->ulid]), false)
+            ->assertSee(route('agenda.index', ['current_team' => $owner->currentTeam->slug, 'aluno' => $student->ulid]), false);
+    });
+
+    it('leaves once the phase, the first session and the consent are in', function () {
+        $owner = User::factory()->create();
+        $student = Student::factory()->ownedBy($owner)->create();
+        $this->actingAs($owner);
+        app(CreateProgram::class)->handle($student, ['name' => 'Adaptação', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
+        Appointment::factory()->create(['student_id' => $student->id]);
+
+        $this->get(studentUrl('students.show', $student))->assertOk()->assertDontSee('First steps');
+    });
+
+    it('is not shown for students signed up long ago', function () {
+        $owner = User::factory()->create();
+        $student = Student::factory()->ownedBy($owner)->create(['created_at' => now()->subDays(40)]);
+
+        $this->actingAs($owner)->get(studentUrl('students.show', $student))->assertOk()->assertDontSee('First steps');
     });
 });

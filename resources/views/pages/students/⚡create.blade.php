@@ -3,13 +3,22 @@
 use App\Actions\Students\CreateStudent;
 use App\Concerns\StudentValidationRules;
 use App\Livewire\Concerns\InteractsWithTeamPersonals;
+use App\Models\ProfileTemplate;
 use App\Models\Student;
 use Flux\Flux;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
+/**
+ * A quick sign-up: who the student is, how to reach them and what the personal
+ * already knows. Health, restrictions, phases and the agenda come later, on the
+ * profile, where the first steps are offered.
+ */
 new #[Title('New student')] class extends Component {
     use InteractsWithTeamPersonals, StudentValidationRules;
 
@@ -23,25 +32,48 @@ new #[Title('New student')] class extends Component {
 
     public ?int $personalId = null;
 
-    public bool $consent = false;
+    /** Starting profile template, '' for none. */
+    public string $templateId = '';
+
+    /** Where Cancel goes: the page the personal came from. */
+    #[Locked]
+    public string $backUrl = '';
 
     public function mount(): void
     {
         Gate::authorize('create', Student::class);
 
         $this->personalId = Auth::id();
+
+        $fallback = route('students.index');
+        $previous = url()->previous($fallback);
+        $this->backUrl = str_starts_with($previous, url('/').'/') && $previous !== url()->current() ? $previous : $fallback;
+    }
+
+    /**
+     * @return Collection<int, ProfileTemplate>
+     */
+    #[Computed]
+    public function templates(): Collection
+    {
+        return ProfileTemplate::orderBy('name')->get(['id', 'name', 'tags']);
     }
 
     public function save(CreateStudent $createStudent): void
     {
         Gate::authorize('create', Student::class);
 
+        $teamId = Auth::user()->current_team_id;
+
         $validated = $this->validate([
-            ...$this->studentRules(Auth::user()->current_team_id),
-            'consent' => ['accepted'],
+            ...$this->studentRules($teamId),
+            'templateId' => $this->profileTemplateRules($teamId),
         ]);
 
-        $student = $createStudent->handle(Auth::user(), $validated);
+        $student = $createStudent->handle(Auth::user(), [
+            ...$validated,
+            'templateId' => filled($validated['templateId'] ?? null) ? (int) $validated['templateId'] : null,
+        ]);
 
         Flux::toast(variant: 'success', text: __('Student created.'));
 
@@ -49,26 +81,24 @@ new #[Title('New student')] class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-2xl space-y-6">
-    <div>
-        <flux:heading size="xl" level="1">{{ __('New student') }}</flux:heading>
-        <flux:subheading>{{ __('Basic details now; profile, restrictions and workouts come next.') }}</flux:subheading>
-    </div>
+<x-kronofit.page width="form" :title="__('New student')" :description="__('Just the basics. You fill in the rest on the student\'s profile.')">
+    <x-slot:context>
+        <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="text-sm">{{ __('Students') }}</flux:link>
+        <flux:icon.chevron-right variant="micro" class="size-3.5" />
+        <span class="text-ink-muted">{{ __('New student') }}</span>
+    </x-slot:context>
 
-    <form wire:submit="save" class="space-y-6">
-        @include('pages.students.form-fields')
+    <form wire:submit="save">
+        @include('pages.students.form-fields', ['withTemplate' => true])
 
-        <flux:callout icon="shield-check" color="zinc">
-            <flux:callout.text>
-                {{ __('KronoFit will store health information about this student, such as injuries and restrictions. Brazilian law (LGPD) requires their consent.') }}
-            </flux:callout.text>
-        </flux:callout>
+        <p class="mt-6 flex items-start gap-2 text-xs text-ink-subtle">
+            <flux:icon.shield-check variant="micro" class="mt-px size-3.5 shrink-0" />
+            {{ __('Health information, such as injuries and restrictions, is recorded later on the profile, with the student\'s consent.') }}
+        </p>
 
-        <flux:checkbox wire:model="consent" :label="__('The student agreed to have their health information recorded')" data-test="student-consent" />
-
-        <div class="flex justify-end gap-2">
-            <flux:button variant="filled" :href="route('students.index')" wire:navigate>{{ __('Cancel') }}</flux:button>
-            <flux:button variant="primary" type="submit" data-test="student-save">{{ __('Save student') }}</flux:button>
-        </div>
+        <x-kronofit.form-actions divided>
+            <flux:button variant="ghost" :href="$backUrl" wire:navigate>{{ __('Cancel') }}</flux:button>
+            <flux:button variant="primary" type="submit" data-test="student-save">{{ __('Add student') }}</flux:button>
+        </x-kronofit.form-actions>
     </form>
-</section>
+</x-kronofit.page>

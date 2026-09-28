@@ -2,7 +2,6 @@
 
 use App\Actions\Students\UpdateStudent;
 use App\Concerns\StudentValidationRules;
-use App\Enums\StudentStatus;
 use App\Livewire\Concerns\InteractsWithTeamPersonals;
 use App\Models\Student;
 use Flux\Flux;
@@ -73,52 +72,33 @@ new class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-2xl space-y-6">
-    <div>
-        <flux:heading size="xl" level="1">{{ __('Edit :name', ['name' => $student->name]) }}</flux:heading>
-    </div>
+<x-kronofit.page width="form" :title="__('Edit :name', ['name' => $student->name])">
+    <x-slot:context>
+        <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="text-sm">{{ __('Students') }}</flux:link>
+        <flux:icon.chevron-right variant="micro" class="size-3.5" />
+        <flux:link :href="route('students.show', $student)" wire:navigate variant="subtle" class="truncate text-sm">{{ $student->name }}</flux:link>
+    </x-slot:context>
 
-    <form wire:submit="save" class="space-y-6">
-        @include('pages.students.form-fields')
+    <form wire:submit="save">
+        @include('pages.students.form-fields', ['withStatus' => true])
 
-        <flux:select wire:model="status" :label="__('Status')">
-            @foreach (StudentStatus::cases() as $case)
-                <flux:select.option :value="$case->value">{{ $case->label() }}</flux:select.option>
-            @endforeach
-        </flux:select>
-
-        <div class="flex justify-end gap-2">
-            <flux:button variant="filled" :href="route('students.show', $student)" wire:navigate>{{ __('Cancel') }}</flux:button>
+        <x-kronofit.form-actions divided>
+            <flux:button variant="ghost" :href="route('students.show', $student)" wire:navigate>{{ __('Cancel') }}</flux:button>
             <flux:button variant="primary" type="submit" data-test="student-save">{{ __('Save changes') }}</flux:button>
-        </div>
+        </x-kronofit.form-actions>
     </form>
 
-    <flux:separator />
-
-    <div class="flex flex-wrap items-center justify-between gap-4">
+    <x-kronofit.form-section :title="__('Remove student')" :description="__('The student disappears from your lists. Their history is kept.')" class="mt-10">
         <div>
-            <flux:heading>{{ __('Remove student') }}</flux:heading>
-            <flux:text>{{ __('The student disappears from your lists. Their history is kept.') }}</flux:text>
+            <flux:button
+                variant="danger"
+                size="sm"
+                wire:click="delete"
+                wire:kf-confirm="{{ __('Remove :name?', ['name' => $student->name]) }}"
+                data-confirm-body="{{ __('The student disappears from your lists. Their history is kept.') }}"
+                data-confirm-label="{{ __('Remove') }}"
+                data-test="student-delete"
+            >{{ __('Remove') }}</flux:button>
         </div>
-
-        <flux:modal.trigger name="delete-student">
-            <flux:button variant="danger" data-test="student-delete">{{ __('Remove') }}</flux:button>
-        </flux:modal.trigger>
-    </div>
-
-    <flux:modal name="delete-student" focusable class="max-w-lg">
-        <form wire:submit="delete" class="space-y-6">
-            <div>
-                <flux:heading size="lg">{{ __('Remove :name?', ['name' => $student->name]) }}</flux:heading>
-                <flux:subheading>{{ __('The student disappears from your lists. Their history is kept.') }}</flux:subheading>
-            </div>
-
-            <div class="flex justify-end gap-2">
-                <flux:modal.close>
-                    <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
-                </flux:modal.close>
-                <flux:button variant="danger" type="submit" data-test="student-delete-confirm">{{ __('Remove') }}</flux:button>
-            </div>
-        </form>
-    </flux:modal>
-</section>
+    </x-kronofit.form-section>
+</x-kronofit.page>

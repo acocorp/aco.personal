@@ -3,6 +3,7 @@
 namespace App\Concerns;
 
 use App\Enums\StudentStatus;
+use App\Rules\PhoneNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 
@@ -20,7 +21,7 @@ trait StudentValidationRules
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:30', new PhoneNumber],
             'birthDate' => ['nullable', 'date', 'after:1900-01-01', 'before:today'],
             'goal' => ['nullable', 'string', 'max:2000'],
             'personalId' => [
@@ -37,5 +38,15 @@ trait StudentValidationRules
     protected function studentStatusRules(): array
     {
         return ['required', Rule::enum(StudentStatus::class)];
+    }
+
+    /**
+     * The optional starting profile: one of the given team's profile templates.
+     *
+     * @return array<int, ValidationRule|array<mixed>|string>
+     */
+    protected function profileTemplateRules(int $teamId): array
+    {
+        return ['nullable', 'integer', Rule::exists('profile_templates', 'id')->where('team_id', $teamId)];
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\ProfileTemplates\CreateDefaultProfileTemplates;
+use App\Actions\Students\RecordHealthConsent;
 use App\Enums\RestrictionSeverity;
 use App\Enums\RestrictionTarget;
 use App\Enums\TeamRole;
@@ -10,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
+use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
 
@@ -172,6 +174,106 @@ describe('restrictions', function () {
 
         Livewire::test('pages::students.restrictions-panel', ['student' => $student])
             ->assertSee('The muscle list is unavailable right now.');
+    });
+});
+
+describe('health consent', function () {
+    it('asks for consent before recording a restriction', function () {
+        fakeGymApi();
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $student = Student::factory()->ownedBy($owner)->create(['consent_at' => null]);
+
+        Livewire::test('pages::students.restrictions-panel', ['student' => $student])
+            ->assertSee('No consent for health information yet')
+            ->assertDontSeeHtml('data-test="restriction-add"')
+            ->set('target', 'muscle:lombar')
+            ->call('add')
+            ->assertForbidden();
+
+        expect($student->restrictions()->count())->toBe(0);
+    });
+
+    it('records the consent with who recorded it, then allows restrictions', function () {
+        fakeGymApi();
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $student = Student::factory()->ownedBy($owner)->create(['consent_at' => null, 'birth_date' => now()->subYears(30)]);
+
+        Livewire::test('pages::students.restrictions-panel', ['student' => $student])
+            ->call('recordConsent')
+            ->assertHasErrors(['consent' => 'accepted'])
+            ->set('consent', true)
+            ->call('recordConsent')
+            ->assertHasNoErrors()
+            ->assertSee('by '.$owner->name)
+            ->set('target', 'muscle:lombar')
+            ->call('add')
+            ->assertHasNoErrors();
+
+        $record = Activity::query()->forSubject($student)->where('event', 'consent_recorded')->firstOrFail();
+
+        expect($student->fresh()->consent_at)->not->toBeNull()
+            ->and($record->causer_id)->toBe($owner->id)
+            ->and($record->getProperty('by_guardian'))->toBeFalse()
+            ->and($student->restrictions()->count())->toBe(1);
+    });
+
+    it('asks a legal guardian for the consent of a minor', function () {
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $student = Student::factory()->ownedBy($owner)->create(['consent_at' => null, 'birth_date' => now()->subYears(15)]);
+
+        Livewire::test('pages::students.restrictions-panel', ['student' => $student])
+            ->assertSee('The legal guardian agreed')
+            ->set('consent', true)
+            ->call('recordConsent');
+
+        expect(Activity::query()->forSubject($student)->where('event', 'consent_recorded')->firstOrFail()->getProperty('by_guardian'))->toBeTrue();
+    });
+
+    it('withdraws the consent and blocks new health information', function () {
+        fakeGymApi();
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $student = Student::factory()->ownedBy($owner)->create();
+
+        Livewire::test('pages::students.restrictions-panel', ['student' => $student])
+            ->call('revokeConsent')
+            ->set('target', 'muscle:lombar')
+            ->call('add')
+            ->assertForbidden();
+
+        expect($student->fresh()->consent_at)->toBeNull()
+            ->and(Activity::query()->forSubject($student)->where('event', 'consent_revoked')->exists())->toBeTrue();
+    });
+
+    it('forbids a colleague from recording the consent', function () {
+        $owner = User::factory()->create();
+        $student = Student::factory()->ownedBy($owner)->create(['consent_at' => null]);
+        $this->actingAs(colleagueOf($owner));
+
+        Livewire::test('pages::students.restrictions-panel', ['student' => $student])
+            ->set('consent', true)
+            ->call('recordConsent')
+            ->assertForbidden();
+
+        expect($student->fresh()->consent_at)->toBeNull();
+    });
+
+    it('shows the consent in the student history', function () {
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $student = Student::factory()->ownedBy($owner)->create(['consent_at' => null]);
+
+        Livewire::test('pages::students.timeline-panel', ['student' => $student])
+            ->assertSeeHtml('data-test="note-consent-hint"');
+
+        app(RecordHealthConsent::class)->handle($owner, $student);
+
+        Livewire::test('pages::students.timeline-panel', ['student' => $student->fresh()])
+            ->assertSee('Health consent recorded')
+            ->assertDontSeeHtml('data-test="note-consent-hint"');
     });
 });
 

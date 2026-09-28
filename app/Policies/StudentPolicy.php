@@ -34,6 +34,14 @@ class StudentPolicy
     }
 
     /**
+     * Health information (restrictions, injuries) needs the student's consent on record.
+     */
+    public function recordHealth(User $user, Student $student): bool
+    {
+        return $student->consent_at !== null && $this->canAccess($user, $student);
+    }
+
+    /**
      * Same team, and either the student's own personal or an owner/admin of the team.
      */
     private function canAccess(User $user, Student $student): bool

@@ -21,7 +21,7 @@ class StudentFactory extends Factory
             'personal_id' => User::factory(),
             'team_id' => fn (array $attributes) => User::query()->whereKey($attributes['personal_id'])->value('current_team_id'),
             'name' => fake()->name(),
-            'phone' => fake()->phoneNumber(),
+            'phone' => fake()->numerify('(##) 9####-####'),
             'birth_date' => fake()->dateTimeBetween('-70 years', '-15 years'),
             'goal' => fake()->sentence(),
             'status' => StudentStatus::Active,

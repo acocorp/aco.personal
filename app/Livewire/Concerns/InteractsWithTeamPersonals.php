@@ -23,6 +23,16 @@ trait InteractsWithTeamPersonals
     }
 
     /**
+     * Whether the student form offers a choice of personal: only to owners and
+     * admins, and only when the team has someone besides them.
+     */
+    #[Computed]
+    public function choosesPersonal(): bool
+    {
+        return $this->managesTeam && $this->personals->count() > 1;
+    }
+
+    /**
      * Members of the current team a student can be assigned to.
      *
      * @return Collection<int, User>

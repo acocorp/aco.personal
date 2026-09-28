@@ -5,6 +5,7 @@ namespace App\Actions\Students;
 use App\Enums\TeamRole;
 use App\Models\Student;
 use App\Models\User;
+use Illuminate\Support\Str;
 
 class UpdateStudent
 {
@@ -20,7 +21,7 @@ class UpdateStudent
 
         $student->update([
             'personal_id' => $canAssign ? $data['personalId'] : $student->personal_id,
-            'name' => $data['name'],
+            'name' => Str::squish($data['name']),
             'phone' => blank($data['phone'] ?? null) ? null : $data['phone'],
             'birth_date' => blank($data['birthDate'] ?? null) ? null : $data['birthDate'],
             'goal' => blank($data['goal'] ?? null) ? null : $data['goal'],
