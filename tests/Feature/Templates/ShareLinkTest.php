@@ -33,7 +33,7 @@ beforeEach(function () {
     $this->workoutB = app(AddWorkout::class)->handle($this->template, 'Pernas');
 
     // A phase from the template, so there is student data around that must never leak.
-    app(ApplyProgramTemplate::class)->handle($this->template, $this->student, now()->toDateString(), 8);
+    app(ApplyProgramTemplate::class)->handle($this->template, $this->student, now()->toDateString(), now()->addDays(55)->toDateString());
 });
 
 function shareTemplateAs(ProgramTemplate $template): ShareLink

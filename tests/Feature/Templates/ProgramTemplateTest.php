@@ -297,7 +297,7 @@ describe('editor', function () {
 
     it('deletes a schedule and leaves the phases created from it alone', function () {
         $template = hypertrophyTemplate($this->owner);
-        $program = app(ApplyProgramTemplate::class)->handle($template, $this->student, now()->toDateString(), 8);
+        $program = app(ApplyProgramTemplate::class)->handle($template, $this->student, now()->toDateString(), now()->addDays(55)->toDateString());
 
         templatePage($template)->call('delete')->assertRedirect();
 
@@ -313,7 +313,9 @@ describe('applying to a student', function () {
 
         templatePage($template)
             ->call('startApply')
-            ->assertSet('applyWeeks', 8)
+            ->assertSet('applyAmount', 8)
+            ->assertSet('applyUnit', 'weeks')
+            ->assertSet('applyEndsOn', '')
             ->call('apply')
             ->assertHasErrors(['studentUlid'])
             ->set('studentSearch', 'joão')
@@ -321,7 +323,7 @@ describe('applying to a student', function () {
             ->call('pickStudent', $this->student->ulid)
             ->assertSeeHtml('data-test="apply-student"')
             ->set('startsOn', '2026-10-05')
-            ->set('applyWeeks', 8)
+            ->set('applyAmount', 8)
             ->call('apply')
             ->assertHasNoErrors()
             ->assertRedirect();
@@ -343,7 +345,7 @@ describe('applying to a student', function () {
 
     it('lets the phase change without touching the template, and the other way round', function () {
         $template = hypertrophyTemplate($this->owner);
-        $program = app(ApplyProgramTemplate::class)->handle($template, $this->student, now()->toDateString(), 8);
+        $program = app(ApplyProgramTemplate::class)->handle($template, $this->student, now()->toDateString(), now()->addDays(55)->toDateString());
 
         $phaseItem = $program->workouts()->first()->items()->first();
         Livewire::test('pages::programs.workout-item', ['item' => $phaseItem])
@@ -378,15 +380,83 @@ describe('applying to a student', function () {
             ->call('pickStudent', $foreign->ulid)
             ->assertNotFound();
 
-        expect(fn () => app(ApplyProgramTemplate::class)->handle($template, $foreign, now()->toDateString(), 4))
+        expect(fn () => app(ApplyProgramTemplate::class)->handle($template, $foreign, now()->toDateString(), now()->addDays(27)->toDateString()))
             ->toThrow(InvalidArgumentException::class);
+    });
+
+    it('counts the duration in days, weeks or months', function (string $unit, int $amount, string $endsOn) {
+        templatePage(hypertrophyTemplate($this->owner))
+            ->call('startApply')
+            ->call('pickStudent', $this->student->ulid)
+            ->set('startsOn', '2026-09-28')
+            ->set('applyUnit', $unit)
+            ->set('applyAmount', $amount)
+            ->assertSeeHtml('data-test="apply-ends-hint"')
+            ->call('apply')
+            ->assertHasNoErrors();
+
+        expect($this->student->programs()->sole()->ends_on->toDateString())->toBe($endsOn);
+    })->with([
+        'days' => ['days', 10, '2026-10-07'],
+        'weeks' => ['weeks', 4, '2026-10-25'],
+        'months' => ['months', 2, '2026-11-27'],
+    ]);
+
+    it('takes an end date instead, starting from the end the duration gave', function () {
+        templatePage(hypertrophyTemplate($this->owner))
+            ->call('startApply')
+            ->call('pickStudent', $this->student->ulid)
+            ->set('startsOn', '2026-09-28')
+            ->set('applyAmount', 4)
+            ->set('applyUnit', 'date')
+            ->assertSet('applyEndsOn', '2026-10-25')
+            ->assertSeeHtml('data-test="apply-ends-on"')
+            ->assertDontSeeHtml('data-test="apply-ends-hint"')
+            ->set('applyEndsOn', '2026-12-15')
+            ->call('apply')
+            ->assertHasNoErrors();
+
+        expect($this->student->programs()->sole()->ends_on->toDateString())->toBe('2026-12-15');
+    });
+
+    it('keeps the period when switching units', function () {
+        templatePage(hypertrophyTemplate($this->owner))
+            ->call('startApply')
+            ->set('startsOn', '2026-09-28')
+            ->set('applyAmount', 4)
+            ->set('applyUnit', 'days')
+            ->assertSet('applyAmount', 28)
+            ->set('applyUnit', 'months')
+            ->assertSet('applyAmount', 1)
+            ->set('applyUnit', 'date')
+            ->assertSet('applyEndsOn', '2026-10-27')
+            ->set('applyEndsOn', '2026-11-08')
+            ->set('applyUnit', 'weeks')
+            ->assertSet('applyAmount', 6);
+    });
+
+    it('refuses a missing end, one before the start, or a phase over a year', function () {
+        $page = templatePage(hypertrophyTemplate($this->owner))
+            ->call('startApply')
+            ->call('pickStudent', $this->student->ulid)
+            ->set('startsOn', '2026-09-28')
+            ->set('applyUnit', 'date');
+
+        $page->set('applyEndsOn', '')->call('apply')->assertHasErrors(['applyEndsOn' => 'required']);
+        $page->set('applyEndsOn', '2026-09-27')->call('apply')->assertHasErrors(['applyEndsOn' => 'after_or_equal']);
+        $page->set('applyEndsOn', '2027-09-28')->call('apply')->assertHasErrors(['applyEndsOn' => 'before_or_equal']);
+        $page->set('applyUnit', 'days')->set('applyAmount', 400)->call('apply')
+            ->assertHasErrors(['applyAmount' => 'max'])
+            ->assertHasNoErrors('applyEndsOn');
+
+        expect($this->student->programs()->count())->toBe(0);
     });
 });
 
 describe('activation map', function () {
     it('shows on a template workout and on the student’s workout made from it', function () {
         $template = hypertrophyTemplate($this->owner);
-        $program = app(ApplyProgramTemplate::class)->handle($template, $this->student, now()->toDateString(), 8);
+        $program = app(ApplyProgramTemplate::class)->handle($template, $this->student, now()->toDateString(), now()->addDays(55)->toDateString());
         $phaseWorkout = $program->workouts()->first();
 
         templateWorkoutPage($template->workouts()->first())
