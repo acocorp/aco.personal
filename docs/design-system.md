@@ -47,6 +47,11 @@ significado, sempre a mesma: lima = ativo, feito, em dia · âmbar = atenção e
 vermelho = evitar, faltou, vencido · azul-céu = agendado, futuro · violeta = aluno novo.
 Status nunca é só cor: vem com rótulo (`kronofit.status`) ou forma (`kronofit.status-icon`).
 
+Única exceção ao vermelho: o **mapa de ativação** (`workout.activation-map`) usa uma escala
+de calor própria, `--am-secondary`, `--am-1`, `--am-2`, `--am-3` (só auxiliar, 1, 2 e 3+
+exercícios com a área como músculo principal). Ela sempre vem com legenda e com as contagens
+em texto, então não se confunde com "evitar". O boneco das listas (`--bm-*`) continua neutro.
+
 ## Ritmo e hierarquia
 
 | O quê | Regra |
@@ -86,12 +91,15 @@ aparece quando o conteúdo precisa dela.
 | `icon-button` | botão só de ícone, com rótulo e tooltip obrigatórios |
 | `tabs` + `tab-panel` | abas de um contexto (perfil do aluno), estado no `#hash`; `live` deixa a contagem de uma aba seguir o evento `kf-tab-count` (some no zero) |
 | `drawer` | detalhes, edição rápida, formulários longos (Flux flyout) |
-| `dialog` | confirmações e formulários curtos (Flux modal) |
+| `dialog` | confirmações e formulários curtos (Flux modal); `size="xl"` é o modal de trabalho largo (tela cheia no celular), usado pelo seletor de exercícios |
 | `side-panel` | contexto ao lado (filtros, dados do aluno): coluna fixa ≥lg, gaveta abaixo |
 | `form-section` + `form-actions` | formulário longo em seções; ações no fim (fixas no celular) |
 | `confirm-dialog` | a confirmação do app (ver abaixo), renderizada uma vez pelo layout |
 | `timeline` + `timeline-item` | histórico (notas fortes, eventos vazados) |
 | `stepper`, `reorder-list`, `reorder-handle` | portados do ui-lab (ver abaixo) |
+| `workout.activation-map` | boneco de um treino: tom por quantidade de exercícios com a área como principal (1, 2, 3+), auxiliar à parte e mais fraco; toque ou hover mostra os exercícios, chips repetem em texto |
+| `workout.exercise-list` | exercícios de um treino só para leitura (quem não edita, páginas públicas) |
+| `livewire:exercise-picker` | seletor de exercícios dos montadores de treino: o catálogo com a busca e os filtros da aba Exercícios (`FiltersExerciseCatalog`), num `dialog` xl; "Adicionar" manda `exercise-picked` para a página |
 | `nav-item`, `user-menu`, `brand`, `logo-mark` | casca |
 
 Gavetas e diálogos que mais de uma aba abre ficam **fora das abas**, no nível da página: um
@@ -103,6 +111,7 @@ Gavetas e diálogos que mais de uma aba abre ficam **fora das abas**, no nível 
 
 - **Drawer**: detalhes (exercício, atendimento, treino registrado), adicionar ao treino,
   formulário longo (exercício próprio). A página atrás não perde o lugar.
+- **Dialog xl**: escolher no catálogo inteiro com filtros (seletor de exercícios do montador).
 - **Dialog**: confirmar, formulários curtos (novo atendimento, nome e dia do treino, perfil).
 - Página inteira nunca vira modal.
 
@@ -125,11 +134,13 @@ A diretiva usa o gancho do próprio Livewire (`el.__livewire_confirm`), o mesmo 
 ## Casca
 
 - **≥ lg**: sidebar de 240px agrupada por tarefa: Dia a dia (Painel, Agenda, Alunos) ·
-  Treinos (Exercícios) · Gestão (Perfis, Equipe, Configurações). Seletor de equipe no topo,
+  Treinos (Exercícios, Cronogramas) · Gestão (Perfis, Equipe, Configurações). Seletor de equipe no topo,
   conta no rodapé. Fases a renovar contam no item Agenda.
 - **md–lg (tablet)**: a mesma sidebar como trilho de ícones (rótulos para leitor de tela e tooltip).
 - **< md (celular)**: barra superior (marca, conta) e barra inferior com Início, Agenda,
   Alunos, Exercícios e Mais (gaveta com o resto). Formulários longos fixam as ações acima dela.
+- **Páginas públicas** (`layouts/public`, links de compartilhamento): só a marca e uma coluna
+  de leitura, sem navegação nem conta, `no-referrer` e `noindex`.
 
 ## Estados
 
@@ -163,7 +174,7 @@ a peça, preservando teclado, ARIA e `prefers-reduced-motion`, com o cabeçalho 
 | Componente | Arquivo | Usado em | Diferenças do original |
 |---|---|---|---|
 | `number-stepper` | `kronofit/stepper` + `js/kronofit/stepper.js` | séries e descanso, dias da fase, duração e semanas do atendimento | número rola inteiro; tamanho `sm` para linhas densas |
-| `reorder-list` | `kronofit/reorder-list`, `reorder-handle` + `js/kronofit/reorder-list.js` | exercícios do treino | arraste é o `wire:sort` do Livewire; teclado e anúncios portados |
+| `reorder-list` | `kronofit/reorder-list`, `reorder-handle` + `js/kronofit/reorder-list.js` | exercícios do treino, treinos do cronograma | arraste é o `wire:sort` do Livewire; teclado e anúncios portados |
 | `status-picker` (só o badge) | `kronofit/status-icon` | status de atendimentos e treinos registrados | forma + cor por status |
 
 Substituídos por primitivas do Flux na migração: `segmented-control` → `kronofit.segmented`
