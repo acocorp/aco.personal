@@ -1,13 +1,13 @@
 {{--
     Front and back of the body with the exercise's muscles lit: main ones solid,
-    auxiliary ones lighter. Size it with a height class; the width follows.
+    auxiliary ones lighter, or the given regions. Size it with a height class; the width follows.
     The drawing is one cached file (public/images/body-map.svg) shared through
     <use>, so a list of exercises does not repeat the paths.
 --}}
-@props(['exercise' => null])
+@props(['exercise' => null, 'regions' => null])
 
 @php
-    $regions = App\Services\BodyMap::regions($exercise->primaryMuscles ?? [], $exercise->auxMuscles ?? []);
+    $regions ??= App\Services\BodyMap::regions($exercise->primaryMuscles ?? [], $exercise->auxMuscles ?? []);
     $sprite = App\Services\BodyMap::spriteUrl();
 @endphp
 

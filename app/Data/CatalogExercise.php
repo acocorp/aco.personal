@@ -19,6 +19,7 @@ readonly class CatalogExercise
      * @param  list<array{slug: string, name: string, group: string}>  $auxMuscles
      * @param  list<string>  $equipment
      * @param  list<string>  $equipmentTypes  gym API types (livre, barra, maquina...); empty for custom exercises
+     * @param  string|null  $mechanic  ExerciseMechanic value; null when untagged and for custom exercises
      */
     public function __construct(
         public string $source,
@@ -32,6 +33,7 @@ readonly class CatalogExercise
         public ?string $imageUrl = null,
         public ?string $gifUrl = null,
         public array $equipmentTypes = [],
+        public ?string $mechanic = null,
     ) {
         //
     }
@@ -93,6 +95,7 @@ readonly class CatalogExercise
             'image_url' => $this->imageUrl,
             'gif_url' => $this->gifUrl,
             'equipment_types' => $this->equipmentTypes,
+            'mechanic' => $this->mechanic,
         ];
     }
 
@@ -113,6 +116,7 @@ readonly class CatalogExercise
             imageUrl: $snapshot['image_url'] ?? null,
             gifUrl: $snapshot['gif_url'] ?? null,
             equipmentTypes: $snapshot['equipment_types'] ?? [],
+            mechanic: $snapshot['mechanic'] ?? null,
         );
     }
 }

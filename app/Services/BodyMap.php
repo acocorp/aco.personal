@@ -134,6 +134,18 @@ final class BodyMap
     }
 
     /**
+     * Areas drawn on one side ('front' or 'back'); some, like the forearms, are on both.
+     *
+     * @return list<string>
+     */
+    public static function areasOn(string $side): array
+    {
+        preg_match_all('#data-region="([a-z-]+)"#', self::markup($side), $matches);
+
+        return array_values(array_unique($matches[1]));
+    }
+
+    /**
      * Root-relative and versioned: <use> only loads a same-origin file, and a new
      * drawing must not be served from the browser cache.
      */

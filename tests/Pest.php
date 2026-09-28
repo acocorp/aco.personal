@@ -50,6 +50,7 @@ expect()->extend('toBeOne', function () {
  * split across two pages to exercise pagination. Pictures cover every case:
  * the pulldown has both, the squat only a GIF, the leg extension only a still
  * image and the deadlift none. Equipment: cable, machine and two barbells.
+ * The squat is intermediate, the rest beginner; the deadlift has no mechanic.
  */
 function fakeKronoGymApi(): void
 {
@@ -64,8 +65,8 @@ function fakeKronoGymApi(): void
         'barra' => ['nome' => 'Barra', 'slug' => 'barra', 'tipo' => 'barra'],
     ];
 
-    $exercise = fn (string $slug, string $name, string $nameEn, array $primary, array $aux = [], bool $image = false, bool $gif = false, string $gear = 'maquina') => [
-        'id' => $slug, 'slug' => $slug, 'nome' => $name, 'nome_en' => $nameEn, 'nivel' => 'iniciante',
+    $exercise = fn (string $slug, string $name, string $nameEn, array $primary, array $aux = [], bool $image = false, bool $gif = false, string $gear = 'maquina', string $level = 'iniciante', ?string $mechanic = null) => [
+        'id' => $slug, 'slug' => $slug, 'nome' => $name, 'nome_en' => $nameEn, 'nivel' => $level, 'mecanica' => $mechanic,
         'musculos_primarios' => $primary, 'musculos_auxiliares' => $aux,
         'equipamentos' => [$equipment[$gear]],
         'imagem_url' => $image ? "https://cdn.test/images/{$slug}.jpg" : null,
@@ -77,14 +78,14 @@ function fakeKronoGymApi(): void
         '*/api/v1/exercicios?limite=100&pagina=1' => Http::response([
             'total' => 4, 'pagina' => 1, 'paginas' => 2, 'limite' => 100,
             'dados' => [
-                $exercise('lat-pulldown', 'Puxar para baixo', 'Wide-Grip Lat Pulldown', [$dorsal], image: true, gif: true, gear: 'cabo'),
-                $exercise('leg-extensions', 'Extensões de pernas', 'Leg Extensions', [$quadriceps], image: true),
+                $exercise('lat-pulldown', 'Puxar para baixo', 'Wide-Grip Lat Pulldown', [$dorsal], image: true, gif: true, gear: 'cabo', mechanic: 'composto'),
+                $exercise('leg-extensions', 'Extensões de pernas', 'Leg Extensions', [$quadriceps], image: true, mechanic: 'isolamento'),
             ],
         ]),
         '*/api/v1/exercicios?limite=100&pagina=2' => Http::response([
             'total' => 4, 'pagina' => 2, 'paginas' => 2, 'limite' => 100,
             'dados' => [
-                $exercise('barbell-squat', 'Agachamento com barra', 'Barbell Squat', [$quadriceps], [$lombar], gif: true, gear: 'barra'),
+                $exercise('barbell-squat', 'Agachamento com barra', 'Barbell Squat', [$quadriceps], [$lombar], gif: true, gear: 'barra', level: 'intermediario', mechanic: 'composto'),
                 $exercise('stiff-legged-deadlift', 'Levantamento terra', 'Stiff-Legged Barbell Deadlift', [$lombar], gear: 'barra'),
             ],
         ]),

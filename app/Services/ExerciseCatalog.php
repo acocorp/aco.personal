@@ -4,8 +4,11 @@ namespace App\Services;
 
 use App\Data\CatalogExercise;
 use App\Enums\EquipmentFilter;
+use App\Enums\ExerciseLevel;
+use App\Enums\ExerciseMechanic;
 use App\Models\CustomExercise;
 use App\Models\ExerciseAlias;
+use BackedEnum;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -35,39 +38,101 @@ class ExerciseCatalog
     }
 
     /**
-     * Filters narrow by the main muscles: a muscle group from the API, or a body
-     * map area (BodyMap regions). Custom exercises have no equipment type, so an
-     * equipment filter leaves them out.
+     * Filters narrow by the main muscles (a muscle group from the API, or body map
+     * areas), equipment, mechanic and level; within each filter any picked value
+     * is enough. Exercises that work more of the picked areas come first, then the
+     * popular ones, then the team's own. Custom exercises have no equipment type,
+     * mechanic or level, so those filters leave them out.
      *
+     * @param  list<EquipmentFilter>  $equipment
+     * @param  list<string>  $areas
+     * @param  list<ExerciseMechanic>  $mechanics
+     * @param  list<ExerciseLevel>  $levels
+     * @param  array<string, int>  $popularity  weight by exercise key, e.g. how often the team did it
      * @return Collection<int, CatalogExercise>
      */
     public function search(
         string $query,
         ?string $muscleGroup = null,
         int $limit = self::DEFAULT_LIMIT,
-        ?EquipmentFilter $equipment = null,
-        ?string $area = null,
+        array $equipment = [],
+        array $areas = [],
+        array $mechanics = [],
+        array $levels = [],
+        array $popularity = [],
     ): Collection {
         $normalized = self::normalize($query);
         $tokens = $this->tokens($normalized);
+        $types = array_merge(...array_map(fn (EquipmentFilter $filter) => $filter->types(), $equipment));
+        $values = fn (array $cases) => array_map(fn (BackedEnum $case) => $case->value, $cases);
 
         return $this->all()
             ->when($muscleGroup, fn (Collection $all) => $all->filter(
                 fn (CatalogExercise $exercise) => collect($exercise->primaryMuscles)->contains('group', $muscleGroup)
             ))
-            ->when($equipment, fn (Collection $all) => $all->filter(
-                fn (CatalogExercise $exercise) => array_intersect($exercise->equipmentTypes, $equipment->types()) !== []
+            ->when($types !== [], fn (Collection $all) => $all->filter(
+                fn (CatalogExercise $exercise) => array_intersect($exercise->equipmentTypes, $types) !== []
             ))
-            ->when($area, fn (Collection $all) => $all->filter(
-                fn (CatalogExercise $exercise) => in_array($area, BodyMap::regions($exercise->primaryMuscles)['primary'], true)
+            ->when($mechanics !== [], fn (Collection $all) => $all->filter(
+                fn (CatalogExercise $exercise) => in_array($exercise->mechanic, $values($mechanics), true)
+            ))
+            ->when($levels !== [], fn (Collection $all) => $all->filter(
+                fn (CatalogExercise $exercise) => in_array($exercise->level, $values($levels), true)
             ))
             ->map(fn (CatalogExercise $exercise) => [
                 'exercise' => $exercise,
                 'score' => $this->score($exercise, $normalized, $tokens),
+                'areas' => count(array_intersect($areas, BodyMap::regions($exercise->primaryMuscles)['primary'])),
+                'popularity' => $popularity[$exercise->key()] ?? 0,
             ])
-            ->filter(fn (array $hit) => $hit['score'] !== null)
+            ->filter(fn (array $hit) => $hit['score'] !== null && ($areas === [] || $hit['areas'] > 0))
             ->sortBy([
                 fn (array $a, array $b) => $a['score'] <=> $b['score'],
+                fn (array $a, array $b) => $b['areas'] <=> $a['areas'],
+                fn (array $a, array $b) => $b['popularity'] <=> $a['popularity'],
+                fn (array $a, array $b) => $b['exercise']->isCustom() <=> $a['exercise']->isCustom(),
+                fn (array $a, array $b) => strlen($a['exercise']->name) <=> strlen($b['exercise']->name),
+            ])
+            ->take($limit)
+            ->pluck('exercise')
+            ->values();
+    }
+
+    /**
+     * What to swap in when the machine is taken or the student cannot do it:
+     * exercises sharing a main muscle, ranked by how close they are. Each shared
+     * main muscle counts most, then the auxiliary muscles they also work, the same
+     * mechanic and the same kind of equipment; extra main muscles count against.
+     *
+     * @return Collection<int, CatalogExercise>
+     */
+    public function alternativesFor(CatalogExercise $exercise, int $limit = 6): Collection
+    {
+        $primary = array_column($exercise->primaryMuscles, 'slug');
+        $aux = array_column($exercise->auxMuscles, 'slug');
+
+        if ($primary === []) {
+            return collect();
+        }
+
+        return $this->all()
+            ->reject(fn (CatalogExercise $other) => $other->key() === $exercise->key())
+            ->map(function (CatalogExercise $other) use ($exercise, $primary, $aux) {
+                $theirs = array_column($other->primaryMuscles, 'slug');
+                $shared = count(array_intersect($primary, $theirs));
+                $worked = [...$theirs, ...array_column($other->auxMuscles, 'slug')];
+
+                $score = 3 * $shared
+                    + count(array_intersect($aux, $worked))
+                    + ($exercise->mechanic !== null && $exercise->mechanic === $other->mechanic ? 1 : 0)
+                    + (array_intersect($exercise->equipmentTypes, $other->equipmentTypes) !== [] ? 1 : 0)
+                    - (count($theirs) - $shared);
+
+                return ['exercise' => $other, 'shared' => $shared, 'score' => $score];
+            })
+            ->filter(fn (array $hit) => $hit['shared'] > 0)
+            ->sortBy([
+                fn (array $a, array $b) => $b['score'] <=> $a['score'],
                 fn (array $a, array $b) => strlen($a['exercise']->name) <=> strlen($b['exercise']->name),
             ])
             ->take($limit)

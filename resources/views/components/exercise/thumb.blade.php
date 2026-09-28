@@ -1,17 +1,27 @@
 {{--
     Reference picture of an exercise; without one, the body map stands in.
-    Interactive thumbs open the exercise preview (livewire:exercise-preview).
+    Interactive thumbs open the exercise details (livewire:exercise-preview).
 --}}
 @props(['exercise' => null, 'size' => 'md', 'interactive' => true])
 
 @php
     $src = $exercise ? app(App\Services\ExerciseCatalog::class)->thumbnailFor($exercise) : null;
     $classes = [
-        match ($size) { 'sm' => 'size-9', 'lg' => 'size-16', default => 'size-12' },
-        'relative grid shrink-0 place-items-center overflow-hidden rounded-lg ring-1 ring-zinc-200 dark:ring-zinc-700',
+        match ($size) {
+            'xs' => 'size-6 rounded ring-1 ring-line',
+            'sm' => 'size-9 rounded-md ring-1 ring-line',
+            'lg' => 'size-16 rounded-md ring-1 ring-line',
+            'wide' => 'h-14 w-20 rounded-md ring-1 ring-line',
+            // A list row: square on phones, wide from sm up.
+            'row' => 'size-12 rounded-md ring-1 ring-line sm:h-14 sm:w-20',
+            // The top of a card: edge to edge, the card gives the corners.
+            'fill' => 'aspect-[4/3] w-full border-b border-line',
+            default => 'size-12 rounded-md ring-1 ring-line',
+        },
+        'relative grid shrink-0 place-items-center overflow-hidden',
         // Pictures have a white background, so they keep it in dark mode too.
         'bg-white' => $src,
-        'bg-zinc-50 dark:bg-white/5' => ! $src,
+        'bg-surface-2' => ! $src,
     ];
 @endphp
 
@@ -20,7 +30,7 @@
         type="button"
         x-on:click="Livewire.dispatch('show-exercise', { key: @js($exercise->key()) })"
         aria-label="{{ __('See :name', ['name' => $exercise->name]) }}"
-        {{ $attributes->class([...$classes, 'cursor-zoom-in transition hover:ring-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:hover:ring-zinc-500 dark:focus-visible:outline-zinc-100']) }}
+        {{ $attributes->class([...$classes, 'cursor-zoom-in transition-shadow duration-150 ease-fluid hover:ring-line-strong focus-ring']) }}
         data-test="exercise-thumb"
     >
         @if ($src)

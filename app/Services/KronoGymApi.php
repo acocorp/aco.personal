@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Log;
 class KronoGymApi
 {
     /** Versioned: bump it when the compacted row shape changes, so stale rows are not reused. */
-    public const EXERCISES_CACHE_KEY = 'kronos_gym_api:exercises:v2';
+    public const EXERCISES_CACHE_KEY = 'kronos_gym_api:exercises:v3';
 
     /**
      * @return Collection<int, array{slug: string, name: string, group: string}>
@@ -125,6 +125,7 @@ class KronoGymApi
             imageUrl: $exercise['imagem_url'] ?? null,
             gifUrl: $exercise['gif_url'] ?? null,
             equipmentTypes: array_values(array_unique(array_map(fn (array $item) => $item['tipo'] ?? 'outro', $exercise['equipamentos'] ?? []))),
+            mechanic: $exercise['mecanica'] ?? null,
         );
     }
 
