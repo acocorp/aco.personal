@@ -11,6 +11,7 @@ use App\Enums\AgendaLayer;
 use App\Enums\AppointmentStatus;
 use App\Enums\StudentStatus;
 use App\Livewire\Concerns\InteractsWithTeamPersonals;
+use App\Livewire\Concerns\MarksAppointments;
 use App\Models\Appointment;
 use App\Models\Program;
 use App\Models\Student;
@@ -28,14 +29,14 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * The personal's agenda, Google Calendar style: month, week or a list over any
- * period, with sessions, phases starting and ending and students joining as
- * layers that turn on and off. Phases to renew are flagged on top.
+ * The personal's agenda: the day (what to run now), the week, the month or a list
+ * over any period, with sessions, phases starting and ending and students joining
+ * as layers that turn on and off. Phases to renew are flagged on top.
  */
 new #[Title('Agenda')] class extends Component {
-    use InteractsWithTeamPersonals;
+    use InteractsWithTeamPersonals, MarksAppointments;
 
-    public const MODES = ['mes', 'semana', 'lista'];
+    public const MODES = ['dia', 'semana', 'mes', 'lista'];
 
     /** Longest period the list shows at once, in days. */
     public const MAX_LIST_DAYS = 366;
@@ -46,7 +47,7 @@ new #[Title('Agenda')] class extends Component {
     #[Url(as: 'visao', keep: true)]
     public string $mode = 'semana';
 
-    /** Whether the URL chose the mode; if not, phones start on the list. */
+    /** Whether the URL chose the mode; if not, phones start on the day. */
     #[Locked]
     public bool $modeChosen = false;
 
@@ -119,6 +120,10 @@ new #[Title('Agenda')] class extends Component {
     {
         $day = $this->parseDay($this->day);
 
+        if ($this->mode === 'dia') {
+            return [$day, $day->copy()];
+        }
+
         if ($this->mode === 'mes') {
             $first = $day->copy()->startOfMonth()->startOfWeek(CarbonInterface::MONDAY);
 
@@ -142,6 +147,7 @@ new #[Title('Agenda')] class extends Component {
         [$start, $end] = $this->period();
 
         return match ($this->mode) {
+            'dia' => $start->translatedFormat('l, d \d\e F \d\e Y'),
             'mes' => $this->parseDay($this->day)->translatedFormat('F \d\e Y'),
             'lista' => $start->format('d/m/Y').' – '.$end->format('d/m/Y'),
             default => $start->translatedFormat('d M').' – '.$end->translatedFormat('d M Y'),
@@ -427,6 +433,11 @@ new #[Title('Agenda')] class extends Component {
         unset($this->events, $this->eventsByDay);
     }
 
+    protected function marked(): void
+    {
+        unset($this->events, $this->eventsByDay);
+    }
+
     /**
      * @return list<AgendaLayer>
      */
@@ -453,9 +464,11 @@ new #[Title('Agenda')] class extends Component {
 
         $day = $this->parseDay($this->day);
 
-        $this->day = ($this->mode === 'mes'
-            ? $day->copy()->startOfMonth()->addMonthsNoOverflow($direction)
-            : $day->copy()->addWeeks($direction))->toDateString();
+        $this->day = (match ($this->mode) {
+            'mes' => $day->copy()->startOfMonth()->addMonthsNoOverflow($direction),
+            'dia' => $day->copy()->addDays($direction),
+            default => $day->copy()->addWeeks($direction),
+        })->toDateString();
     }
 
     private function parseDay(string $date): CarbonInterface
@@ -468,115 +481,120 @@ new #[Title('Agenda')] class extends Component {
     }
 }; ?>
 
-@php([$periodStart, $periodEnd] = $this->period())
+@php
+    [$periodStart, $periodEnd] = $this->period();
+    // Phones start on the day, unless the URL chose a view.
+    $phoneDefault = $modeChosen ? '' : "if (window.matchMedia('(max-width: 639px)').matches) \$wire.set('mode', 'dia')";
+@endphp
 
-<section
-    class="w-full space-y-5"
-    x-data
-    x-init="if (! @js($modeChosen) && window.matchMedia('(max-width: 639px)').matches) $wire.set('mode', 'lista')"
->
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-            <flux:heading size="xl" level="1">{{ __('Agenda') }}</flux:heading>
-            <flux:subheading class="first-letter:uppercase" data-test="agenda-period">{{ $this->periodLabel() }}</flux:subheading>
-        </div>
+<x-kronofit.page :title="__('Agenda')" x-data :x-init="$phoneDefault">
+    <x-slot:meta>
+        <span class="first-letter:uppercase" data-test="agenda-period">{{ $this->periodLabel() }}</span>
+    </x-slot:meta>
 
-        <div class="flex flex-wrap items-center gap-2">
-            <flux:button.group>
-                <flux:button size="sm" icon="chevron-left" wire:click="previous" :aria-label="__('Previous period')" data-test="agenda-previous" />
-                <flux:button size="sm" wire:click="today">{{ __('Today') }}</flux:button>
-                <flux:button size="sm" icon="chevron-right" wire:click="next" :aria-label="__('Next period')" data-test="agenda-next" />
-            </flux:button.group>
+    <x-slot:actions>
+        @if ($this->showsPersonals)
+            <flux:select wire:model.live="personalFilter" size="sm" class="max-w-44" :aria-label="__('Personal trainer')">
+                <flux:select.option value="">{{ __('All personals') }}</flux:select.option>
+                @foreach ($this->personals as $personal)
+                    <flux:select.option :value="$personal->id">{{ $personal->name }}</flux:select.option>
+                @endforeach
+            </flux:select>
+        @endif
 
-            <x-lab.segmented-control
-                wire:model.live="mode"
-                :label="__('View')"
-                :options="['mes' => __('Month'), 'semana' => __('Week'), 'lista' => __('List')]"
-            />
+        <flux:button size="sm" variant="primary" icon="plus" wire:click="create('{{ $mode === 'lista' ? now()->toDateString() : $day }}')" data-test="appointment-new">{{ __('New session') }}</flux:button>
+    </x-slot:actions>
 
-            @if ($this->showsPersonals)
-                <flux:select wire:model.live="personalFilter" size="sm" class="max-w-44" :aria-label="__('Personal trainer')">
-                    <flux:select.option value="">{{ __('All personals') }}</flux:select.option>
-                    @foreach ($this->personals as $personal)
-                        <flux:select.option :value="$personal->id">{{ $personal->name }}</flux:select.option>
+    <div class="space-y-4">
+        @if ($this->renewals->isNotEmpty())
+            <x-kronofit.alert tone="warning" :title="trans_choice(':count phase to renew|:count phases to renew', $this->renewals->count())" data-test="agenda-renewals">
+                <ul class="mt-2 divide-y divide-amber-500/15">
+                    @foreach ($this->renewals->take(5) as $program)
+                        @php
+                            $daysLeft = (int) now()->startOfDay()->diffInDays($program->ends_on, false);
+                        @endphp
+                        <li wire:key="renew-{{ $program->ulid }}" class="flex flex-wrap items-center justify-between gap-2 py-1.5" data-test="agenda-renewal">
+                            <span class="min-w-0">
+                                <span class="font-medium text-ink">{{ $program->student?->name }}</span>
+                                <span>· {{ $program->name }} ·</span>
+                                <span @class(['font-medium', 'text-danger' => $daysLeft < 0, 'text-warning' => $daysLeft >= 0])>
+                                    {{ match (true) {
+                                        $daysLeft < 0 => trans_choice('Ended :count day ago|Ended :count days ago', -$daysLeft),
+                                        $daysLeft === 0 => __('Ends today'),
+                                        default => trans_choice('Ends in :count day|Ends in :count days', $daysLeft),
+                                    } }}
+                                </span>
+                            </span>
+                            <span class="flex gap-1">
+                                <flux:button size="xs" variant="ghost" :href="route('programs.show', ['student' => $program->student, 'program' => $program])" wire:navigate>{{ __('See phase') }}</flux:button>
+                                @can('update', $program)
+                                    <flux:button size="xs" icon="arrow-path" wire:click="renewPhase('{{ $program->ulid }}')" wire:kf-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $program->student?->name]) }}" data-confirm-label="{{ __('Renew') }}" data-test="agenda-renew">{{ __('Renew') }}</flux:button>
+                                @endcan
+                            </span>
+                        </li>
                     @endforeach
-                </flux:select>
-            @endif
+                </ul>
 
-            <flux:button size="sm" variant="primary" icon="plus" wire:click="create" data-test="appointment-new">{{ __('New session') }}</flux:button>
-        </div>
-    </div>
-
-    @if ($this->renewals->isNotEmpty())
-        <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10" data-test="agenda-renewals">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <flux:icon.exclamation-triangle variant="mini" class="text-amber-600 dark:text-amber-400" />
-                    <flux:heading>{{ trans_choice(':count phase to renew|:count phases to renew', $this->renewals->count()) }}</flux:heading>
-                </div>
                 @if ($this->renewals->count() > 5)
-                    <flux:button size="xs" variant="ghost" wire:click="showRenewals">{{ __('See all') }}</flux:button>
+                    <x-slot:actions>
+                        <flux:button size="xs" variant="ghost" wire:click="showRenewals">{{ __('See all') }}</flux:button>
+                    </x-slot:actions>
                 @endif
+            </x-kronofit.alert>
+        @endif
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <flux:button.group>
+                    <flux:button size="sm" icon="chevron-left" wire:click="previous" :aria-label="__('Previous period')" data-test="agenda-previous" />
+                    <flux:button size="sm" wire:click="today">{{ __('Today') }}</flux:button>
+                    <flux:button size="sm" icon="chevron-right" wire:click="next" :aria-label="__('Next period')" data-test="agenda-next" />
+                </flux:button.group>
+
+                <x-kronofit.segmented
+                    wire:model.live="mode"
+                    :label="__('View')"
+                    :options="['dia' => __('Day'), 'semana' => __('Week'), 'mes' => __('Month'), 'lista' => __('List')]"
+                />
+
+                <x-kronofit.loading target="previous,next,today,mode,layers,personalFilter,from,to,showDay" />
             </div>
 
-            <ul class="mt-2 divide-y divide-amber-200/70 dark:divide-amber-500/20">
-                @foreach ($this->renewals->take(5) as $program)
-                    @php($daysLeft = (int) now()->startOfDay()->diffInDays($program->ends_on, false))
-                    <li wire:key="renew-{{ $program->ulid }}" class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" data-test="agenda-renewal">
-                        <span class="min-w-0">
-                            <span class="font-medium">{{ $program->student?->name }}</span>
-                            <span class="text-zinc-600 dark:text-zinc-300">· {{ $program->name }} ·</span>
-                            <span @class(['font-medium', 'text-red-700 dark:text-red-400' => $daysLeft < 0, 'text-amber-800 dark:text-amber-300' => $daysLeft >= 0])>
-                                {{ match (true) {
-                                    $daysLeft < 0 => trans_choice('Ended :count day ago|Ended :count days ago', -$daysLeft),
-                                    $daysLeft === 0 => __('Ends today'),
-                                    default => trans_choice('Ends in :count day|Ends in :count days', $daysLeft),
-                                } }}
-                            </span>
-                        </span>
-                        <span class="flex gap-1">
-                            <flux:button size="xs" variant="ghost" :href="route('programs.show', ['student' => $program->student, 'program' => $program])" wire:navigate>{{ __('See phase') }}</flux:button>
-                            @can('update', $program)
-                                <flux:button size="xs" variant="primary" icon="arrow-path" wire:click="renewPhase('{{ $program->ulid }}')" wire:confirm="{{ __('Create the next phase of :name with the same workouts?', ['name' => $program->student?->name]) }}" data-test="agenda-renew">{{ __('Renew') }}</flux:button>
-                            @endcan
-                        </span>
-                    </li>
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="{{ __('Show on the agenda') }}">
+                @foreach (App\Enums\AgendaLayer::cases() as $layer)
+                    <x-kronofit.filter-chip as="checkbox" wire:model.live="layers" value="{{ $layer->value }}" wire:key="layer-{{ $layer->value }}" data-test="layer-{{ $layer->value }}">
+                        <x-agenda.dot :layer="$layer" />
+                        {{ $layer->label() }}
+                    </x-kronofit.filter-chip>
                 @endforeach
-            </ul>
+            </div>
         </div>
-    @endif
 
-    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="{{ __('Show on the agenda') }}">
-        @foreach (App\Enums\AgendaLayer::cases() as $layer)
-            <label
-                wire:key="layer-{{ $layer->value }}"
-                class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-zinc-200 px-3 py-1 text-sm text-zinc-500 transition select-none hover:border-zinc-300 has-checked:border-zinc-900 has-checked:text-zinc-900 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-zinc-900 dark:border-zinc-700 dark:hover:border-zinc-600 dark:has-checked:border-zinc-100 dark:has-checked:text-zinc-100 dark:has-focus-visible:outline-zinc-100"
-            >
-                <input type="checkbox" wire:model.live="layers" value="{{ $layer->value }}" class="peer sr-only" data-test="layer-{{ $layer->value }}" />
-                <x-agenda.dot :layer="$layer" class="opacity-40 peer-checked:opacity-100" />
-                {{ $layer->label() }}
-            </label>
-        @endforeach
+        <div wire:loading.class="opacity-60" wire:target="previous,next,today,mode,layers,personalFilter,from,to,showDay" class="transition-opacity duration-150">
+            @switch($mode)
+                @case('dia')
+                    @include('pages.agenda.day')
+                    @break
+                @case('mes')
+                    @include('pages.agenda.month')
+                    @break
+                @case('lista')
+                    @include('pages.agenda.list')
+                    @break
+                @default
+                    @include('pages.agenda.week')
+            @endswitch
+        </div>
+
+        <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-subtle" aria-hidden="true">
+            @foreach (App\Enums\AppointmentStatus::cases() as $case)
+                <span class="flex items-center gap-1.5"><x-kronofit.status-icon :status="$case" /> {{ $case->label() }}</span>
+            @endforeach
+        </div>
     </div>
 
-    @if ($mode === 'mes')
-        @include('pages.agenda.month')
-    @elseif ($mode === 'lista')
-        @include('pages.agenda.list')
-    @else
-        @include('pages.agenda.week')
-    @endif
-
-    <div class="flex flex-wrap gap-4 text-xs text-zinc-500">
-        @foreach (App\Enums\AppointmentStatus::cases() as $case)
-            <span class="flex items-center gap-1.5"><x-lab.status-badge :status="$case" /> {{ $case->label() }}</span>
-        @endforeach
-    </div>
-
-    <flux:modal name="new-appointment" focusable class="w-full max-w-lg">
+    <x-kronofit.dialog name="new-appointment" :title="__('New session')" focusable>
         <form wire:submit="schedule" class="space-y-5">
-            <flux:heading size="lg">{{ __('New session') }}</flux:heading>
-
             <flux:select wire:model="studentId" :label="__('Student')" :placeholder="__('Choose a student')" data-test="appointment-student">
                 @foreach ($this->students as $student)
                     <flux:select.option :value="$student->id">{{ $student->name }}</flux:select.option>
@@ -590,37 +608,34 @@ new #[Title('Agenda')] class extends Component {
 
             <flux:field>
                 <flux:label>{{ __('Duration') }}</flux:label>
-                <x-lab.number-stepper wire:model="minutes" :label="__('Duration in minutes')" :min="15" :max="240" :step="15" suffix="min" />
+                <x-kronofit.stepper wire:model="minutes" :label="__('Duration in minutes')" :min="15" :max="240" :step="15" suffix="min" />
             </flux:field>
 
-            <x-lab.toggle-switch wire:model.live="repeat" :label="__('Repeat every week')" :description="__('Same weekday and time.')" />
+            <flux:switch wire:model.live="repeat" :label="__('Repeat every week')" :description="__('Same weekday and time.')" align="left" />
 
             @if ($repeat)
                 <flux:field>
                     <flux:label>{{ __('For how many weeks') }}</flux:label>
-                    <x-lab.number-stepper wire:model="weeks" :label="__('Weeks')" :min="2" :max="App\Actions\Appointments\ScheduleAppointments::MAX_WEEKS" />
+                    <x-kronofit.stepper wire:model="weeks" :label="__('Weeks')" :min="2" :max="App\Actions\Appointments\ScheduleAppointments::MAX_WEEKS" />
                 </flux:field>
             @endif
 
             <flux:input wire:model="newNotes" :label="__('Note')" :placeholder="__('Optional')" maxlength="500" />
 
             @if ($overlaps)
-                <flux:callout icon="exclamation-triangle" color="amber" data-test="appointment-overlaps">
-                    <flux:callout.heading>{{ __('This time clashes with other sessions') }}</flux:callout.heading>
-                    <flux:callout.text>
-                        <ul class="list-disc ps-4">
-                            @foreach (array_slice($overlaps, 0, 5) as $overlap)
-                                <li>{{ $overlap['when'] }} · {{ $overlap['student'] }}</li>
-                            @endforeach
-                        </ul>
-                        @if (count($overlaps) > 5)
-                            {{ __('and :count more.', ['count' => count($overlaps) - 5]) }}
-                        @endif
-                    </flux:callout.text>
-                </flux:callout>
+                <x-kronofit.alert tone="warning" :title="__('This time clashes with other sessions')" data-test="appointment-overlaps">
+                    <ul class="list-disc ps-4">
+                        @foreach (array_slice($overlaps, 0, 5) as $overlap)
+                            <li>{{ $overlap['when'] }} · {{ $overlap['student'] }}</li>
+                        @endforeach
+                    </ul>
+                    @if (count($overlaps) > 5)
+                        {{ __('and :count more.', ['count' => count($overlaps) - 5]) }}
+                    @endif
+                </x-kronofit.alert>
             @endif
 
-            <div class="flex justify-end gap-2">
+            <x-kronofit.form-actions>
                 <flux:modal.close>
                     <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
                 </flux:modal.close>
@@ -629,69 +644,87 @@ new #[Title('Agenda')] class extends Component {
                 @else
                     <flux:button variant="primary" type="submit" data-test="appointment-save">{{ __('Schedule') }}</flux:button>
                 @endif
-            </div>
+            </x-kronofit.form-actions>
         </form>
-    </flux:modal>
+    </x-kronofit.dialog>
 
-    <flux:modal name="appointment" focusable class="w-full max-w-lg">
+    <x-kronofit.drawer name="appointment" size="sm">
         @if ($appointment = $this->selected)
-            <div class="space-y-5">
-                <div>
-                    <flux:heading size="lg">{{ $appointment->student?->name }}</flux:heading>
-                    <flux:subheading class="capitalize">
-                        {{ $appointment->starts_at->translatedFormat('l, d/m') }} · {{ $appointment->starts_at->format('H:i') }}–{{ $appointment->ends_at->format('H:i') }}
-                    </flux:subheading>
-                </div>
+            <x-slot:heading>
+                <h2 class="text-base font-semibold text-ink">{{ $appointment->student?->name }}</h2>
+                <p class="mt-0.5 text-sm text-ink-muted first-letter:uppercase">
+                    {{ $appointment->starts_at->translatedFormat('l, d/m') }} · <span class="tabular-nums">{{ $appointment->starts_at->format('H:i') }}–{{ $appointment->ends_at->format('H:i') }}</span>
+                </p>
+            </x-slot:heading>
 
-                <div role="radiogroup" aria-label="{{ __('Status') }}" class="grid grid-cols-2 gap-2">
-                    @foreach (App\Enums\AppointmentStatus::cases() as $case)
-                        <button
-                            type="button"
-                            role="radio"
-                            aria-checked="{{ $status === $case->value ? 'true' : 'false' }}"
-                            wire:click="setStatus('{{ $case->value }}')"
-                            @class([
-                                'flex items-center gap-2 rounded-lg border p-3 text-sm font-medium transition',
-                                'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900' => $status === $case->value,
-                                'border-zinc-200 hover:border-zinc-300 dark:border-zinc-700' => $status !== $case->value,
-                            ])
-                            data-test="status-{{ $case->value }}"
-                        >
-                            <x-lab.status-badge :status="$case" /> {{ $case->label() }}
-                        </button>
-                    @endforeach
+            <div class="space-y-6">
+                <div class="space-y-2">
+                    <div class="eyebrow">{{ __('Status') }}</div>
+                    <div role="radiogroup" aria-label="{{ __('Status') }}" class="grid grid-cols-2 gap-1.5">
+                        @foreach (App\Enums\AppointmentStatus::cases() as $case)
+                            <button
+                                type="button"
+                                role="radio"
+                                aria-checked="{{ $status === $case->value ? 'true' : 'false' }}"
+                                wire:click="setStatus('{{ $case->value }}')"
+                                @class([
+                                    'flex h-9 items-center gap-2 rounded-md border px-2.5 text-sm font-medium transition-colors duration-150 ease-fluid focus-ring',
+                                    'border-ink bg-selected text-ink' => $status === $case->value,
+                                    'border-line text-ink-muted hover:border-line-strong hover:text-ink' => $status !== $case->value,
+                                ])
+                                data-test="status-{{ $case->value }}"
+                            >
+                                <x-kronofit.status-icon :status="$case" /> {{ $case->label() }}
+                            </button>
+                        @endforeach
+                    </div>
                 </div>
 
                 @if ($appointment->session)
-                    <div class="flex items-center gap-2 rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-900" data-test="appointment-workout">
-                        <x-lab.status-badge :status="$appointment->session->status" />
-                        <span class="min-w-0 flex-1 truncate">{{ __('Workout logged: :workout', ['workout' => $appointment->session->workout_label]) }}</span>
+                    <div class="flex items-center gap-2 rounded-md border border-line bg-surface-2 px-3 py-2.5 text-sm" data-test="appointment-workout">
+                        <x-kronofit.status-icon :status="$appointment->session->status" />
+                        <span class="min-w-0 flex-1 truncate text-ink">{{ __('Workout logged: :workout', ['workout' => $appointment->session->workout_label]) }}</span>
                     </div>
                 @elseif ($appointment->status !== App\Enums\AppointmentStatus::Canceled && $appointment->starts_at->lte(now()->endOfDay()))
                     @can('update', $appointment)
-                        <flux:button icon="check-circle" variant="primary" class="w-full" :href="route('sessions.create', ['student' => $appointment->student, 'agenda' => $appointment->ulid])" wire:navigate data-test="appointment-log">
+                        <flux:button icon="clipboard-document-check" variant="primary" class="w-full" :href="route('sessions.create', ['student' => $appointment->student, 'agenda' => $appointment->ulid])" wire:navigate data-test="appointment-log">
                             {{ __('Log workout') }}
                         </flux:button>
                     @endcan
                 @endif
 
                 <form wire:submit="saveSelected" class="space-y-3">
-                    <flux:input wire:model="notes" :label="__('Note')" maxlength="500" />
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <flux:link :href="route('students.show', $appointment->student)" wire:navigate class="text-sm">{{ __('Open student') }}</flux:link>
+                    <flux:textarea wire:model="notes" :label="__('Note')" rows="3" maxlength="500" />
+                    <div class="flex justify-end">
                         <flux:button type="submit" size="sm">{{ __('Save note') }}</flux:button>
                     </div>
                 </form>
 
-                <flux:separator />
-
-                <div class="flex flex-wrap justify-end gap-2">
-                    <flux:button size="sm" variant="ghost" icon="trash" wire:click="deleteSelected" wire:confirm="{{ __('Remove this session?') }}">{{ __('Remove') }}</flux:button>
-                    @if ($appointment->series_id)
-                        <flux:button size="sm" variant="ghost" wire:click="deleteSelected(true)" wire:confirm="{{ __('Remove this and every later session of the series?') }}" data-test="appointment-delete-following">{{ __('Remove this and following') }}</flux:button>
-                    @endif
-                </div>
+                @if ($appointment->student)
+                    <flux:button size="sm" variant="ghost" icon="user" icon:trailing="arrow-right" :href="route('students.show', $appointment->student)" wire:navigate class="-ms-2">{{ __('Open student') }}</flux:button>
+                @endif
             </div>
+
+            <x-slot:footer>
+                <flux:button
+                    size="sm"
+                    variant="ghost"
+                    icon="trash"
+                    wire:click="deleteSelected"
+                    wire:kf-confirm="{{ __('Remove this session?') }}"
+                    data-confirm-label="{{ __('Remove') }}"
+                >{{ __('Remove') }}</flux:button>
+                @if ($appointment->series_id)
+                    <flux:button
+                        size="sm"
+                        variant="ghost"
+                        wire:click="deleteSelected(true)"
+                        wire:kf-confirm="{{ __('Remove this and every later session of the series?') }}"
+                        data-confirm-label="{{ __('Remove') }}"
+                        data-test="appointment-delete-following"
+                    >{{ __('Remove this and following') }}</flux:button>
+                @endif
+            </x-slot:footer>
         @endif
-    </flux:modal>
-</section>
+    </x-kronofit.drawer>
+</x-kronofit.page>

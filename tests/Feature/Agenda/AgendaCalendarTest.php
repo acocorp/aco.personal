@@ -137,11 +137,11 @@ describe('agenda page', function () {
     it('counts phases to renew next to the agenda in the menu', function () {
         $dashboard = route('dashboard', ['current_team' => $this->owner->currentTeam->slug]);
 
-        $this->get($dashboard)->assertOk()->assertDontSeeHtml('data-flux-navlist-badge>');
+        $this->get($dashboard)->assertOk()->assertDontSeeHtml('data-test="nav-badge"');
 
         phase($this->student, '2026-08-01');
 
-        $this->get($dashboard)->assertOk()->assertSeeHtml('data-flux-navlist-badge>1</span>');
+        $this->get($dashboard)->assertOk()->assertSeeHtml('data-test="nav-badge">1</span>');
     });
 
     it('shows the month and moves month by month', function () {

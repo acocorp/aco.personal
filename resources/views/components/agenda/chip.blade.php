@@ -11,19 +11,19 @@
         App\Enums\AgendaLayer::PhaseEnds => __('Ends: :name', ['name' => $event->title]),
         App\Enums\AgendaLayer::NewStudents => __('Joined: :name', ['name' => $event->title]),
     };
-    $base = 'relative flex w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 text-start text-xs leading-5 transition';
+    $base = 'relative flex w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-start text-xs leading-5 text-ink-muted transition-colors focus-ring';
 @endphp
 
 @if ($event->appointment)
-    @php($canceled = $event->appointment->status === App\Enums\AppointmentStatus::Canceled)
+    @php $canceled = $event->appointment->status === App\Enums\AppointmentStatus::Canceled; @endphp
     <button
         type="button"
         wire:click="open('{{ $event->appointment->ulid }}')"
         title="{{ $text }}"
-        {{ $attributes->class([$base, 'hover:bg-zinc-100 dark:hover:bg-zinc-800']) }}
+        {{ $attributes->class([$base, 'hover:bg-selected hover:text-ink']) }}
         data-test="appointment"
     >
-        <x-lab.status-badge :status="$event->appointment->status" class="size-2.5" />
+        <x-kronofit.status-icon :status="$event->appointment->status" class="size-2.5" />
         <span @class(['truncate', 'line-through opacity-60' => $canceled])>{{ $text }}</span>
         <span class="sr-only">{{ $event->appointment->status->label() }}</span>
     </button>
@@ -34,13 +34,13 @@
         title="{{ $event->program ? $event->program->name.' · '.$event->title : $text }}"
         {{ $attributes->class([
             $base,
-            'bg-amber-100 font-medium text-amber-950 hover:bg-amber-200 dark:bg-amber-500/20 dark:text-amber-50 dark:hover:bg-amber-500/30' => $event->attention,
-            'hover:bg-zinc-100 dark:hover:bg-zinc-800' => ! $event->attention,
+            'bg-amber-500/15 font-medium text-ink hover:bg-amber-500/25' => $event->attention,
+            'hover:bg-selected hover:text-ink' => ! $event->attention,
         ]) }}
         data-test="agenda-event"
     >
         @if ($event->attention)
-            <flux:icon.exclamation-triangle variant="micro" class="size-3 shrink-0 text-amber-600 dark:text-amber-300" />
+            <flux:icon.exclamation-triangle variant="micro" class="size-3 shrink-0 text-warning" />
         @else
             <x-agenda.dot :layer="$event->layer" />
         @endif
