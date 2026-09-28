@@ -54,39 +54,41 @@ new class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-2xl space-y-6">
-    <div>
-        <flux:heading size="xl" level="1">{{ __('New program') }}</flux:heading>
-        <flux:subheading>{{ __('For :name. You add its workouts, and the day of each one, right after.', ['name' => $student->name]) }}</flux:subheading>
-    </div>
+<x-kronofit.page width="form" :title="__('New program')" :description="__('For :name. You add its workouts, and the day of each one, right after.', ['name' => $student->name])">
+    <x-slot:context>
+        <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="text-sm">{{ __('Students') }}</flux:link>
+        <flux:icon.chevron-right variant="micro" class="size-3.5" />
+        <flux:link :href="route('students.show', $student)" wire:navigate variant="subtle" class="truncate text-sm">{{ $student->name }}</flux:link>
+    </x-slot:context>
 
-    <form wire:submit="save" class="space-y-6">
-        <flux:input wire:model="name" :label="__('Name')" :placeholder="__('e.g., Hypertrophy, Adaptation, Return from injury')" required autofocus data-test="program-name" />
+    <form wire:submit="save">
+        <x-kronofit.form-section :title="__('Phase')" :description="__('A period of training with its own goal.')">
+            <flux:input wire:model="name" :label="__('Name')" :placeholder="__('e.g., Hypertrophy, Adaptation, Return from injury')" required autofocus data-test="program-name" />
+            <flux:input wire:model="startsOn" :label="__('Starts on')" type="date" required class="max-w-48" />
+        </x-kronofit.form-section>
 
-        <flux:input wire:model="startsOn" :label="__('Starts on')" type="date" required />
-
-        <flux:field>
-            <flux:label>{{ __('Valid') }}</flux:label>
-            <x-lab.segmented-control
+        <x-kronofit.form-section :title="__('Valid')" :description="__('When it ends, the agenda and the dashboard remind you to renew it.')">
+            <x-kronofit.segmented
                 wire:model.live="validity"
+                size="base"
                 :label="__('Valid')"
                 :options="['days' => __('For a number of days'), 'date' => __('Until a date')]"
             />
-        </flux:field>
 
-        @if ($validity === 'days')
-            <flux:field>
-                <flux:label>{{ __('Days') }}</flux:label>
-                <x-lab.number-stepper wire:model="days" :label="__('Days')" :min="1" :max="365" />
-                <flux:error name="days" />
-            </flux:field>
-        @else
-            <flux:input wire:model="endsOn" :label="__('Ends on')" type="date" required />
-        @endif
+            @if ($validity === 'days')
+                <flux:field>
+                    <flux:label>{{ __('Days') }}</flux:label>
+                    <x-kronofit.stepper wire:model="days" :label="__('Days')" :min="1" :max="365" />
+                    <flux:error name="days" />
+                </flux:field>
+            @else
+                <flux:input wire:model="endsOn" :label="__('Ends on')" type="date" required class="max-w-48" />
+            @endif
+        </x-kronofit.form-section>
 
-        <div class="flex justify-end gap-2">
-            <flux:button variant="filled" :href="route('students.show', $student)" wire:navigate>{{ __('Cancel') }}</flux:button>
+        <x-kronofit.form-actions divided>
+            <flux:button variant="ghost" :href="route('students.show', $student)" wire:navigate>{{ __('Cancel') }}</flux:button>
             <flux:button variant="primary" type="submit" data-test="program-save">{{ __('Create program') }}</flux:button>
-        </div>
+        </x-kronofit.form-actions>
     </form>
-</section>
+</x-kronofit.page>

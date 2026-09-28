@@ -154,124 +154,139 @@ new class extends Component {
     }
 }; ?>
 
-@php($status = $program->status())
+@php
+    $status = $program->status();
+    $running = in_array($status, [App\Enums\ProgramStatus::Active, App\Enums\ProgramStatus::Expiring], true);
+    $emptyHint = __('Add one workout for each training day, like "Upper body" on Monday and "Legs" on Wednesday.');
+@endphp
 
-<x-student.with-summary :student="$student" :program="$program">
-    <section class="space-y-6">
-        <div class="space-y-1">
-            <flux:link :href="route('students.show', $student)" wire:navigate class="text-sm">← {{ $student->name }}</flux:link>
+<x-kronofit.page :title="$program->name">
+    <x-slot:context>
+        <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="text-sm">{{ __('Students') }}</flux:link>
+        <flux:icon.chevron-right variant="micro" class="size-3.5" />
+        <flux:link :href="route('students.show', $student)" wire:navigate variant="subtle" class="truncate text-sm">{{ $student->name }}</flux:link>
+    </x-slot:context>
 
-            <div class="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <flux:heading size="xl" level="1">{{ $program->name }}</flux:heading>
-                        <flux:badge size="sm" :color="$status->color()" data-test="program-status">{{ $status->label() }}</flux:badge>
-                    </div>
-                    <flux:text>
-                        {{ $program->starts_on->format('d/m/Y') }} – {{ $program->ends_on->format('d/m/Y') }}
-                        @if (in_array($status, [App\Enums\ProgramStatus::Active, App\Enums\ProgramStatus::Expiring], true))
-                            · {{ trans_choice(':count day left|:count days left', $program->daysLeft()) }}
-                        @endif
-                    </flux:text>
-                </div>
+    <x-slot:badges>
+        <x-kronofit.status :value="$status" data-test="program-status" />
+    </x-slot:badges>
 
-                @can('update', $program)
-                    <div class="flex flex-wrap gap-2">
-                        <flux:button size="sm" icon="arrow-path" wire:click="renew" wire:confirm="{{ __('Create a copy of this program for the next period?') }}" data-test="program-renew">{{ __('Renew') }}</flux:button>
-                        <flux:button size="sm" icon="pencil" wire:click="editProgram" :aria-label="__('Edit program')" />
-                        <flux:button size="sm" variant="ghost" icon="trash" wire:click="deleteProgram" wire:confirm="{{ __('Delete this program and its workouts?') }}" :aria-label="__('Delete program')" />
-                    </div>
-                @endcan
-            </div>
-        </div>
-
-        <div class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <flux:heading size="lg">{{ __('Workouts') }}</flux:heading>
-                <flux:text>{{ __('Open a workout to add its exercises.') }}</flux:text>
-            </div>
-            @if ($this->workouts->isNotEmpty())
-                @can('update', $program)
-                    <div class="flex flex-wrap gap-2">
-                        <flux:button size="sm" icon="check-circle" :href="route('sessions.create', $student)" wire:navigate>{{ __('Log workout') }}</flux:button>
-                        <flux:button size="sm" variant="primary" icon="plus" wire:click="createWorkout" data-test="workout-add">{{ __('Add workout') }}</flux:button>
-                    </div>
-                @endcan
-            @endif
-        </div>
-
-        @if ($this->workouts->isEmpty())
-            <div class="rounded-xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700" data-test="phase-empty">
-                <flux:heading>{{ __('This phase has no workouts yet.') }}</flux:heading>
-                <flux:text class="mt-1">{{ __('Add one workout for each training day, like "Upper body" on Monday and "Legs" on Wednesday.') }}</flux:text>
-                @can('update', $program)
-                    <flux:button variant="primary" icon="plus" wire:click="createWorkout" class="mt-5" data-test="workout-add-first">{{ __('Add workout') }}</flux:button>
-                @endcan
-            </div>
-        @else
-            <ul class="space-y-2" data-test="phase-workouts">
-                @foreach ($this->workouts as $workout)
-                    <li
-                        wire:key="workout-{{ $workout->id }}"
-                        class="flex items-center gap-1 rounded-xl border border-zinc-200 bg-white p-2 transition hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-600"
-                        data-test="phase-workout"
-                    >
-                        <a href="{{ route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout]) }}" wire:navigate class="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1">
-                            <span @class([
-                                'grid size-12 shrink-0 place-items-center rounded-lg text-xs font-semibold uppercase',
-                                'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900' => $workout->weekday,
-                                'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400' => ! $workout->weekday,
-                            ])>{{ $workout->weekday?->short() ?? __('Free') }}</span>
-
-                            <span class="min-w-0 flex-1">
-                                <span class="block truncate font-medium">{{ $workout->title() }}</span>
-                                <span class="block truncate text-sm text-zinc-500">
-                                    {{ $workout->weekday?->label() ?? __('Any day') }} · {{ trans_choice(':count exercise|:count exercises', $workout->items_count) }}
-                                </span>
-                            </span>
-
-                            @if ($workout->items->isNotEmpty())
-                                <span class="hidden shrink-0 gap-1 sm:flex" aria-hidden="true">
-                                    @foreach ($workout->items->take(4) as $item)
-                                        <x-exercise.thumb :exercise="$item->exercise()" size="sm" :interactive="false" wire:key="workout-{{ $workout->id }}-thumb-{{ $item->id }}" />
-                                    @endforeach
-                                </span>
-                            @endif
-
-                            <flux:icon.chevron-right variant="micro" class="shrink-0 text-zinc-400" />
-                        </a>
-
-                        @can('update', $program)
-                            <flux:dropdown align="end">
-                                <flux:button size="sm" variant="ghost" icon="ellipsis-vertical" :aria-label="__('Options for :name', ['name' => $workout->title()])" />
-                                <flux:menu>
-                                    <flux:menu.item icon="pencil" wire:click="editWorkout({{ $workout->id }})">{{ __('Edit name and day') }}</flux:menu.item>
-                                    <flux:menu.item icon="trash" variant="danger" wire:click="deleteWorkout({{ $workout->id }})" wire:confirm="{{ __('Delete :name and its exercises?', ['name' => $workout->title()]) }}">{{ __('Delete workout') }}</flux:menu.item>
-                                </flux:menu>
-                            </flux:dropdown>
-                        @endcan
-                    </li>
-                @endforeach
-            </ul>
+    <x-slot:meta>
+        <span class="tabular-nums">{{ $program->starts_on->format('d/m/Y') }} – {{ $program->ends_on->format('d/m/Y') }}</span>
+        @if ($running)
+            · {{ trans_choice(':count day left|:count days left', $program->daysLeft()) }}
         @endif
+        · {{ trans_choice(':count workout|:count workouts', $this->workouts->count()) }}
+    </x-slot:meta>
 
-        @include('pages.workouts.form-modal')
+    <x-slot:actions>
+        <flux:button size="sm" icon="user" class="lg:hidden" x-on:click="$dispatch('kf-side-panel', 'student-summary')" data-test="open-student-summary">{{ __('Student details') }}</flux:button>
+        @can('update', $program)
+            @if ($this->workouts->isNotEmpty())
+                <flux:button size="sm" icon="clipboard-document-check" :href="route('sessions.create', $student)" wire:navigate>{{ __('Log workout') }}</flux:button>
+            @endif
+            <flux:button size="sm" icon="arrow-path" wire:click="renew" wire:kf-confirm.safe="{{ __('Create a copy of this program for the next period?') }}" data-confirm-label="{{ __('Renew') }}" data-test="program-renew">{{ __('Renew') }}</flux:button>
+            <flux:dropdown align="end">
+                <flux:button size="sm" icon="ellipsis-horizontal" :aria-label="__('More actions')" />
+                <flux:menu>
+                    <flux:menu.item icon="pencil" wire:click="editProgram">{{ __('Edit program') }}</flux:menu.item>
+                    <flux:menu.separator />
+                    <flux:menu.item
+                        icon="trash"
+                        variant="danger"
+                        wire:click="deleteProgram"
+                        wire:kf-confirm="{{ __('Delete this program and its workouts?') }}"
+                        data-confirm-label="{{ __('Delete') }}"
+                    >{{ __('Delete program') }}</flux:menu.item>
+                </flux:menu>
+            </flux:dropdown>
+        @endcan
+    </x-slot:actions>
 
-        <flux:modal name="edit-program" focusable class="max-w-lg">
-            <form wire:submit="saveProgram" class="space-y-6">
-                <flux:heading size="lg">{{ __('Edit program') }}</flux:heading>
-                <flux:input wire:model="name" :label="__('Name')" required />
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <flux:input wire:model="startsOn" :label="__('Starts on')" type="date" required />
-                    <flux:input wire:model="endsOn" :label="__('Ends on')" type="date" required />
-                </div>
-                <div class="flex justify-end gap-2">
-                    <flux:modal.close>
-                        <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
-                    </flux:modal.close>
-                    <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
-                </div>
-            </form>
-        </flux:modal>
-    </section>
-</x-student.with-summary>
+    <x-student.with-summary :student="$student" :program="$program">
+        <div class="space-y-8">
+            @if ($this->workouts->isNotEmpty())
+                <x-kronofit.section :title="__('Week')">
+                    <x-workout.week :workouts="$this->workouts" :student="$student" :program="$program" />
+                </x-kronofit.section>
+            @endif
+
+            <x-kronofit.section :title="__('Workouts')" :description="__('Open a workout to add its exercises.')">
+                @if ($this->workouts->isNotEmpty())
+                    @can('update', $program)
+                        <x-slot:actions>
+                            <flux:button size="sm" variant="primary" icon="plus" wire:click="createWorkout" data-test="workout-add">{{ __('Add workout') }}</flux:button>
+                        </x-slot:actions>
+                    @endcan
+                @endif
+
+                @if ($this->workouts->isEmpty())
+                    <x-kronofit.empty-state
+                        icon="queue-list"
+                        :title="__('This phase has no workouts yet.')"
+                        :description="$emptyHint"
+                        data-test="phase-empty"
+                    >
+                        @can('update', $program)
+                            <x-slot:actions>
+                                <flux:button size="sm" variant="primary" icon="plus" wire:click="createWorkout" data-test="workout-add-first">{{ __('Add workout') }}</flux:button>
+                            </x-slot:actions>
+                        @endcan
+                    </x-kronofit.empty-state>
+                @else
+                    <x-kronofit.rows data-test="phase-workouts">
+                        @foreach ($this->workouts as $workout)
+                            <x-kronofit.row :href="route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout])" wire:key="workout-{{ $workout->id }}" data-test="phase-workout">
+                                <x-slot:leading><x-workout.day :weekday="$workout->weekday" /></x-slot:leading>
+                                {{ $workout->title() }}
+                                <x-slot:meta>{{ $workout->weekday?->label() ?? __('Any day') }} · {{ trans_choice(':count exercise|:count exercises', $workout->items_count) }}</x-slot:meta>
+                                <x-slot:trailing>
+                                    @if ($workout->items->isNotEmpty())
+                                        <span class="pointer-events-none hidden gap-1 sm:flex" aria-hidden="true">
+                                            @foreach ($workout->items->take(4) as $item)
+                                                <x-exercise.thumb :exercise="$item->exercise()" size="sm" :interactive="false" wire:key="workout-{{ $workout->id }}-thumb-{{ $item->id }}" />
+                                            @endforeach
+                                        </span>
+                                    @endif
+                                    @can('update', $program)
+                                        <flux:dropdown align="end">
+                                            <flux:button size="sm" variant="ghost" icon="ellipsis-horizontal" :aria-label="__('Options for :name', ['name' => $workout->title()])" />
+                                            <flux:menu>
+                                                <flux:menu.item icon="pencil" wire:click="editWorkout({{ $workout->id }})">{{ __('Edit name and day') }}</flux:menu.item>
+                                                <flux:menu.item
+                                                    icon="trash"
+                                                    variant="danger"
+                                                    wire:click="deleteWorkout({{ $workout->id }})"
+                                                    wire:kf-confirm="{{ __('Delete :name and its exercises?', ['name' => $workout->title()]) }}"
+                                                    data-confirm-label="{{ __('Delete') }}"
+                                                >{{ __('Delete workout') }}</flux:menu.item>
+                                            </flux:menu>
+                                        </flux:dropdown>
+                                    @endcan
+                                </x-slot:trailing>
+                            </x-kronofit.row>
+                        @endforeach
+                    </x-kronofit.rows>
+                @endif
+            </x-kronofit.section>
+        </div>
+    </x-student.with-summary>
+
+    @include('pages.workouts.form-modal')
+
+    <x-kronofit.dialog name="edit-program" :title="__('Edit program')" focusable>
+        <form wire:submit="saveProgram" class="space-y-5">
+            <flux:input wire:model="name" :label="__('Name')" required />
+            <div class="grid gap-4 sm:grid-cols-2">
+                <flux:input wire:model="startsOn" :label="__('Starts on')" type="date" required />
+                <flux:input wire:model="endsOn" :label="__('Ends on')" type="date" required />
+            </div>
+            <x-kronofit.form-actions>
+                <flux:modal.close>
+                    <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
+                </flux:modal.close>
+                <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+            </x-kronofit.form-actions>
+        </form>
+    </x-kronofit.dialog>
+</x-kronofit.page>

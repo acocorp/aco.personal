@@ -61,7 +61,10 @@ new class extends Component {
     }
 }; ?>
 
-@php($exercise = $item->exercise())
+@php
+    $exercise = $item->exercise();
+    $field = 'text-2xs font-medium tracking-wide text-ink-subtle uppercase';
+@endphp
 
 <div class="min-w-0 flex-1 space-y-3">
     <div class="flex items-start gap-3">
@@ -69,42 +72,55 @@ new class extends Component {
 
         <div class="min-w-0 flex-1 space-y-1">
             <div class="flex flex-wrap items-center gap-2">
-                <span class="font-medium">{{ $exercise->name }}</span>
+                <span class="text-sm font-medium text-ink">{{ $exercise->name }}</span>
                 @if ($exercise->isCustom())
-                    <flux:badge size="sm" color="sky">{{ __('Custom') }}</flux:badge>
+                    <x-kronofit.badge tone="info">{{ __('Custom') }}</x-kronofit.badge>
                 @endif
             </div>
-            <flux:text class="text-sm">{{ collect($exercise->primaryMuscles)->pluck('name')->implode(', ') }}</flux:text>
+            <p class="text-xs text-ink-subtle">{{ collect($exercise->primaryMuscles)->pluck('name')->implode(', ') }}</p>
 
-            @foreach ($conflicts as $conflict)
-                <div class="flex items-center gap-1.5 text-sm" data-test="item-conflict">
-                    <flux:badge size="sm" :color="$conflict['severity'] === 'avoid' ? 'red' : 'amber'" icon="exclamation-triangle">{{ $conflict['label'] }}</flux:badge>
-                    <flux:text class="text-sm">{{ $conflict['name'] }}{{ $conflict['primary'] ? '' : ' · '.__('stabilizer') }}</flux:text>
+            @if ($conflicts)
+                <div class="flex flex-wrap gap-1.5">
+                    @foreach ($conflicts as $conflict)
+                        <x-kronofit.badge :tone="$conflict['severity'] === 'avoid' ? 'danger' : 'warning'" icon="exclamation-triangle" data-test="item-conflict">
+                            {{ $conflict['label'] }}: {{ $conflict['name'] }}{{ $conflict['primary'] ? '' : ' · '.__('stabilizer') }}
+                        </x-kronofit.badge>
+                    @endforeach
                 </div>
-            @endforeach
+            @endif
         </div>
 
         {{-- Without a picture the thumb already is the body map. --}}
         @if (app(App\Services\ExerciseCatalog::class)->thumbnailFor($exercise))
-            <span class="hidden sm:block"><x-exercise.body-map :exercise="$exercise" class="h-12" /></span>
+            <span class="hidden xl:block"><x-exercise.body-map :exercise="$exercise" class="h-11" /></span>
         @endif
     </div>
 
-    {{-- Two columns on phones (steppers side by side, then reps and load); one row from sm up. --}}
-    <div class="grid grid-cols-2 items-end gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-3">
-        <flux:field>
-            <flux:label>{{ __('Sets') }}</flux:label>
-            <x-lab.number-stepper wire:model.live.debounce.600ms="sets" :label="__('Sets')" :min="1" :max="20" />
-        </flux:field>
+    {{-- Two columns on phones, one row from sm up. --}}
+    <div class="grid grid-cols-2 items-end gap-x-3 gap-y-3 sm:flex sm:flex-wrap">
+        <div class="space-y-1">
+            <div class="{{ $field }}" aria-hidden="true">{{ __('Sets') }}</div>
+            <x-kronofit.stepper wire:model.live.debounce.600ms="sets" :label="__('Sets')" :min="1" :max="20" size="sm" />
+        </div>
 
-        <flux:field class="sm:order-last">
-            <flux:label>{{ __('Rest') }}</flux:label>
-            <x-lab.number-stepper wire:model.live.debounce.600ms="restSeconds" :label="__('Rest in seconds')" :min="0" :max="600" :step="15" suffix="s" />
-        </flux:field>
+        <div class="space-y-1">
+            <div class="{{ $field }}" aria-hidden="true">{{ __('Reps') }}</div>
+            <flux:input wire:model.blur="reps" :aria-label="__('Reps')" placeholder="10, 8-12" size="sm" class="w-full sm:w-24" maxlength="20" />
+        </div>
 
-        <flux:input wire:model.blur="reps" :label="__('Reps')" placeholder="10, 8-12" class="w-full sm:w-28" maxlength="20" />
-        <flux:input wire:model.blur="load" :label="__('Load')" :placeholder="__('e.g., 20kg')" class="w-full sm:w-28" maxlength="30" />
+        <div class="space-y-1">
+            <div class="{{ $field }}" aria-hidden="true">{{ __('Load') }}</div>
+            <flux:input wire:model.blur="load" :aria-label="__('Load')" :placeholder="__('e.g., 20kg')" size="sm" class="w-full sm:w-24" maxlength="30" />
+        </div>
+
+        <div class="space-y-1">
+            <div class="{{ $field }}" aria-hidden="true">{{ __('Rest') }}</div>
+            <x-kronofit.stepper wire:model.live.debounce.600ms="restSeconds" :label="__('Rest in seconds')" :min="0" :max="600" :step="15" suffix="s" size="sm" />
+        </div>
+
+        <x-kronofit.loading target="sets,reps,load,restSeconds,notes" class="col-span-2 pb-2 sm:col-span-1">{{ __('Saving…') }}</x-kronofit.loading>
     </div>
 
-    <flux:input wire:model.blur="notes" :placeholder="__('Notes for this exercise, e.g., slow eccentric')" maxlength="500" size="sm" />
+    <flux:input wire:model.blur="notes" :aria-label="__('Notes')" :placeholder="__('Notes for this exercise, e.g., slow eccentric')" maxlength="500" size="sm" />
+    <flux:error name="sets" /><flux:error name="reps" /><flux:error name="load" /><flux:error name="restSeconds" /><flux:error name="notes" />
 </div>
