@@ -3,21 +3,26 @@
     tabs only switch which one shows, so switching is instant and nothing reloads.
     The open tab lives in the URL hash (#historico), so it survives a reload and can
     be linked. tabs: [key => label] or [key => [label, count]]. Panels: kronofit.tab-panel.
+    live: keys whose count follows the kf-tab-count window event ({ tab, count }) and
+    hides at zero, for counts that change on the page (pending items).
 --}}
 @props([
     'tabs' => [],
     'label',
+    'live' => [],
 ])
 
 @php
     $keys = array_map('strval', array_keys($tabs));
     $default = $keys[0] ?? '';
+    $counts = collect($tabs)->filter(fn ($tab) => is_array($tab))->map(fn ($tab) => (int) $tab[1])->all();
 @endphp
 
 <div
     x-data="{
         keys: @js($keys),
         tab: @js($default),
+        counts: @js((object) $counts),
         init() {
             this.fromHash();
         },
@@ -36,6 +41,7 @@
         },
     }"
     x-on:hashchange.window="fromHash()"
+    x-on:kf-tab-count.window="if ($event.detail.tab in counts) counts[$event.detail.tab] = $event.detail.count"
     {{ $attributes }}
 >
     <div
@@ -62,7 +68,9 @@
                 data-test="tab-{{ $key }}"
             >
                 {{ $text }}
-                @if ($count !== null)
+                @if (in_array($key, $live, true))
+                    <span x-show="counts[@js((string) $key)] > 0" x-text="counts[@js((string) $key)]" @unless ($count) x-cloak @endunless class="rounded bg-selected px-1 text-2xs tabular-nums text-ink-muted" data-test="tab-{{ $key }}-count">{{ $count ?: '' }}</span>
+                @elseif ($count !== null)
                     <span class="rounded bg-selected px-1 text-2xs tabular-nums text-ink-muted">{{ $count }}</span>
                 @endif
             </button>

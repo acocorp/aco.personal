@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Weekday;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -37,6 +38,17 @@ class Workout extends Model
     public function items(): HasMany
     {
         return $this->hasMany(WorkoutItem::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * Workouts still without exercises in a phase that has not ended yet.
+     *
+     * @param  Builder<Workout>  $query
+     */
+    public function scopeAwaitingExercises(Builder $query): void
+    {
+        $query->doesntHave('items')
+            ->whereHas('program', fn (Builder $program) => $program->where('ends_on', '>=', now()->toDateString()));
     }
 
     /**

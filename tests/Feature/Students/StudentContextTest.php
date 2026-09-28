@@ -200,12 +200,15 @@ describe('health consent', function () {
         $this->actingAs($owner);
         $student = Student::factory()->ownedBy($owner)->create(['consent_at' => null, 'birth_date' => now()->subYears(30)]);
 
-        Livewire::test('pages::students.restrictions-panel', ['student' => $student])
+        Livewire::test('pages::students.consent-dialog', ['student' => $student])
             ->call('recordConsent')
             ->assertHasErrors(['consent' => 'accepted'])
             ->set('consent', true)
             ->call('recordConsent')
             ->assertHasNoErrors()
+            ->assertDispatched('student-consent-changed');
+
+        Livewire::test('pages::students.restrictions-panel', ['student' => $student->fresh()])
             ->assertSee('by '.$owner->name)
             ->set('target', 'muscle:lombar')
             ->call('add')
@@ -224,7 +227,7 @@ describe('health consent', function () {
         $this->actingAs($owner);
         $student = Student::factory()->ownedBy($owner)->create(['consent_at' => null, 'birth_date' => now()->subYears(15)]);
 
-        Livewire::test('pages::students.restrictions-panel', ['student' => $student])
+        Livewire::test('pages::students.consent-dialog', ['student' => $student])
             ->assertSee('The legal guardian agreed')
             ->set('consent', true)
             ->call('recordConsent');
@@ -240,6 +243,7 @@ describe('health consent', function () {
 
         Livewire::test('pages::students.restrictions-panel', ['student' => $student])
             ->call('revokeConsent')
+            ->assertDispatched('student-consent-changed')
             ->set('target', 'muscle:lombar')
             ->call('add')
             ->assertForbidden();
@@ -253,10 +257,7 @@ describe('health consent', function () {
         $student = Student::factory()->ownedBy($owner)->create(['consent_at' => null]);
         $this->actingAs(colleagueOf($owner));
 
-        Livewire::test('pages::students.restrictions-panel', ['student' => $student])
-            ->set('consent', true)
-            ->call('recordConsent')
-            ->assertForbidden();
+        Livewire::test('pages::students.consent-dialog', ['student' => $student])->assertForbidden();
 
         expect($student->fresh()->consent_at)->toBeNull();
     });

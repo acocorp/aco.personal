@@ -109,6 +109,11 @@ new #[Title('Agenda')] class extends Component {
                 $this->create(studentId: $student->id);
             }
         }
+
+        // ?atendimento= opens that session's drawer, e.g. from the student's follow-up.
+        if (($ulid = request()->query('atendimento')) && Appointment::visibleTo(Auth::user())->where('ulid', $ulid)->exists()) {
+            $this->open((string) $ulid);
+        }
     }
 
     /**

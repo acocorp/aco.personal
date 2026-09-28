@@ -1,6 +1,5 @@
 <?php
 
-use App\Actions\Students\RecordHealthConsent;
 use App\Actions\Students\RevokeHealthConsent;
 use App\Enums\RestrictionSeverity;
 use App\Enums\RestrictionTarget;
@@ -13,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Spatie\Activitylog\Models\Activity;
 
@@ -20,11 +20,10 @@ use Spatie\Activitylog\Models\Activity;
  * The student's health area: the consent on record, then the restrictions. New
  * health information needs the consent first (StudentPolicy::recordHealth), so
  * the consent is asked here, where health information comes in, not at sign-up.
+ * Recording it happens in students.consent-dialog, rendered once per profile.
  */
 new class extends Component {
     public Student $student;
-
-    public bool $consent = false;
 
     /** Option key in the form "{target_type}:{slug}". */
     public string $target = '';
@@ -38,20 +37,11 @@ new class extends Component {
         $this->student = $student;
     }
 
-    public function recordConsent(RecordHealthConsent $recordConsent): void
+    #[On('student-consent-changed')]
+    public function refreshConsent(): void
     {
-        Gate::authorize('update', $this->student);
-
-        $this->validate(['consent' => ['accepted']]);
-
-        $recordConsent->handle(Auth::user(), $this->student);
-
-        $this->reset('consent');
+        $this->student->refresh();
         unset($this->consentRecord);
-        $this->dispatch('student-history-changed');
-
-        Flux::modal('health-consent')->close();
-        Flux::toast(variant: 'success', text: __('Consent recorded.'));
     }
 
     public function revokeConsent(RevokeHealthConsent $revokeConsent): void
@@ -62,6 +52,7 @@ new class extends Component {
 
         unset($this->consentRecord);
         $this->dispatch('student-history-changed');
+        $this->dispatch('student-consent-changed');
 
         Flux::toast(text: __('Consent withdrawn.'));
     }
@@ -259,27 +250,4 @@ new class extends Component {
             </x-kronofit.panel>
         @endif
     @endcan
-
-    @if ($canEdit && ! $student->consent_at)
-        <x-kronofit.dialog name="health-consent" :title="__('Record consent')" focusable>
-            <form wire:submit="recordConsent" class="space-y-4">
-                <p class="text-sm text-ink-muted">
-                    {{ $minor ? __('This student is under :age. Brazilian law (LGPD) requires the consent of a parent or legal guardian.', ['age' => App\Models\Student::ADULT_AGE]) : __('KronoFit will store health information about this student, such as injuries and restrictions. Brazilian law (LGPD) requires their consent.') }}
-                </p>
-
-                <flux:checkbox
-                    wire:model="consent"
-                    :label="$minor ? __('The legal guardian agreed to have the student\'s health information recorded') : __('The student agreed to have their health information recorded')"
-                    data-test="student-consent"
-                />
-
-                <x-kronofit.form-actions>
-                    <flux:modal.close>
-                        <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
-                    </flux:modal.close>
-                    <flux:button variant="primary" type="submit" data-test="consent-save">{{ __('Record consent') }}</flux:button>
-                </x-kronofit.form-actions>
-            </form>
-        </x-kronofit.dialog>
-    @endif
 </x-kronofit.section>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Students\AddStudentNote;
 use App\Actions\Students\SummarizeFrequency;
 use App\Models\Program;
 use App\Models\Student;
@@ -80,16 +81,13 @@ new class extends Component {
         unset($this->notes);
     }
 
-    public function addNote(): void
+    public function addNote(AddStudentNote $addNote): void
     {
         Gate::authorize('update', $this->student);
 
         $this->validate(['note' => ['required', 'string', 'max:2000']]);
 
-        $this->student->notes()->create([
-            'author_id' => Auth::id(),
-            'body' => trim($this->note),
-        ]);
+        $addNote->handle(Auth::user(), $this->student, $this->note);
 
         $this->reset('note');
         unset($this->notes);

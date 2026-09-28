@@ -211,9 +211,8 @@ new #[Title('Dashboard')] class extends Component {
     private function emptyWorkoutsQuery(): Builder
     {
         return Workout::query()
-            ->doesntHave('items')
+            ->awaitingExercises()
             ->whereHas('program', fn (Builder $program) => $program
-                ->where('ends_on', '>=', now()->toDateString())
                 ->whereHas('student', fn (Builder $student) => $student->visibleTo(Auth::user())->where('status', StudentStatus::Active)));
     }
 

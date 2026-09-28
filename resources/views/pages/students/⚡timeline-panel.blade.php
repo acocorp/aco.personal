@@ -1,15 +1,13 @@
 <?php
 
-use App\Enums\RestrictionSeverity;
-use App\Enums\SessionStatus;
-use App\Enums\StudentStatus;
+use App\Actions\Students\AddStudentNote;
+use App\Actions\Students\DescribeActivity;
 use App\Enums\TeamRole;
 use App\Models\Student;
 use App\Models\StudentNote;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -28,19 +26,17 @@ new class extends Component {
         $this->student = $student;
     }
 
-    public function addNote(): void
+    public function addNote(AddStudentNote $addNote): void
     {
         Gate::authorize('update', $this->student);
 
         $this->validate(['body' => ['required', 'string', 'max:2000']]);
 
-        $this->student->notes()->create([
-            'author_id' => Auth::id(),
-            'body' => trim($this->body),
-        ]);
+        $addNote->handle(Auth::user(), $this->student, $this->body);
 
         $this->reset('body');
         unset($this->entries);
+        $this->dispatch('student-history-changed');
     }
 
     public function deleteNote(int $noteId): void
@@ -54,6 +50,7 @@ new class extends Component {
         $note->delete();
 
         unset($this->entries);
+        $this->dispatch('student-history-changed');
     }
 
     #[On('student-history-changed')]
@@ -88,7 +85,7 @@ new class extends Component {
                 'key' => 'activity-'.$activity->id,
                 'at' => $activity->created_at,
                 'author' => $activity->causer instanceof User ? $activity->causer->name : null,
-                'text' => $this->describe($activity),
+                'text' => app(DescribeActivity::class)->handle($activity),
                 'note' => false,
                 'deletable' => false,
                 'id' => null,
@@ -104,45 +101,6 @@ new class extends Component {
 
         return $note->author_id === $user->id
             || (bool) $user->teamRole($this->student->team)?->isAtLeast(TeamRole::Admin);
-    }
-
-    private function describe(Activity $activity): string
-    {
-        $target = (string) $activity->getProperty('target_name');
-        $severity = RestrictionSeverity::tryFrom((string) $activity->getProperty('severity'))?->label();
-
-        return match ($activity->event) {
-            'created' => __('Student registered'),
-            'updated' => $this->describeChanges($activity),
-            'restriction_added' => __('Restriction added: :target (:severity)', ['target' => $target, 'severity' => $severity]),
-            'restriction_updated' => __('Restriction updated: :target (:severity)', ['target' => $target, 'severity' => $severity]),
-            'restriction_removed' => __('Restriction removed: :target', ['target' => $target]),
-            'consent_recorded' => $activity->getProperty('by_guardian') ? __('Health consent recorded, given by the legal guardian') : __('Health consent recorded'),
-            'consent_revoked' => __('Health consent withdrawn'),
-            'session_logged' => __('Workout logged: :workout (:status)', [
-                'workout' => (string) $activity->getProperty('workout'),
-                'status' => SessionStatus::tryFrom((string) $activity->getProperty('status'))?->label(),
-            ]),
-            'session_removed' => __('Logged workout removed: :workout of :date', [
-                'workout' => (string) $activity->getProperty('workout'),
-                'date' => Date::parse((string) $activity->getProperty('performed_on'))->format('d/m'),
-            ]),
-            default => '',
-        };
-    }
-
-    private function describeChanges(Activity $activity): string
-    {
-        $changes = $activity->attribute_changes?->get('attributes', []) ?? [];
-
-        return collect($changes)
-            ->map(fn ($value, string $field) => match ($field) {
-                'status' => __('Status changed to :status', ['status' => StudentStatus::tryFrom((string) $value)?->label()]),
-                'personal_id' => __('Moved to :name', ['name' => User::find($value)?->name ?? __('another personal')]),
-                default => null,
-            })
-            ->filter()
-            ->implode(' · ');
     }
 }; ?>
 

@@ -84,7 +84,7 @@ aparece quando o conteúdo precisa dela.
 | `search` | campo de busca da lista, atalho `/` opcional |
 | `segmented` | uma escolha entre poucas (Flux radio segmented) |
 | `icon-button` | botão só de ícone, com rótulo e tooltip obrigatórios |
-| `tabs` + `tab-panel` | abas de um contexto (perfil do aluno), estado no `#hash` |
+| `tabs` + `tab-panel` | abas de um contexto (perfil do aluno), estado no `#hash`; `live` deixa a contagem de uma aba seguir o evento `kf-tab-count` (some no zero) |
 | `drawer` | detalhes, edição rápida, formulários longos (Flux flyout) |
 | `dialog` | confirmações e formulários curtos (Flux modal) |
 | `side-panel` | contexto ao lado (filtros, dados do aluno): coluna fixa ≥lg, gaveta abaixo |
@@ -93,6 +93,11 @@ aparece quando o conteúdo precisa dela.
 | `timeline` + `timeline-item` | histórico (notas fortes, eventos vazados) |
 | `stepper`, `reorder-list`, `reorder-handle` | portados do ui-lab (ver abaixo) |
 | `nav-item`, `user-menu`, `brand`, `logo-mark` | casca |
+
+Gavetas e diálogos que mais de uma aba abre ficam **fora das abas**, no nível da página: um
+`flux:modal` dentro de um `tab-panel` escondido (`x-show`) não aparece. No perfil do aluno:
+`students.session-drawer` (evento `open-workout-session`) e `students.consent-dialog`
+(`flux:modal.trigger name="health-consent"`).
 
 ### Drawer ou dialog
 
