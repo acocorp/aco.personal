@@ -8,7 +8,7 @@ Route::view('/', 'welcome')->name('home');
 Route::prefix('{current_team}')
     ->middleware(['auth', 'verified', EnsureTeamMembership::class])
     ->group(function () {
-        Route::view('dashboard', 'dashboard')->name('dashboard');
+        Route::livewire('dashboard', 'pages::dashboard')->name('dashboard');
 
         Route::livewire('students', 'pages::students.index')->name('students.index');
         Route::livewire('students/create', 'pages::students.create')->name('students.create');
