@@ -5,7 +5,7 @@ use App\Enums\RestrictionSeverity;
 use App\Enums\RestrictionTarget;
 use App\Models\Student;
 use App\Models\StudentRestriction;
-use App\Services\KronoGymApi;
+use App\Services\KronofitGymApi;
 use Flux\Flux;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -123,7 +123,7 @@ new class extends Component {
     #[Computed]
     public function targets(): Collection
     {
-        $api = app(KronoGymApi::class);
+        $api = app(KronofitGymApi::class);
 
         $groups = $api->muscleGroups()
             ->mapWithKeys(fn (string $label, string $slug) => [RestrictionTarget::MuscleGroup->value.':'.$slug => $label]);

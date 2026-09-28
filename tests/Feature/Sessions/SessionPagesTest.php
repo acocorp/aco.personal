@@ -23,7 +23,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     Carbon::setTestNow('2026-09-28 10:00');
-    fakeKronoGymApi();
+    fakeKronofitGymApi();
     $this->actingAs($this->owner = User::factory()->create());
     $this->student = Student::factory()->ownedBy($this->owner)->create(['name' => 'Maria']);
 });

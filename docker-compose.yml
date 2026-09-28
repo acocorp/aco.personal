@@ -44,9 +44,9 @@ services:
       POSTGRES_DB: ${DB_DATABASE:-kronofit}
       POSTGRES_USER: ${DB_USERNAME:-kronofit}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
-      KRONOS_GYM_API_DB_NAME: ${KRONOS_GYM_API_DB_NAME:-kronos_gym_api}
-      KRONOS_GYM_API_DB_USER: ${KRONOS_GYM_API_DB_USER:-kronos_gym_api}
-      KRONOS_GYM_API_DB_PASSWORD: ${KRONOS_GYM_API_DB_PASSWORD:-kronos_gym_api}
+      KRONOFIT_GYM_API_DB_NAME: ${KRONOFIT_GYM_API_DB_NAME:-kronofit_gym_api}
+      KRONOFIT_GYM_API_DB_USER: ${KRONOFIT_GYM_API_DB_USER:-kronofit_gym_api}
+      KRONOFIT_GYM_API_DB_PASSWORD: ${KRONOFIT_GYM_API_DB_PASSWORD:-kronofit_gym_api}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
@@ -61,14 +61,14 @@ services:
   redis:
     image: redis:7-alpine
 
-  kronos-gym-api:
-    build: ${KRONOS_GYM_API_PATH:-../api-easygym}
+  kronofit-gym-api:
+    build: ${KRONOFIT_GYM_API_PATH:-../kronofit-gym-api}
     environment:
-      DATABASE_URL: postgres://${KRONOS_GYM_API_DB_USER:-kronos_gym_api}:${KRONOS_GYM_API_DB_PASSWORD:-kronos_gym_api}@postgres:5432/${KRONOS_GYM_API_DB_NAME:-kronos_gym_api}
+      DATABASE_URL: postgres://${KRONOFIT_GYM_API_DB_USER:-kronofit_gym_api}:${KRONOFIT_GYM_API_DB_PASSWORD:-kronofit_gym_api}@postgres:5432/${KRONOFIT_GYM_API_DB_NAME:-kronofit_gym_api}
       PORT: 3000
       NODE_ENV: production
     ports:
-      - "127.0.0.1:${KRONOS_GYM_API_FORWARD_PORT:-3010}:3000"
+      - "127.0.0.1:${KRONOFIT_GYM_API_FORWARD_PORT:-3010}:3000"
     depends_on:
       postgres:
         condition: service_healthy

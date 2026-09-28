@@ -8,7 +8,7 @@ use App\Models\ExerciseAlias;
 use App\Models\StudentRestriction;
 use App\Models\User;
 use App\Services\ExerciseCatalog;
-use App\Services\KronoGymApi;
+use App\Services\KronofitGymApi;
 use App\Services\RestrictionChecker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Http;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    fakeKronoGymApi();
+    fakeKronofitGymApi();
     $this->actingAs($this->user = User::factory()->create());
 });
 
@@ -42,10 +42,10 @@ function searchNames(string $query, ?string $group = null): array
 
 describe('catalog loading', function () {
     it('reads every page of the catalog and caches it', function () {
-        expect(app(KronoGymApi::class)->exercises())->toHaveCount(4);
+        expect(app(KronofitGymApi::class)->exercises())->toHaveCount(4);
 
         app()->forgetScopedInstances();
-        app(KronoGymApi::class)->exercises();
+        app(KronofitGymApi::class)->exercises();
 
         Http::assertSentCount(2);
     });
@@ -56,8 +56,8 @@ describe('catalog loading', function () {
             '*/api/v1/exercicios?limite=100&pagina=2' => Http::response(null, 500),
         ]);
 
-        expect(app(KronoGymApi::class)->exercises())->toBeEmpty()
-            ->and(Cache::has(KronoGymApi::EXERCISES_CACHE_KEY))->toBeFalse();
+        expect(app(KronofitGymApi::class)->exercises())->toBeEmpty()
+            ->and(Cache::has(KronofitGymApi::EXERCISES_CACHE_KEY))->toBeFalse();
     });
 
     it('warms the cache from the command line', function () {
