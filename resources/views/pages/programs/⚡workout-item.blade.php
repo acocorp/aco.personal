@@ -1,12 +1,14 @@
 <?php
 
+use App\Models\ProgramTemplate;
 use App\Models\WorkoutItem;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * One exercise row of the workout editor. Saves itself when a field changes.
+ * One exercise row of the workout editor, for a student's phase or a template.
+ * Saves itself when a field changes.
  */
 new class extends Component {
     #[Locked]
@@ -39,9 +41,10 @@ new class extends Component {
 
     public function updated(string $property): void
     {
-        $program = $this->item->workout?->program;
-        abort_if($program === null, 404);
-        Gate::authorize('update', $program);
+        // The phase or the template the workout belongs to; both answer "update".
+        $owner = $this->item->workout?->owner();
+        abort_if($owner === null, 404);
+        Gate::authorize('update', $owner);
 
         $this->validate([
             'sets' => ['required', 'integer', 'min:1', 'max:20'],
@@ -58,6 +61,11 @@ new class extends Component {
             'rest_seconds' => $this->restSeconds,
             'notes' => blank($this->notes) ? null : $this->notes,
         ]);
+
+        // The library shows when a template last changed; a phase has no such list.
+        if ($owner instanceof ProgramTemplate) {
+            $owner->touch();
+        }
     }
 }; ?>
 

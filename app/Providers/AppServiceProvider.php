@@ -3,10 +3,13 @@
 namespace App\Providers;
 
 use App\Actions\ProfileTemplates\CreateDefaultProfileTemplates;
+use App\Models\ProgramTemplate;
 use App\Models\Team;
+use App\Models\Workout;
 use App\Services\ExerciseCatalog;
 use App\Services\KronoGymApi;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
@@ -32,6 +35,12 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
 
         Team::created(fn (Team $team) => app(CreateDefaultProfileTemplates::class)->handle($team));
+
+        // Short names for what a share link points to, so a class rename does not break links.
+        Relation::morphMap([
+            'program_template' => ProgramTemplate::class,
+            'workout' => Workout::class,
+        ]);
     }
 
     /**

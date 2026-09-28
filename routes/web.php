@@ -1,9 +1,20 @@
 <?php
 
+use App\Http\Controllers\SharedLinkController;
 use App\Http\Middleware\EnsureTeamMembership;
+use App\Models\ShareLink;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
+
+// Public, read-only pages behind a share link: no login, the token is the key.
+Route::middleware('throttle:60,1')
+    ->where(['token' => ShareLink::TOKEN_PATTERN, 'letter' => '[A-Z]'])
+    ->group(function () {
+        Route::get('c/{token}', [SharedLinkController::class, 'template'])->name('shared.template');
+        Route::get('c/{token}/{letter}', [SharedLinkController::class, 'templateWorkout'])->name('shared.template.workout');
+        Route::get('t/{token}', [SharedLinkController::class, 'workout'])->name('shared.workout');
+    });
 
 Route::prefix('{current_team}')
     ->middleware(['auth', 'verified', EnsureTeamMembership::class])
@@ -18,6 +29,10 @@ Route::prefix('{current_team}')
         Route::livewire('students/{student}/programs/{program}', 'pages::programs.show')->name('programs.show');
         Route::livewire('students/{student}/programs/{program}/workouts/{workout}', 'pages::workouts.show')->name('workouts.show');
         Route::livewire('students/{student}/sessions/create', 'pages::sessions.create')->name('sessions.create');
+
+        Route::livewire('templates', 'pages::templates.index')->name('templates.index');
+        Route::livewire('templates/{template}', 'pages::templates.show')->name('templates.show');
+        Route::livewire('templates/{template}/workouts/{workout}', 'pages::templates.workout')->name('templates.workouts.show');
 
         Route::livewire('profiles', 'pages::profiles.index')->name('profiles.index');
         Route::livewire('exercises', 'pages::exercises.index')->name('exercises.index');

@@ -4,16 +4,17 @@ namespace App\Actions\Programs;
 
 use App\Enums\Weekday;
 use App\Models\Program;
+use App\Models\ProgramTemplate;
 use App\Models\Workout;
 use InvalidArgumentException;
 
 class AddWorkout
 {
     /**
-     * Add a workout at the end of the phase, named by the personal and optionally
-     * planned for a weekday. It gets the next free internal letter, A to Z.
+     * Add a workout at the end of the phase or template, named by the personal and
+     * optionally planned for a weekday. It gets the next free internal letter, A to Z.
      */
-    public function handle(Program $program, ?string $name = null, ?Weekday $weekday = null): Workout
+    public function handle(Program|ProgramTemplate $program, ?string $name = null, ?Weekday $weekday = null): Workout
     {
         $labels = $program->workouts()->pluck('label');
         $next = collect(range('A', 'Z'))->first(fn (string $letter) => ! $labels->contains($letter));
