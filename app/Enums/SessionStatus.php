@@ -29,4 +29,16 @@ enum SessionStatus: string
             self::Skipped => __('Skipped'),
         };
     }
+
+    /**
+     * Tone of the status badge (components/kronofit/badge).
+     */
+    public function tone(): string
+    {
+        return match ($this) {
+            self::Done => 'success',
+            self::Partial => 'warning',
+            self::Skipped => 'danger',
+        };
+    }
 }

@@ -20,13 +20,16 @@ enum ProgramStatus: string
         };
     }
 
-    public function color(): string
+    /**
+     * Tone of the status badge (components/kronofit/badge).
+     */
+    public function tone(): string
     {
         return match ($this) {
-            self::Scheduled => 'sky',
-            self::Active => 'lime',
-            self::Expiring => 'amber',
-            self::Expired => 'zinc',
+            self::Scheduled => 'info',
+            self::Active => 'success',
+            self::Expiring => 'warning',
+            self::Expired => 'neutral',
         };
     }
 }

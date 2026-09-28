@@ -20,6 +20,19 @@ enum AppointmentStatus: string
     }
 
     /**
+     * Tone of the status badge (components/kronofit/badge).
+     */
+    public function tone(): string
+    {
+        return match ($this) {
+            self::Scheduled => 'info',
+            self::Done => 'success',
+            self::Missed => 'danger',
+            self::Canceled => 'neutral',
+        };
+    }
+
+    /**
      * Whether the slot still takes the personal's time (for overlap warnings).
      */
     public function occupiesSlot(): bool

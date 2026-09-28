@@ -1,0 +1,166 @@
+# KronoFit Design System
+
+A interface inteira do KronoFit é feita de três camadas. Nenhuma página inventa botão,
+card, espaçamento ou cabeçalho próprio: se falta uma peça, ela entra aqui.
+
+```
+Flux UI (primitivas: button, input, select, checkbox, radio, switch, modal, dropdown, tooltip, toast)
+  ↓ tema só pelos pontos oficiais: escala zinc + cores accent (resources/css/app.css)
+KronoFit (resources/views/components/kronofit/*)
+  ↓
+Componentes de domínio (components/exercise, student, agenda, workout, auth)
+  ↓
+Páginas Livewire (resources/views/pages)
+```
+
+Por que assim: o Flux dá acessibilidade, teclado e integração com o Livewire; a identidade
+vem dos tokens e dos componentes KronoFit por cima. Sem overrides nem `!important` sobre o
+Flux. As poucas regras que ajustam primitivas ficam juntas no fim de `app.css`, sem camada
+(`@layer`), para vencer os utilitários do Flux sem `!important`.
+
+A auditoria da UI anterior e as decisões da migração estão em [`ui-migration.md`](ui-migration.md).
+
+## Tokens
+
+Definidos em `resources/css/app.css`. Trocam sozinhos entre claro e escuro, então as views
+não usam `dark:`. O produto é escuro por padrão (a primeira visita começa no escuro; depois
+vale a escolha em Aparência, "Sistema" incluso).
+
+| Token (utilitário) | Uso |
+|---|---|
+| `bg-canvas` | fundo da página e da casca |
+| `bg-surface` | painéis, listas, tabelas |
+| `bg-surface-2` | cabeçalho de tabela, insets, áreas vazias dentro de painéis |
+| `bg-overlay` | drawers, dialogs, painel lateral como gaveta |
+| `border-line` / `border-line-strong` | divisórias finas / bordas com ênfase (hover, dashed) |
+| `text-ink` / `text-ink-muted` / `text-ink-subtle` | texto principal / secundário / metadado |
+| `bg-hover` / `bg-selected` | linha sob o ponteiro / item atual ou selecionado |
+| `text-success` `text-warning` `text-danger` `text-info` | texto de status, um tom por modo |
+| `outline-focus` e o utilitário `focus-ring` | foco de teclado nos controles do KronoFit |
+| `eyebrow` | rótulo de 11px em caixa alta (grupos, colunas, campos densos) |
+| `text-2xs` | 11px |
+| `ease-fluid` | a única curva de transição (a do ui-lab) |
+| `shadow-raised` / `shadow-float` | controle sobre superfície / camada flutuante |
+
+A ação primária é monocromática (branco no escuro, quase preto no claro). Cor só com
+significado, sempre a mesma: lima = ativo, feito, em dia · âmbar = atenção em breve ·
+vermelho = evitar, faltou, vencido · azul-céu = agendado, futuro · violeta = aluno novo.
+Status nunca é só cor: vem com rótulo (`kronofit.status`) ou forma (`kronofit.status-icon`).
+
+## Ritmo e hierarquia
+
+| O quê | Regra |
+|---|---|
+| Página | `kronofit.page`: `px-4 sm:px-6 lg:px-8`, larguras `full` (ferramentas), `wide` (painel, perfis), `form` (formulários) |
+| Cabeçalho → conteúdo | `mb-6` (dentro do `kronofit.page`) |
+| Entre seções | `space-y-8` / `gap-8` |
+| Dentro da seção | título → conteúdo `space-y-3` |
+| Título da página | `text-xl`/`22px` semibold, `tracking-tight` |
+| Título de seção | `text-sm font-semibold` + contagem em `text-ink-subtle` |
+| Metadado | `text-xs text-ink-subtle`, fatos separados por `·` (`kronofit.meta`) |
+| Linha de lista | `px-4 py-2.5` (`dense`: `px-3 py-2`), altura mínima de toque ~44px |
+| Raio | `rounded-lg` em superfícies, `rounded-md` em controles e chips |
+| Números | sempre `tabular-nums` (horários, cargas, contagens) |
+
+Sem cards dentro de cards: seções são blocos sem borda; a superfície (`panel`, `rows`) só
+aparece quando o conteúdo precisa dela.
+
+## Componentes KronoFit
+
+| Componente | Para quê |
+|---|---|
+| `page` | moldura de toda página: contexto (breadcrumb), título, badges, meta/descrição, ações |
+| `section` | bloco titulado dentro da página (título, contagem, descrição, ações) |
+| `panel` | superfície com cabeçalho e rodapé opcionais |
+| `rows` + `row` | listas: linha inteira clicável (`href` ou `action`) e ações próprias no `trailing` |
+| `empty-state` | vazio e "nada encontrado": o que houve, o que fazer, a ação |
+| `loading` | indicador inline de `wire:loading` (use com `wire:target`) |
+| `alert` | aviso contextual (info, warning, danger, success, neutral) com ações |
+| `badge` / `status` / `status-icon` | rótulo com tom / status de enum (`tone()`) / forma por status |
+| `stat` | um número que leva a algum lugar (link opcional) |
+| `progress`, `bars`, `sparkline` | andamento, contagens por período, tendência (série única, tinta neutra) |
+| `filter-chip` | filtro liga/desliga (botão, ou `as="checkbox"` para listas de valores); `as="radio"` para uma escolha entre opções que quebram linha (perfil inicial do aluno) |
+| `chip` | valor aplicado removível (filtro ativo, tag, apelido) |
+| `search` | campo de busca da lista, atalho `/` opcional |
+| `segmented` | uma escolha entre poucas (Flux radio segmented) |
+| `icon-button` | botão só de ícone, com rótulo e tooltip obrigatórios |
+| `tabs` + `tab-panel` | abas de um contexto (perfil do aluno), estado no `#hash` |
+| `drawer` | detalhes, edição rápida, formulários longos (Flux flyout) |
+| `dialog` | confirmações e formulários curtos (Flux modal) |
+| `side-panel` | contexto ao lado (filtros, dados do aluno): coluna fixa ≥lg, gaveta abaixo |
+| `form-section` + `form-actions` | formulário longo em seções; ações no fim (fixas no celular) |
+| `confirm-dialog` | a confirmação do app (ver abaixo), renderizada uma vez pelo layout |
+| `timeline` + `timeline-item` | histórico (notas fortes, eventos vazados) |
+| `stepper`, `reorder-list`, `reorder-handle` | portados do ui-lab (ver abaixo) |
+| `nav-item`, `user-menu`, `brand`, `logo-mark` | casca |
+
+### Drawer ou dialog
+
+- **Drawer**: detalhes (exercício, atendimento, treino registrado), adicionar ao treino,
+  formulário longo (exercício próprio). A página atrás não perde o lugar.
+- **Dialog**: confirmar, formulários curtos (novo atendimento, nome e dia do treino, perfil).
+- Página inteira nunca vira modal.
+
+### Confirmação
+
+Ação destrutiva ou que cria algo em lote pede confirmação no diálogo do KronoFit, nunca no
+`confirm()` do navegador:
+
+```blade
+<flux:button wire:click="delete({{ $id }})"
+    wire:kf-confirm="{{ __('Delete :name?', ['name' => $name]) }}"
+    data-confirm-body="{{ __('Workouts that use it keep a copy.') }}"
+    data-confirm-label="{{ __('Delete') }}" />
+```
+
+`.safe` (`wire:kf-confirm.safe`) troca o botão vermelho pelo primário, para o que não destrói
+nada (renovar fase). Em Alpine: `$kfConfirm({ title, body, label, danger })` devolve uma promise.
+A diretiva usa o gancho do próprio Livewire (`el.__livewire_confirm`), o mesmo do `wire:confirm`.
+
+## Casca
+
+- **≥ lg**: sidebar de 240px agrupada por tarefa: Dia a dia (Painel, Agenda, Alunos) ·
+  Treinos (Exercícios) · Gestão (Perfis, Equipe, Configurações). Seletor de equipe no topo,
+  conta no rodapé. Fases a renovar contam no item Agenda.
+- **md–lg (tablet)**: a mesma sidebar como trilho de ícones (rótulos para leitor de tela e tooltip).
+- **< md (celular)**: barra superior (marca, conta) e barra inferior com Início, Agenda,
+  Alunos, Exercícios e Mais (gaveta com o resto). Formulários longos fixam as ações acima dela.
+
+## Estados
+
+Toda lista trata: carregando (`wire:loading.class="opacity-60"` na lista + `kronofit.loading`
+perto dos controles), vazio (`empty-state` com a ação que resolve), busca/filtro sem
+resultado (empty-state com "Limpar filtros"), erro de API (`alert` warning), sucesso
+(toast do Flux), seleção (`bg-selected` + barra de seleção), foco (`focus-ring`).
+
+## Regras para uma tela nova
+
+1. Comece do que o personal veio fazer ali; a ação principal é a primária, no cabeçalho.
+2. Use `kronofit.page` e monte com os componentes acima. Faltou algo repetível? Crie aqui.
+3. Toda string passa por `__()` com tradução em `lang/pt_BR.json` (`TranslationsTest`).
+4. Mantenha `data-test` nos elementos que os testes usam.
+5. Blade: dentro de atributos de componentes (`<x-…>`, `<flux:…>`) `@js()` não compila;
+   use `{{ }}` ou uma variável em `@php`. Não misture `@php(...)` inline com blocos
+   `@php … @endphp` no mesmo arquivo. Passe atributos para tags Flux com
+   `:attributes="$bag"`, não `{{ $attributes }}` (o compilador Blaze do Flux não aceita).
+6. Rode `npm run build` depois de criar classes novas: o CSS só tem as classes já usadas.
+
+## Componentes do ui-lab
+
+Referência de interação: [xevrion/ui-lab](https://github.com/xevrion/ui-lab) (MIT, © 2026 Yash Bavadiya).
+O ui-lab é React; o KronoFit porta o comportamento para Blade + Alpine quando o Flux não tem
+a peça, preservando teclado, ARIA e `prefers-reduced-motion`, com o cabeçalho de licença:
+
+```blade
+{{-- Ported from xevrion/ui-lab (<slug>), MIT © 2026 Yash Bavadiya. --}}
+```
+
+| Componente | Arquivo | Usado em | Diferenças do original |
+|---|---|---|---|
+| `number-stepper` | `kronofit/stepper` + `js/kronofit/stepper.js` | séries e descanso, dias da fase, duração e semanas do atendimento | número rola inteiro; tamanho `sm` para linhas densas |
+| `reorder-list` | `kronofit/reorder-list`, `reorder-handle` + `js/kronofit/reorder-list.js` | exercícios do treino | arraste é o `wire:sort` do Livewire; teclado e anúncios portados |
+| `status-picker` (só o badge) | `kronofit/status-icon` | status de atendimentos e treinos registrados | forma + cor por status |
+
+Substituídos por primitivas do Flux na migração: `segmented-control` → `kronofit.segmented`
+(`flux:radio.group variant="segmented"`), `toggle-switch` → `flux:switch`, `combobox` →
+biblioteca do montador de treino (resultados sempre visíveis).

@@ -80,29 +80,26 @@ new class extends Component {
 
 <div>
     <flux:dropdown position="bottom" align="start">
-        <flux:button variant="ghost" class="group w-full justify-start in-data-flux-sidebar-collapsed-desktop:justify-center" data-test="team-switcher-trigger">
-            <flux:icon name="users" class="hidden size-4 in-data-flux-sidebar-collapsed-desktop:block" />
-            <span class="truncate font-semibold in-data-flux-sidebar-collapsed-desktop:hidden">{{ $this->currentTeam()['name'] ?? __('Select team') }}</span>
-            <flux:icon
-                name="chevrons-up-down"
-                variant="micro"
-                class="ms-auto size-4 in-data-flux-sidebar-collapsed-desktop:hidden"
-            />
-        </flux:button>
+        <button
+            type="button"
+            class="group flex h-9 w-full items-center gap-2 rounded-md border border-line bg-surface px-2 text-start transition-colors duration-150 ease-fluid hover:border-line-strong focus-ring md:max-lg:justify-center md:max-lg:border-0 md:max-lg:bg-transparent md:max-lg:px-0"
+            aria-label="{{ __('Switch team') }}"
+            data-test="team-switcher-trigger"
+        >
+            <span class="grid size-5 shrink-0 place-items-center rounded bg-selected text-2xs font-semibold text-ink uppercase">{{ Str::substr($this->currentTeam()['name'] ?? '?', 0, 1) }}</span>
+            <span class="min-w-0 flex-1 truncate text-[13px] font-medium text-ink md:max-lg:sr-only">{{ $this->currentTeam()['name'] ?? __('Select team') }}</span>
+            <flux:icon.chevron-up-down variant="micro" class="size-4 shrink-0 text-ink-subtle md:max-lg:hidden" />
+        </button>
 
-        <flux:menu class="min-w-56">
+        <flux:menu class="min-w-60">
             <flux:menu.heading>{{ __('Teams') }}</flux:menu.heading>
 
             @foreach ($this->teams() as $team)
-                <flux:menu.item
-                    wire:click="switchTeam('{{ $team->slug }}')"
-                    class="cursor-pointer"
-                    data-test="team-switcher-item"
-                >
-                    <div class="flex w-full items-center justify-between">
-                        <span>{{ $team->name }}</span>
+                <flux:menu.item wire:click="switchTeam('{{ $team->slug }}')" class="cursor-pointer" data-test="team-switcher-item">
+                    <div class="flex w-full items-center justify-between gap-3">
+                        <span class="truncate">{{ $team->name }}</span>
                         @if ($team->isCurrent)
-                            <flux:icon name="check" class="size-4" />
+                            <flux:icon.check variant="micro" class="size-4 shrink-0" />
                         @endif
                     </div>
                 </flux:menu.item>

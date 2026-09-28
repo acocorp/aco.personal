@@ -47,19 +47,13 @@ new class extends Component {
     }
 }; ?>
 
-<flux:modal :name="$modalName" focusable class="max-w-lg">
-    <form wire:submit="cancelInvitation" class="space-y-6">
-        <div>
-            <flux:heading size="lg">{{ __('Cancel invitation') }}</flux:heading>
-            <flux:subheading>
-                {{ __('Are you sure you want to cancel the invitation for :email?', ['email' => $invitationEmail]) }}
-            </flux:subheading>
-        </div>
-        <div class="flex justify-end space-x-2 rtl:space-x-reverse">
+<x-kronofit.dialog :name="$modalName" size="sm" :title="__('Cancel invitation')" :description="__('Are you sure you want to cancel the invitation for :email?', ['email' => $invitationEmail])" focusable>
+    <form wire:submit="cancelInvitation">
+        <x-kronofit.form-actions>
             <flux:modal.close>
                 <flux:button variant="filled">{{ __('Keep invitation') }}</flux:button>
             </flux:modal.close>
             <flux:button variant="danger" type="submit" data-test="cancel-invitation-confirm">{{ __('Cancel invitation') }}</flux:button>
-        </div>
+        </x-kronofit.form-actions>
     </form>
-</flux:modal>
+</x-kronofit.dialog>

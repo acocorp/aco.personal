@@ -14,4 +14,15 @@ enum StudentStatus: string
             self::Inactive => __('Inactive'),
         };
     }
+
+    /**
+     * Tone of the status badge (components/kronofit/badge).
+     */
+    public function tone(): string
+    {
+        return match ($this) {
+            self::Active => 'success',
+            self::Inactive => 'neutral',
+        };
+    }
 }

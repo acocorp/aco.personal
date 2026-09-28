@@ -3,20 +3,22 @@
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../vendor/livewire/flux-pro/stubs/**/*.blade.php';
 @source '../../vendor/livewire/flux/stubs/**/*.blade.php';
-
-/* Clip insets of the ported segmented-control pill, registered so each edge can transition on its own. */
-@property --seg-t { syntax: '<length>'; inherits: false; initial-value: 0px; }
-@property --seg-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
-@property --seg-b { syntax: '<length>'; inherits: false; initial-value: 0px; }
-@property --seg-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * KronoFit design system: tokens. See docs/design-system.md.
+ *
+ * Flux is themed only through its own extension points: the neutral `zinc`
+ * scale and the `accent` colors. Everything KronoFit draws on top uses the
+ * semantic tokens below (bg-canvas, bg-surface, border-line, text-ink...),
+ * which switch between light and dark on their own, so views need no dark: variants.
+ */
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
+    /* Neutral grays: Flux's base scale, kept free of the default blue tint. */
     --color-zinc-50: #fafafa;
     --color-zinc-100: #f5f5f5;
     --color-zinc-200: #e5e5e5;
@@ -24,29 +26,82 @@
     --color-zinc-400: #a3a3a3;
     --color-zinc-500: #737373;
     --color-zinc-600: #525252;
-    --color-zinc-700: #404040;
-    --color-zinc-800: #262626;
-    --color-zinc-900: #171717;
-    --color-zinc-950: #0a0a0a;
+    --color-zinc-700: #3a3a3a;
+    --color-zinc-800: #232323;
+    --color-zinc-900: #161616;
+    --color-zinc-950: #0b0b0b;
 
-    /* From xevrion/ui-lab: raised surfaces and its ease-out curve, for ported components. */
+    /* The primary action is monochrome: near black on light, white on dark. */
+    --color-accent: var(--color-neutral-800);
+    --color-accent-content: var(--color-neutral-800);
+    --color-accent-foreground: var(--color-white);
+
+    /* 11px labels above groups and columns. */
+    --text-2xs: 0.6875rem;
+    --text-2xs--line-height: 1rem;
+
+    /* One ease-out for every transition: quick to respond, soft to land. */
+    --ease-fluid: cubic-bezier(0.23, 1, 0.32, 1);
+
+    /* Controls that sit on a surface (stepper, segmented thumb). */
     --shadow-raised:
         0 0 0 1px oklch(0 0 0 / 0.06),
         0 1px 2px oklch(0 0 0 / 0.06),
         0 6px 16px -6px oklch(0 0 0 / 0.12);
-    --ease-lab: cubic-bezier(0.23, 1, 0.32, 1);
+    /* Floating layers: menus, drawers, the selection bar. */
+    --shadow-float:
+        0 0 0 1px oklch(0 0 0 / 0.06),
+        0 12px 32px -8px oklch(0 0 0 / 0.18);
+}
 
-    --color-accent: var(--color-neutral-800);
-    --color-accent-content: var(--color-neutral-800);
-    --color-accent-foreground: var(--color-white);
+@theme inline {
+    --color-canvas: var(--kf-canvas);
+    --color-surface: var(--kf-surface);
+    --color-surface-2: var(--kf-surface-2);
+    --color-overlay: var(--kf-overlay);
+    --color-line: var(--kf-line);
+    --color-line-strong: var(--kf-line-strong);
+    --color-ink: var(--kf-ink);
+    --color-ink-muted: var(--kf-ink-muted);
+    --color-ink-subtle: var(--kf-ink-subtle);
+    --color-hover: var(--kf-hover);
+    --color-selected: var(--kf-selected);
+    --color-focus: var(--kf-focus);
+
+    /* Status text: one step per mode, legible on every surface. */
+    --color-success: var(--kf-success);
+    --color-warning: var(--kf-warning);
+    --color-danger: var(--kf-danger);
+    --color-info: var(--kf-info);
 }
 
 @layer theme {
-    /*
-     * Body map (components/exercise/body-map): translucent so it reads on any surface.
-     * Neutral on purpose: red and amber already mean "avoid" and "caution" for restrictions.
-     */
     :root {
+        color-scheme: light;
+
+        /* Page, panels, and what sits on panels (row hovers, table heads, insets). */
+        --kf-canvas: #f6f6f6;
+        --kf-surface: #ffffff;
+        --kf-surface-2: #f4f4f4;
+        /* Layers above the page: drawers, dialogs, the side panel as a drawer. */
+        --kf-overlay: #ffffff;
+        --kf-line: oklch(0 0 0 / 0.085);
+        --kf-line-strong: oklch(0 0 0 / 0.15);
+        --kf-ink: #171717;
+        --kf-ink-muted: #525252;
+        --kf-ink-subtle: #7a7a7a;
+        --kf-hover: oklch(0 0 0 / 0.035);
+        --kf-selected: oklch(0 0 0 / 0.06);
+        --kf-focus: oklch(0.2 0 0 / 0.7);
+        --kf-success: var(--color-lime-700);
+        --kf-warning: var(--color-amber-700);
+        --kf-danger: var(--color-red-600);
+        --kf-info: var(--color-sky-700);
+
+        /*
+         * Body map (components/exercise/body-map): translucent so it reads on any surface.
+         * Neutral on purpose: red and amber already mean "avoid" and "caution" for restrictions.
+         */
         --bm-idle: oklch(0 0 0 / 0.07);
         --bm-stroke: oklch(0 0 0 / 0.3);
         --bm-secondary: oklch(0 0 0 / 0.32);
@@ -55,49 +110,116 @@
     }
 
     .dark {
+        color-scheme: dark;
+
+        --kf-canvas: #0b0b0b;
+        --kf-surface: #131313;
+        --kf-surface-2: #1a1a1a;
+        --kf-overlay: #151515;
+        --kf-line: oklch(1 0 0 / 0.075);
+        --kf-line-strong: oklch(1 0 0 / 0.13);
+        --kf-ink: #ededed;
+        --kf-ink-muted: #a3a3a3;
+        --kf-ink-subtle: #767676;
+        --kf-hover: oklch(1 0 0 / 0.04);
+        --kf-selected: oklch(1 0 0 / 0.075);
+        --kf-focus: oklch(1 0 0 / 0.7);
+        --kf-success: var(--color-lime-400);
+        --kf-warning: var(--color-amber-300);
+        --kf-danger: var(--color-red-400);
+        --kf-info: var(--color-sky-300);
+
         --bm-idle: oklch(1 0 0 / 0.08);
         --bm-stroke: oklch(1 0 0 / 0.3);
         --bm-secondary: oklch(1 0 0 / 0.4);
         --bm-primary: var(--color-white);
         --bm-hover: oklch(1 0 0 / 0.24);
-    }
 
-    .dark {
         --shadow-raised:
             0 0 0 1px oklch(1 0 0 / 0.08),
             0 1px 2px oklch(0 0 0 / 0.4),
             0 6px 16px -6px oklch(0 0 0 / 0.6);
+        --shadow-float:
+            0 0 0 1px oklch(1 0 0 / 0.08),
+            0 16px 40px -8px oklch(0 0 0 / 0.7);
+
         --color-accent: var(--color-white);
         --color-accent-content: var(--color-white);
-        --color-accent-foreground: var(--color-neutral-800);
+        --color-accent-foreground: var(--color-neutral-900);
     }
 }
 
 @layer base {
-
     *,
     ::after,
     ::before,
     ::backdrop,
     ::file-selector-button {
-        border-color: var(--color-gray-200, currentColor);
+        border-color: var(--color-line);
+    }
+
+    html {
+        scrollbar-color: var(--kf-line-strong) transparent;
+    }
+
+    body {
+        background-color: var(--kf-canvas);
+        color: var(--kf-ink);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    /* Search fields clear with their own button (kronofit/search). */
+    input[type='search']::-webkit-search-cancel-button {
+        appearance: none;
     }
 }
 
+/* Keyboard focus for KronoFit's own controls; Flux controls bring theirs. */
+@utility focus-ring {
+    &:focus-visible {
+        outline: 2px solid var(--kf-focus);
+        outline-offset: 2px;
+    }
+}
+
+/* Uppercase micro label above a group of fields, a column or a list. */
+@utility eyebrow {
+    font-size: var(--text-2xs);
+    line-height: var(--text-2xs--line-height);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--kf-ink-subtle);
+}
+
+/*
+ * Flux primitives, tuned to KronoFit's density: a tighter label and a visible
+ * focus ring on text controls. Unlayered on purpose, so Flux's utilities give
+ * way without !important. Keep this list short.
+ */
 [data-flux-field]:not(ui-radio, ui-checkbox) {
-    @apply grid gap-2;
+    display: grid;
+    gap: 0.5rem;
 }
 
 [data-flux-label] {
-    @apply  !mb-0 !leading-tight;
+    margin-bottom: 0;
+    line-height: 1.25;
 }
 
-input:focus[data-flux-control],
-textarea:focus[data-flux-control],
-select:focus[data-flux-control] {
-    @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-accent-foreground;
+:is(input, textarea, select)[data-flux-control]:focus-visible {
+    outline: 2px solid var(--kf-focus);
+    outline-offset: 1px;
 }
 
-/* \[:where(&)\]:size-4 {
-    @apply size-4;
-} */
+/* Checkbox groups laid out as a grid or a row space their options with the gap alone. */
+[data-flux-checkbox-group]:is(.grid, .flex) > [data-flux-field] {
+    margin-bottom: 0;
+}
+
+/* kronofit/drawer and kronofit/dialog lay out their own header, body and footer. */
+ui-modal:is([data-kf-drawer], [data-kf-dialog]) > dialog {
+    padding: 0;
+    background-color: var(--kf-overlay);
+    border-color: var(--kf-line);
+}

@@ -15,11 +15,14 @@ enum RestrictionSeverity: string
         };
     }
 
-    public function color(): string
+    /**
+     * Tone of the severity badge (components/kronofit/badge).
+     */
+    public function tone(): string
     {
         return match ($this) {
-            self::Avoid => 'red',
-            self::Caution => 'amber',
+            self::Avoid => 'danger',
+            self::Caution => 'warning',
         };
     }
 }

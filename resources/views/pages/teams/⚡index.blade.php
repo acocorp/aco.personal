@@ -68,112 +68,79 @@ new #[Title('Teams')] class extends Component {
     }
 }; ?>
 
-<section class="w-full">
-    @include('partials.settings-heading')
-
-    <flux:heading level="2" class="sr-only">{{ __('Teams') }}</flux:heading>
-
-    <x-pages::settings.layout :heading="__('Teams')" :subheading="__('Manage your teams and team memberships')">
-        <div class="flex items-center justify-end">
+<x-pages::settings.layout :heading="__('Teams')" :subheading="__('Manage your teams and team memberships')">
+    <x-kronofit.panel :padding="false" :title="__('Your teams')">
+        <x-slot:actions>
             <flux:modal.trigger name="create-team">
-                <flux:button variant="primary" icon="plus" x-data="" x-on:click.prevent="$dispatch('open-modal', 'create-team')" data-test="teams-new-team-button">
-                    {{ __('New team') }}
-                </flux:button>
+                <flux:button variant="primary" size="sm" icon="plus" data-test="teams-new-team-button">{{ __('New team') }}</flux:button>
             </flux:modal.trigger>
-        </div>
+        </x-slot:actions>
 
-        <div class="mt-6 space-y-3">
-            @forelse ($this->teams as $team)
-                <div class="flex items-center justify-between gap-4 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900" data-test="team-row">
-                    <div class="flex items-center gap-4">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="font-medium">{{ $team->name }}</span>
-                                @if ($team->isPersonal)
-                                    <flux:badge color="zinc">{{ __('Personal') }}</flux:badge>
-                                @endif
-                            </div>
-                            <flux:text class="text-sm text-zinc-500 dark:text-zinc-400">{{ $team->roleLabel }}</flux:text>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center gap-1">
-                        @if (! $team->isPersonal && $team->role !== 'owner')
-                            <flux:modal.trigger :name="'leave-team-'.$team->id">
-                                <flux:tooltip :content="__('Leave team')">
-                                    <flux:button
-                                        variant="ghost"
-                                        size="sm"
-                                        icon="arrow-right-start-on-rectangle"
-                                        x-data=""
-                                        x-on:click.prevent="$dispatch('open-modal', 'leave-team-{{ $team->id }}')"
-                                        data-test="team-leave-button"
-                                    />
-                                </flux:tooltip>
-                            </flux:modal.trigger>
-                        @endif
-
-                        <flux:tooltip :content="$team->role === 'member' ? __('View team') : __('Edit team')">
-                            <flux:button
-                                variant="ghost"
-                                size="sm"
+        @if ($this->teams->isEmpty())
+            <x-kronofit.empty-state plain icon="user-group" :title="__('You don\'t belong to any teams yet.')" />
+        @else
+            <x-kronofit.rows flush>
+                @foreach ($this->teams as $team)
+                    <x-kronofit.row :href="route('teams.edit', $team->slug)" wire:key="team-{{ $team->id }}" data-test="team-row">
+                        <x-slot:leading>
+                            <span class="grid size-8 place-items-center rounded-md bg-selected text-xs font-semibold text-ink uppercase">{{ Str::substr($team->name, 0, 1) }}</span>
+                        </x-slot:leading>
+                        <span class="flex items-center gap-2">
+                            {{ $team->name }}
+                            @if ($team->isPersonal)
+                                <x-kronofit.badge>{{ __('Personal') }}</x-kronofit.badge>
+                            @endif
+                            @if ($team->isCurrent)
+                                <x-kronofit.badge tone="success">{{ __('Current') }}</x-kronofit.badge>
+                            @endif
+                        </span>
+                        <x-slot:meta>{{ $team->roleLabel }}</x-slot:meta>
+                        <x-slot:trailing>
+                            @if (! $team->isPersonal && $team->role !== 'owner')
+                                <flux:modal.trigger :name="'leave-team-'.$team->id">
+                                    <x-kronofit.icon-button icon="arrow-right-start-on-rectangle" :label="__('Leave team')" data-test="team-leave-button" />
+                                </flux:modal.trigger>
+                            @endif
+                            <x-kronofit.icon-button
                                 :icon="$team->role === 'member' ? 'eye' : 'pencil'"
+                                :label="$team->role === 'member' ? __('View team') : __('Edit team')"
                                 :href="route('teams.edit', $team->slug)"
                                 wire:navigate
                                 :data-test="$team->role === 'member' ? 'team-view-button' : 'team-edit-button'"
                             />
-                        </flux:tooltip>
-                    </div>
-                </div>
+                        </x-slot:trailing>
+                    </x-kronofit.row>
 
-                @if (! $team->isPersonal && $team->role !== 'owner')
-                    <flux:modal :name="'leave-team-'.$team->id" focusable class="max-w-lg">
-                        <form wire:submit="leaveTeam({{ $team->id }})" class="space-y-6">
-                            <div>
-                                <flux:heading size="lg">{{ __('Leave team') }}</flux:heading>
-                                <flux:subheading>
-                                    {{ __('Are you sure you want to leave :name?', ['name' => $team->name]) }}
-                                </flux:subheading>
-                            </div>
+                @endforeach
+            </x-kronofit.rows>
+        @endif
+    </x-kronofit.panel>
 
-                            <div class="flex justify-end space-x-2 rtl:space-x-reverse">
-                                <flux:modal.close>
-                                    <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
-                                </flux:modal.close>
+    @foreach ($this->teams as $team)
+        @if (! $team->isPersonal && $team->role !== 'owner')
+            <x-kronofit.dialog :name="'leave-team-'.$team->id" size="sm" :title="__('Leave team')" :description="__('Are you sure you want to leave :name?', ['name' => $team->name])" focusable>
+                <form wire:submit="leaveTeam({{ $team->id }})">
+                    <x-kronofit.form-actions>
+                        <flux:modal.close>
+                            <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
+                        </flux:modal.close>
+                        <flux:button variant="danger" type="submit" data-test="leave-team-confirm">{{ __('Leave team') }}</flux:button>
+                    </x-kronofit.form-actions>
+                </form>
+            </x-kronofit.dialog>
+        @endif
+    @endforeach
 
-                                <flux:button variant="danger" type="submit" data-test="leave-team-confirm">
-                                    {{ __('Leave team') }}
-                                </flux:button>
-                            </div>
-                        </form>
-                    </flux:modal>
-                @endif
-            @empty
-                <flux:text class="py-8 text-center text-zinc-500 dark:text-zinc-400">
-                    {{ __('You don\'t belong to any teams yet.') }}
-                </flux:text>
-            @endforelse
-        </div>
-    </x-pages::settings.layout>
-
-    <flux:modal name="create-team" :show="$errors->isNotEmpty()" focusable class="max-w-lg">
-        <form wire:submit="createTeam" class="space-y-6">
-            <div>
-                <flux:heading size="lg">{{ __('Create a new team') }}</flux:heading>
-                <flux:subheading>{{ __('Give your team a name to get started.') }}</flux:subheading>
-            </div>
-
+    <x-kronofit.dialog name="create-team" :title="__('Create a new team')" :description="__('Give your team a name to get started.')" :show="$errors->isNotEmpty()" focusable>
+        <form wire:submit="createTeam">
             <flux:input wire:model="name" :label="__('Team name')" type="text" required autofocus data-test="create-team-name" />
 
-            <div class="flex justify-end space-x-2 rtl:space-x-reverse">
+            <x-kronofit.form-actions>
                 <flux:modal.close>
                     <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
                 </flux:modal.close>
-
-                <flux:button variant="primary" type="submit" data-test="create-team-submit">
-                    {{ __('Create team') }}
-                </flux:button>
-            </div>
+                <flux:button variant="primary" type="submit" data-test="create-team-submit">{{ __('Create team') }}</flux:button>
+            </x-kronofit.form-actions>
         </form>
-    </flux:modal>
-</section>
+    </x-kronofit.dialog>
+</x-pages::settings.layout>
