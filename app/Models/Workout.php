@@ -8,14 +8,20 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * One workout of a phase (program), named freely by the personal, e.g. "Upper body",
  * and optionally planned for a weekday. The letter label (A, B...) is internal:
  * it keeps workouts unique within the phase and orders the rotation.
  *
+ * A workout belongs to exactly one of a student's phase or a program template
+ * (a database check keeps it so). Every query about a student's workouts goes
+ * through the program, so template workouts never show there.
+ *
  * @property int $id
- * @property int $program_id
+ * @property int|null $program_id
+ * @property int|null $program_template_id
  * @property string $label
  * @property string|null $name
  * @property Weekday|null $weekday
@@ -24,12 +30,46 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['label', 'name', 'weekday', 'position'])]
 class Workout extends Model
 {
+    protected static function booted(): void
+    {
+        static::deleting(function (Workout $workout) {
+            if ($workout->program_template_id !== null) {
+                ShareLink::query()->forResources([$workout])->delete();
+            }
+        });
+    }
+
     /**
      * @return BelongsTo<Program, $this>
      */
     public function program(): BelongsTo
     {
         return $this->belongsTo(Program::class);
+    }
+
+    /**
+     * @return BelongsTo<ProgramTemplate, $this>
+     */
+    public function template(): BelongsTo
+    {
+        return $this->belongsTo(ProgramTemplate::class, 'program_template_id');
+    }
+
+    /**
+     * The phase or the template this workout belongs to; policies of both answer
+     * the same abilities, so callers authorize against it.
+     */
+    public function owner(): Program|ProgramTemplate|null
+    {
+        return $this->program_id !== null ? $this->program : $this->template;
+    }
+
+    /**
+     * @return MorphMany<ShareLink, $this>
+     */
+    public function shareLinks(): MorphMany
+    {
+        return $this->morphMany(ShareLink::class, 'shareable');
     }
 
     /**

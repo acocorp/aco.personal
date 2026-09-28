@@ -15,4 +15,15 @@ final class StudentTagName
     {
         return Str::limit(Str::lower(Str::squish($tag)), self::MAX_LENGTH, '');
     }
+
+    /**
+     * Tags typed in one field, separated by commas: normalized, blanks and repeats dropped.
+     * Profiles and program templates keep their tags this way.
+     *
+     * @return list<string>
+     */
+    public static function parse(string $typed): array
+    {
+        return array_values(array_unique(array_filter(array_map(self::normalize(...), explode(',', $typed)))));
+    }
 }

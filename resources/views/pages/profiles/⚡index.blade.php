@@ -62,12 +62,7 @@ new #[Title('Profiles')] class extends Component {
             'tags' => ['nullable', 'string', 'max:600'],
         ]);
 
-        $tags = collect(explode(',', $this->tags))
-            ->map(fn (string $tag) => StudentTagName::normalize($tag))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
+        $tags = StudentTagName::parse($this->tags);
 
         $template
             ? $template->update(['name' => $this->name, 'tags' => $tags])

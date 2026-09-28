@@ -17,6 +17,7 @@
         ],
         __('Training') => [
             ['route' => 'exercises.index', 'match' => 'exercises.*', 'icon' => 'bolt', 'label' => __('Exercises'), 'test' => 'nav-exercises'],
+            ['route' => 'templates.index', 'match' => 'templates.*', 'icon' => 'rectangle-stack', 'label' => __('Schedules'), 'test' => 'nav-templates'],
         ],
         __('Management') => array_values(array_filter([
             $canManageProfiles ? ['route' => 'profiles.index', 'match' => 'profiles.*', 'icon' => 'tag', 'label' => __('Profiles'), 'test' => 'nav-profiles'] : null,

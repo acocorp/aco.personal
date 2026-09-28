@@ -2,6 +2,7 @@
     A centered modal for short forms and decisions. A Flux modal: open it with
     Flux::modal($name)->show() or flux:modal.trigger. End the content with
     kronofit.form-actions (the main action last), inside the <form> when it submits.
+    size xl: a wide working modal (the exercise picker), full screen on phones.
 --}}
 @props([
     'name',
@@ -16,6 +17,7 @@
         match ($size) {
             'sm' => 'max-w-sm',
             'lg' => 'max-w-2xl',
+            'xl' => 'max-w-6xl max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none',
             default => 'max-w-lg',
         },
     ]);

@@ -3,13 +3,16 @@
 namespace App\Actions\Programs;
 
 use App\Models\Program;
-use App\Models\Workout;
-use App\Models\WorkoutItem;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 class RenewProgram
 {
+    public function __construct(private CopyWorkouts $copyWorkouts)
+    {
+        //
+    }
+
     /**
      * Copy a program with all its workouts into a new period of the same length.
      *
@@ -31,13 +34,7 @@ class RenewProgram
                 'renewed_from_id' => $program->id,
             ]);
 
-            $program->workouts()->with('items')->get()->each(function (Workout $workout) use ($renewal) {
-                $copy = $renewal->workouts()->create($workout->only(['label', 'name', 'weekday', 'position']));
-
-                $copy->items()->createMany($workout->items->map(fn (WorkoutItem $item) => $item->only([
-                    'exercise_key', 'snapshot', 'sets', 'reps', 'load', 'rest_seconds', 'notes', 'position',
-                ]))->all());
-            });
+            $this->copyWorkouts->handle($program, $renewal);
 
             return $renewal;
         });

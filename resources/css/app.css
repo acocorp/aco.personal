@@ -107,6 +107,18 @@
         --bm-secondary: oklch(0 0 0 / 0.32);
         --bm-primary: var(--color-zinc-900);
         --bm-hover: oklch(0 0 0 / 0.2);
+
+        /*
+         * Activation map (components/workout/activation-map): how many exercises of a workout
+         * train an area as a main muscle, 1, 2 and 3+, and the faintest shade for areas reached
+         * only as auxiliary. A count, not effort. Red here is a heat scale, never "avoid":
+         * the map always comes with its legend and the counts in words. Steps of about 0.12
+         * in lightness, so each level (and auxiliary against 1) reads apart in both themes.
+         */
+        --am-secondary: var(--color-red-200);
+        --am-1: var(--color-red-400);
+        --am-2: var(--color-red-600);
+        --am-3: var(--color-red-800);
     }
 
     .dark {
@@ -134,6 +146,12 @@
         --bm-secondary: oklch(1 0 0 / 0.4);
         --bm-primary: var(--color-white);
         --bm-hover: oklch(1 0 0 / 0.24);
+
+        /* Brighter means more on a dark page; chroma rises with it, so 3+ is the most saturated red. */
+        --am-secondary: oklch(0.33 0.06 25);
+        --am-1: oklch(0.44 0.14 26);
+        --am-2: oklch(0.55 0.2 27);
+        --am-3: oklch(0.66 0.24 27);
 
         --shadow-raised:
             0 0 0 1px oklch(1 0 0 / 0.08),
