@@ -1,9 +1,10 @@
 {{--
     A phase's week at a glance: each weekday with the workouts planned for it,
     then the ones for any day. Each workout links to its builder.
-    workouts: the phase's workouts, with items_count.
+    workouts: the phase's workouts, with items_count. done: ids of the workouts
+    logged this week, marked with a check (the student's follow-up).
 --}}
-@props(['workouts', 'student', 'program'])
+@props(['workouts', 'student', 'program', 'done' => []])
 
 @php
     $byDay = $workouts->groupBy(fn ($workout) => $workout->weekday?->value ?? 0);
@@ -19,6 +20,10 @@
                     <a href="{{ route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout]) }}" wire:navigate class="flex items-center gap-3 px-2.5 py-2 text-sm transition-colors hover:bg-hover focus-ring">
                         <span @class(['w-9 text-2xs font-medium uppercase', 'text-ink' => now()->dayOfWeekIso === $day->value, 'text-ink-subtle' => now()->dayOfWeekIso !== $day->value])>{{ $day->short() }}</span>
                         <span class="min-w-0 flex-1 truncate font-medium text-ink">{{ $workout->title() }}</span>
+                        @if (in_array($workout->id, $done, true))
+                            <flux:icon.check variant="micro" class="size-3.5 shrink-0 text-success" />
+                            <span class="sr-only">{{ __('Logged this week') }}</span>
+                        @endif
                         <span class="text-xs text-ink-subtle">{{ trans_choice(':count exercise|:count exercises', $workout->items_count) }}</span>
                     </a>
                 </li>
@@ -41,8 +46,14 @@
                             wire:navigate
                             wire:key="week-{{ $workout->id }}"
                             title="{{ $workout->title() }} · {{ trans_choice(':count exercise|:count exercises', $workout->items_count) }}"
-                            class="block truncate rounded bg-ink/8 px-1 py-0.5 text-[11px] leading-4 font-medium text-ink transition-colors hover:bg-ink/15 focus-ring"
-                        >{{ $workout->title() }}</a>
+                            class="flex items-center gap-1 rounded bg-ink/8 px-1 py-0.5 text-[11px] leading-4 font-medium text-ink transition-colors hover:bg-ink/15 focus-ring"
+                        >
+                            <span class="min-w-0 truncate">{{ $workout->title() }}</span>
+                            @if (in_array($workout->id, $done, true))
+                                <flux:icon.check variant="micro" class="size-3 shrink-0 text-success" />
+                                <span class="sr-only">{{ __('Logged this week') }}</span>
+                            @endif
+                        </a>
                     @endforeach
                 </div>
             </div>
@@ -53,7 +64,13 @@
         <div class="flex flex-wrap items-center gap-1.5 text-xs text-ink-subtle">
             <span>{{ __('Any day') }}:</span>
             @foreach ($free as $workout)
-                <a href="{{ route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout]) }}" wire:navigate wire:key="week-free-{{ $workout->id }}" class="rounded bg-ink/8 px-1.5 py-0.5 font-medium text-ink hover:bg-ink/15 focus-ring">{{ $workout->title() }}</a>
+                <a href="{{ route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout]) }}" wire:navigate wire:key="week-free-{{ $workout->id }}" class="inline-flex items-center gap-1 rounded bg-ink/8 px-1.5 py-0.5 font-medium text-ink hover:bg-ink/15 focus-ring">
+                    {{ $workout->title() }}
+                    @if (in_array($workout->id, $done, true))
+                        <flux:icon.check variant="micro" class="size-3 text-success" />
+                        <span class="sr-only">{{ __('Logged this week') }}</span>
+                    @endif
+                </a>
             @endforeach
         </div>
     @endif

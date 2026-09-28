@@ -235,12 +235,18 @@ describe('on the student page', function () {
 
         Livewire::test('pages::students.sessions-panel', ['student' => $this->student])
             ->assertSee('1 workout in the last 30 days.')
-            ->call('open', $session->ulid)
+            ->assertSeeHtml('data-test="workout-session"')
+            ->assertSeeHtml('open-workout-session');
+
+        Livewire::test('pages::students.session-drawer', ['student' => $this->student])
+            ->dispatch('open-workout-session', ulid: $session->ulid)
             ->assertSee('3 × 10 · 30 kg')
             ->assertSee('Not done')
             ->assertSee('Sem dor')
             ->call('delete')
-            ->assertDispatched('student-history-changed')
+            ->assertDispatched('student-history-changed');
+
+        Livewire::test('pages::students.sessions-panel', ['student' => $this->student])
             ->assertSee('No workouts logged yet.');
 
         expect(WorkoutSession::count())->toBe(0)
@@ -266,8 +272,14 @@ describe('on the student page', function () {
         ]);
 
         Livewire::actingAs(sessionsTeamMember($this->owner))
-            ->test('pages::students.sessions-panel', ['student' => $this->student])
-            ->call('open', $session->ulid)
+            ->test('pages::students.session-drawer', ['student' => $this->student])
             ->assertForbidden();
+
+        Livewire::actingAs($this->owner)
+            ->test('pages::students.session-drawer', ['student' => $this->student])
+            ->call('open', $session->ulid)
+            ->assertSee('Logged by')
+            ->call('open', 'not-a-session')
+            ->assertNotFound();
     });
 });

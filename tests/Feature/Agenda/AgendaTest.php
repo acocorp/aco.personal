@@ -183,12 +183,25 @@ describe('managing a session', function () {
         Livewire::test('pages::agenda.index')->call('open', $appointment->ulid)->assertNotFound();
     });
 
-    it('shows next sessions on the student page', function () {
-        app(ScheduleAppointments::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60, weeks: 2);
+    it('shows the next sessions on the student follow-up', function () {
+        $first = app(ScheduleAppointments::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60, weeks: 2)->first();
 
         $this->get(route('students.show', ['current_team' => $this->owner->currentTeam->slug, 'student' => $this->student->ulid]))
             ->assertOk()
-            ->assertSee('Next sessions')
-            ->assertSeeInOrder(['29/09', '06/10']);
+            ->assertSeeHtml('data-test="next-session"')
+            ->assertSeeInOrder(['Tomorrow', '07:00–08:00', 'then tue 06/10 07:00'])
+            ->assertSee('atendimento='.$first->ulid, false);
+    });
+
+    it('opens the drawer of a session linked from elsewhere', function () {
+        $appointment = app(ScheduleAppointments::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60)->first();
+
+        Livewire::withQueryParams(['visao' => 'dia', 'data' => '2026-09-29', 'atendimento' => $appointment->ulid])
+            ->test('pages::agenda.index')
+            ->assertSet('selectedUlid', $appointment->ulid);
+
+        Livewire::withQueryParams(['atendimento' => 'nope'])
+            ->test('pages::agenda.index')
+            ->assertSet('selectedUlid', null);
     });
 });

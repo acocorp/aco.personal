@@ -92,6 +92,18 @@ class Appointment extends Model
     }
 
     /**
+     * Sessions that already ended but are still marked as scheduled: nobody said
+     * whether the student came.
+     *
+     * @param  Builder<Appointment>  $query
+     */
+    public function scopeAwaitingAttendance(Builder $query): void
+    {
+        $query->where($this->qualifyColumn('status'), AppointmentStatus::Scheduled)
+            ->where($this->qualifyColumn('ends_at'), '<', now());
+    }
+
+    /**
      * Appointments that overlap the given interval.
      *
      * @param  Builder<Appointment>  $query

@@ -24,9 +24,17 @@ trait MarksAppointments
 
         $appointment->update(['status' => $new]);
 
-        Flux::toast(text: __(':name: :status.', ['name' => $appointment->student?->name, 'status' => $appointment->status->label()]));
+        $this->announceMark($appointment);
 
         $this->marked();
+    }
+
+    /**
+     * Tells the personal what changed. Pages that confirm in place override it.
+     */
+    protected function announceMark(Appointment $appointment): void
+    {
+        Flux::toast(text: __(':name: :status.', ['name' => $appointment->student?->name, 'status' => $appointment->status->label()]));
     }
 
     protected function marked(): void
