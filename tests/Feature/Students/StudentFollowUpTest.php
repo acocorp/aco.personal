@@ -79,7 +79,7 @@ describe('header and tabs', function () {
             ->assertSee('WhatsApp')
             ->assertDontSee('With '.$this->owner->name)
             ->assertDontSeeHtml('data-test="student-status"')
-            ->assertSeeInOrder(['data-test="tab-acompanhamento"', 'data-test="tab-treinos"', 'data-test="tab-historico"', 'data-test="tab-evolucao"', 'data-test="tab-dados"'], false);
+            ->assertSeeInOrder(['data-test="tab-acompanhamento"', 'data-test="tab-fases"', 'data-test="tab-historico"', 'data-test="tab-evolucao"', 'data-test="tab-dados"'], false);
     });
 
     it('marks an inactive student and names the personal in a team with others', function () {

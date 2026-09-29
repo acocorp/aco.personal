@@ -86,7 +86,9 @@ describe('library', function () {
             ->assertSee('2 workouts')
             ->assertSeeInOrder(['A', 'Costas + Pernas', 'B', 'Pernas'])
             ->assertSee('hipertrofia · iniciante')
-            ->assertSee('By Ana Personal');
+            ->assertSeeHtml('data-test="phase-card-author"')
+            ->assertSee('Ana Personal')
+            ->assertSeeHtml('data-test="phase-card-created"');
     });
 
     it('searches by name, description or tag, and filters by tag', function () {
@@ -133,7 +135,7 @@ describe('library', function () {
         hypertrophyTemplate($this->owner);
 
         Livewire::test('pages::templates.index')
-            ->assertSeeHtml('data-test="template-cover"')
+            ->assertSeeHtml('data-test="phase-card-cover"')
             ->assertSeeHtml('https://cdn.test/images/lat-pulldown.jpg')
             ->assertSeeHtml('https://cdn.test/images/leg-extensions.jpg');
     });
