@@ -8,20 +8,17 @@ use App\Actions\ProgramTemplates\DuplicateProgramTemplate;
 use App\Data\WorkoutActivation;
 use App\Enums\DurationUnit;
 use App\Enums\StudentStatus;
+use App\Livewire\Concerns\ChoosesPhasePeriod;
 use App\Livewire\Concerns\ManagesTemplateDetails;
 use App\Livewire\Concerns\ManagesWorkoutForm;
 use App\Models\ProgramTemplate;
 use App\Models\Student;
 use App\Models\Workout;
 use App\Models\WorkoutItem;
-use Carbon\CarbonInterface;
-use Carbon\Exceptions\InvalidFormatException;
 use Flux\Flux;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -32,7 +29,7 @@ use Livewire\Component;
  * personal applies it to a student, which creates a new, independent phase.
  */
 new class extends Component {
-    use ManagesTemplateDetails, ManagesWorkoutForm;
+    use ChoosesPhasePeriod, ManagesTemplateDetails, ManagesWorkoutForm;
 
     #[Locked]
     public ProgramTemplate $template;
@@ -40,17 +37,6 @@ new class extends Component {
     public string $studentSearch = '';
 
     public ?string $studentUlid = null;
-
-    public string $startsOn = '';
-
-    public int $applyAmount = 8;
-
-    /**
-     * days, weeks or months (a DurationUnit), or date: an end date instead.
-     */
-    public string $applyUnit = 'weeks';
-
-    public string $applyEndsOn = '';
 
     public function mount(ProgramTemplate $template): void
     {
@@ -210,116 +196,45 @@ new class extends Component {
     {
         Gate::authorize('view', $this->template);
 
-        $this->reset('studentSearch', 'studentUlid', 'applyEndsOn');
-        $this->startsOn = now()->toDateString();
-        $this->applyAmount = $this->template->duration_weeks;
-        $this->applyUnit = DurationUnit::Weeks->value;
+        $this->reset('studentSearch', 'studentUlid');
+        $this->fillPeriod(now(), DurationUnit::Weeks, $this->template->duration_weeks);
         $this->resetValidation();
         unset($this->student);
 
         Flux::modal('apply-template')->show();
     }
 
+    /**
+     * The phase starts at the end of the student's line: after the phase on or
+     * coming, or today.
+     */
     public function pickStudent(string $ulid): void
     {
         $this->studentUlid = $ulid;
         unset($this->student);
 
         abort_if($this->student === null, 404);
-    }
 
-    /**
-     * Switching how the length is given keeps the period: 4 weeks become 28 days or
-     * 1 month, and picking a date starts from the end the duration gave.
-     */
-    public function updatingApplyUnit(string $value): void
-    {
-        $start = self::day($this->startsOn);
-        $end = $this->endOfPhase();
-        $unit = DurationUnit::tryFrom($value);
-
-        if ($start === null || $end === null) {
-            return;
-        }
-
-        if ($value === 'date') {
-            $this->applyEndsOn = $end->toDateString();
-        } elseif ($unit !== null) {
-            $this->applyAmount = $unit->amountBetween($start, $end);
-        }
-    }
-
-    /**
-     * Last day of the phase being applied, by the duration or the date picked. Null
-     * while the dates are incomplete.
-     */
-    #[Computed]
-    public function applyEnd(): ?CarbonInterface
-    {
-        return $this->endOfPhase();
+        $this->startsOn = $this->student->nextPhaseStartsOn()->toDateString();
+        unset($this->periodEnd);
     }
 
     public function apply(ApplyProgramTemplate $apply): void
     {
         Gate::authorize('view', $this->template);
 
-        $start = self::day($this->startsOn);
-
-        $this->validate([
-            'studentUlid' => ['required', 'string'],
-            'startsOn' => ['required', 'date'],
-            'applyUnit' => ['required', Rule::in(collect(DurationUnit::cases())->pluck('value')->push('date')->all())],
-            'applyAmount' => ['exclude_if:applyUnit,date', 'required', 'integer', 'min:1', 'max:'.(DurationUnit::tryFrom($this->applyUnit)?->max() ?? 1)],
-            'applyEndsOn' => array_filter([
-                'exclude_unless:applyUnit,date',
-                'required',
-                'date',
-                'after_or_equal:startsOn',
-                $start ? 'before_or_equal:'.DurationUnit::Months->endsOn($start, DurationUnit::Months->max())->toDateString() : null,
-            ]),
-        ], [
-            'studentUlid.required' => __('Pick a student.'),
-            'applyAmount.max' => __('A phase lasts up to a year.'),
-            'applyEndsOn.required' => __('Pick the end date.'),
-            'applyEndsOn.after_or_equal' => __('The end must be on or after the start.'),
-            'applyEndsOn.before_or_equal' => __('A phase lasts up to a year.'),
-        ]);
+        $this->validate(['studentUlid' => ['required', 'string']], ['studentUlid.required' => __('Pick a student.')]);
+        $period = $this->validatedPeriod();
 
         $student = $this->student;
         abort_if($student === null, 404);
         Gate::authorize('update', $student);
 
-        $endsOn = $this->endOfPhase();
-        abort_if($endsOn === null, 422);
-
-        $program = $apply->handle($this->template, $student, $this->startsOn, $endsOn->toDateString());
+        $program = $apply->handle($this->template, $student, $period['startsOn'], $period['endsOn'], Auth::user());
 
         Flux::toast(variant: 'success', text: __('Phase created for :name from the schedule.', ['name' => $student->name]));
 
         $this->redirectRoute('programs.show', ['student' => $student, 'program' => $program], navigate: true);
-    }
-
-    private function endOfPhase(): ?CarbonInterface
-    {
-        if ($this->applyUnit === 'date') {
-            return self::day($this->applyEndsOn);
-        }
-
-        $start = self::day($this->startsOn);
-        $unit = DurationUnit::tryFrom($this->applyUnit);
-
-        return $start && $unit && $this->applyAmount >= 1
-            ? $unit->endsOn($start, min($this->applyAmount, $unit->max()))
-            : null;
-    }
-
-    private static function day(string $value): ?Carbon
-    {
-        try {
-            return $value === '' ? null : Carbon::parse($value)->startOfDay();
-        } catch (InvalidFormatException) {
-            return null;
-        }
     }
 
     public function render()
@@ -332,6 +247,7 @@ new class extends Component {
     $canEdit = auth()->user()->can('update', $template);
     $emptyHint = __('Add one workout per training day, like A · Chest + Triceps and B · Back + Biceps. Open each one to add its exercises.');
     $current = $this->student?->currentProgram();
+    $follow = $this->student?->phaseToFollow();
 @endphp
 
 <x-kronofit.page width="wide" :title="$template->name">
@@ -509,31 +425,7 @@ new class extends Component {
                     <flux:button size="sm" variant="ghost" wire:click="$set('studentUlid', null)">{{ __('Change') }}</flux:button>
                 </div>
 
-                <flux:input wire:model.live="startsOn" :label="__('Starts on')" type="date" required data-test="apply-starts-on" />
-
-                <flux:field>
-                    <flux:label>{{ __('Duration') }}</flux:label>
-                    <x-kronofit.segmented
-                        wire:model.live="applyUnit"
-                        size="base"
-                        full
-                        :label="__('Duration')"
-                        :options="collect(App\Enums\DurationUnit::cases())->mapWithKeys(fn ($unit) => [$unit->value => $unit->label()])->put('date', __('Date'))->all()"
-                        data-test="apply-unit"
-                    />
-                    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-                        @if ($applyUnit === 'date')
-                            <flux:input wire:model="applyEndsOn" wire:key="apply-ends-on" type="date" :min="$startsOn" :aria-label="__('Ends on')" class="w-full" data-test="apply-ends-on" />
-                        @else
-                            <x-kronofit.stepper wire:model.live.debounce.300ms="applyAmount" wire:key="apply-amount-{{ $applyUnit }}" :label="__('Duration')" :min="1" :max="(App\Enums\DurationUnit::tryFrom($applyUnit) ?? App\Enums\DurationUnit::Weeks)->max()" />
-                            @if ($this->applyEnd)
-                                <span class="text-sm text-ink-muted" data-test="apply-ends-hint">{{ __('Ends on :date.', ['date' => $this->applyEnd->format('d/m/Y')]) }}</span>
-                            @endif
-                        @endif
-                    </div>
-                    <flux:error name="applyAmount" />
-                    <flux:error name="applyEndsOn" />
-                </flux:field>
+                @include('pages.programs.period-fields', ['startsHint' => $follow && $follow->isNot($current) ? __('The phase :name runs until :date.', ['name' => $follow->name, 'date' => $follow->ends_on->format('d/m/Y')]) : null])
             @else
                 <div class="space-y-2">
                     <x-kronofit.search wire:model.live.debounce.250ms="studentSearch" size="sm" :placeholder="__('Search student')" data-test="apply-student-search" />

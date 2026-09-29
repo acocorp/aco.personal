@@ -149,6 +149,54 @@ describe('renewing', function () {
 
         expect($renewal->starts_on->toDateString())->toBe('2026-12-01');
     });
+
+    it('makes an old phase the next one when another is on', function () {
+        $old = program(['name' => 'Adaptação', 'startsOn' => '2026-08-01', 'days' => 21]);
+        program(['name' => 'Hipertrofia', 'startsOn' => '2026-10-01', 'days' => 30]);
+
+        $renewal = app(RenewProgram::class)->handle($old, Carbon::parse('2026-10-15'));
+
+        expect($renewal->name)->toBe('Adaptação')
+            ->and($renewal->starts_on->toDateString())->toBe('2026-10-31')
+            ->and($renewal->ends_on->toDateString())->toBe('2026-11-20')
+            ->and($renewal->status(Carbon::parse('2026-10-15')))->toBe(ProgramStatus::Scheduled);
+    });
+
+    it('takes a period given, and keeps who renewed', function () {
+        $renewal = app(RenewProgram::class)->handle(
+            program(),
+            author: $this->owner,
+            startsOn: Carbon::parse('2026-11-02'),
+            endsOn: Carbon::parse('2026-12-01'),
+        );
+
+        expect($renewal->starts_on->toDateString())->toBe('2026-11-02')
+            ->and($renewal->ends_on->toDateString())->toBe('2026-12-01')
+            ->and($renewal->duration_days)->toBeNull()
+            ->and($renewal->user_id)->toBe($this->owner->id)
+            ->and($renewal->source())->toBe('Cloned');
+    });
+});
+
+describe('the student\'s line', function () {
+    it('starts a new phase after the one ending last, or today when none is on', function () {
+        expect($this->student->nextPhaseStartsOn(Carbon::parse('2026-10-15'))->toDateString())->toBe('2026-10-15');
+
+        program(['startsOn' => '2026-10-01', 'days' => 30]);
+        program(['startsOn' => '2026-10-31', 'days' => 30]);
+
+        expect($this->student->phaseToFollow(Carbon::parse('2026-10-15'))->ends_on->toDateString())->toBe('2026-11-29')
+            ->and($this->student->nextPhaseStartsOn(Carbon::parse('2026-10-15'))->toDateString())->toBe('2026-11-30')
+            ->and($this->student->nextPhaseStartsOn(Carbon::parse('2026-12-10'))->toDateString())->toBe('2026-12-10');
+    });
+
+    it('says the length the roundest way', function (string $startsOn, int $days, string $length) {
+        expect(program(['startsOn' => $startsOn, 'days' => $days])->lengthLabel())->toBe($length);
+    })->with([
+        'weeks' => ['2026-10-01', 56, '8 weeks'],
+        'a month' => ['2026-09-28', 30, '1 month'],
+        'days' => ['2026-10-01', 10, '10 days'],
+    ]);
 });
 
 describe('tenancy', function () {

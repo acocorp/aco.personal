@@ -24,6 +24,18 @@ enum DurationUnit: string
     }
 
     /**
+     * A length in this unit, as said: "8 weeks", "1 month".
+     */
+    public function count(int $amount): string
+    {
+        return match ($this) {
+            self::Days => trans_choice(':count day|:count days', $amount),
+            self::Weeks => trans_choice(':count week|:count weeks', $amount),
+            self::Months => trans_choice(':count month|:count months', $amount),
+        };
+    }
+
+    /**
      * Longest phase in this unit: about a year.
      */
     public function max(): int
@@ -69,5 +81,25 @@ enum DurationUnit: string
         };
 
         return max(1, min($amount, $this->max()));
+    }
+
+    /**
+     * The roundest way to say a period, both days included: whole months, whole
+     * weeks, or days (uncapped, for a long phase created by date). 28/09 to 27/10
+     * is 1 month; 28/09 to 08/11, 6 weeks.
+     *
+     * @return array{self, int}
+     */
+    public static function fit(CarbonInterface $startsOn, CarbonInterface $endsOn): array
+    {
+        foreach ([self::Months, self::Weeks] as $unit) {
+            $amount = $unit->amountBetween($startsOn, $endsOn);
+
+            if ($unit->endsOn($startsOn, $amount)->isSameDay($endsOn)) {
+                return [$unit, $amount];
+            }
+        }
+
+        return [self::Days, max(1, (int) round($startsOn->copy()->startOfDay()->diffInDays($endsOn->copy()->startOfDay())) + 1)];
     }
 }

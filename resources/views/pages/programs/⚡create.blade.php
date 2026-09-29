@@ -4,6 +4,7 @@ use App\Actions\Programs\CreateProgram;
 use App\Models\Program;
 use App\Models\Student;
 use Flux\Flux;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
@@ -41,7 +42,7 @@ new class extends Component {
             'endsOn' => ['required_if:validity,date', 'nullable', 'date', 'after_or_equal:startsOn'],
         ]);
 
-        $program = $createProgram->handle($this->student, $validated);
+        $program = $createProgram->handle($this->student, $validated, Auth::user());
 
         Flux::toast(variant: 'success', text: __('Phase created. Now add its workouts.'));
 

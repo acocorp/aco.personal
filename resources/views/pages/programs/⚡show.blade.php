@@ -8,6 +8,7 @@ use App\Models\Student;
 use App\Models\Workout;
 use Flux\Flux;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -130,7 +131,7 @@ new class extends Component {
     {
         Gate::authorize('update', $this->program);
 
-        $renewal = $renew->handle($this->program);
+        $renewal = $renew->handle($this->program, author: Auth::user());
 
         Flux::toast(variant: 'success', text: __('Program renewed from :date.', ['date' => $renewal->starts_on->format('d/m/Y')]));
 
