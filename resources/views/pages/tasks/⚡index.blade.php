@@ -46,6 +46,9 @@ new class extends Component {
     #[Url(as: 'concluidas')]
     public bool $showDone = false;
 
+    #[Url(as: 'automaticas')]
+    public bool $automatedOnly = false;
+
     public int $doneLimit = self::DONE_SHOWN;
 
     public function mount(): void
@@ -211,7 +214,8 @@ new class extends Component {
             ->when($this->assignee === 'ninguem', fn (Builder $query) => $query->whereNull('assignee_id'))
             ->when(ctype_digit($this->assignee), fn (Builder $query) => $query->where('assignee_id', (int) $this->assignee))
             ->when($overdue && $this->overdueOnly, fn (Builder $query) => $query->overdue())
-            ->when($this->studentUlid !== '', fn (Builder $query) => $query->where('student_id', $this->student?->id ?? 0));
+            ->when($this->studentUlid !== '', fn (Builder $query) => $query->where('student_id', $this->student?->id ?? 0))
+            ->when($this->automatedOnly, fn (Builder $query) => $query->whereNotNull('task_rule_id'));
     }
 
     public function render()
@@ -221,12 +225,13 @@ new class extends Component {
 }; ?>
 
 @php
-    $filtering = trim($search) !== '' || $assignee !== '' || $overdueOnly || $studentUlid !== '';
+    $filtering = trim($search) !== '' || $assignee !== '' || $overdueOnly || $studentUlid !== '' || $automatedOnly;
     $empty = $this->open->isEmpty() && $this->done->isEmpty();
 @endphp
 
 <x-kronofit.page width="wide" :title="__('Tasks')" :description="__('What the team has to do, with who does it and until when.')">
     <x-slot:actions>
+        <flux:button size="sm" icon="bolt" :href="route('tasks.rules')" wire:navigate data-test="task-rules-link">{{ __('Automations') }}</flux:button>
         <flux:button size="sm" variant="primary" icon="plus" wire:click="$dispatch('new-task')" data-test="task-new">{{ __('New task') }}</flux:button>
     </x-slot:actions>
 
@@ -246,6 +251,7 @@ new class extends Component {
             </flux:select>
 
             <x-kronofit.filter-chip :active="$overdueOnly" wire:click="$toggle('overdueOnly')" :count="$this->overdueCount ?: null" data-test="task-overdue-filter">{{ __('Overdue') }}</x-kronofit.filter-chip>
+            <x-kronofit.filter-chip :active="$automatedOnly" wire:click="$toggle('automatedOnly')" data-test="task-automated-filter">{{ __('Automated') }}</x-kronofit.filter-chip>
 
             @if ($this->student)
                 <x-kronofit.filter-chip active wire:click="clearStudent" data-test="task-student-filter">

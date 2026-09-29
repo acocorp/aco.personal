@@ -31,6 +31,12 @@
             {{ $dueLabel }}
         </span>
     @endif
+    @if ($task->task_rule_id)
+        <span class="inline-flex items-center gap-1" title="{{ __('Opened by an automation') }}" data-test="task-automated">
+            <flux:icon.bolt variant="micro" class="size-3.5 shrink-0" />
+            <span class="sr-only">{{ __('Opened by an automation') }}</span>
+        </span>
+    @endif
     @if ($recurrence = $task->recurrenceLabel())
         <span class="inline-flex items-center gap-1" title="{{ $recurrence }}">
             <flux:icon.arrow-path variant="micro" class="size-3.5 shrink-0" />

@@ -75,7 +75,7 @@ new class extends Component {
     public function task(): ?Task
     {
         return $this->taskUlid
-            ? Task::query()->with(['attachments.author:id,name', 'comments.author:id,name', 'author:id,name', 'completer:id,name'])->where('ulid', $this->taskUlid)->first()
+            ? Task::query()->with(['attachments.author:id,name', 'comments.author:id,name', 'author:id,name', 'completer:id,name', 'rule:id,title'])->where('ulid', $this->taskUlid)->first()
             : null;
     }
 
@@ -354,8 +354,17 @@ new class extends Component {
                 </div>
                 <p class="mt-0.5 text-xs text-ink-subtle">
                     <x-kronofit.meta :items="[
-                        $task->author ? __('Created by :name on :date', ['name' => $task->author->name, 'date' => $task->created_at->format('d/m/Y')]) : __('Created on :date', ['date' => $task->created_at->format('d/m/Y')]),
-                        $task->isDone() && $task->completed_at ? ($task->completer ? __('Done by :name on :date', ['name' => $task->completer->name, 'date' => $task->completed_at->format('d/m/Y')]) : __('Done on :date', ['date' => $task->completed_at->format('d/m/Y')])) : null,
+                        match (true) {
+                            $task->task_rule_id !== null => __('Opened by an automation on :date', ['date' => $task->created_at->format('d/m/Y')]),
+                            $task->author !== null => __('Created by :name on :date', ['name' => $task->author->name, 'date' => $task->created_at->format('d/m/Y')]),
+                            default => __('Created on :date', ['date' => $task->created_at->format('d/m/Y')]),
+                        },
+                        match (true) {
+                            ! $task->isDone() || $task->completed_at === null => null,
+                            $task->resolved_automatically => __('Resolved on its own on :date', ['date' => $task->completed_at->format('d/m/Y')]),
+                            $task->completer !== null => __('Done by :name on :date', ['name' => $task->completer->name, 'date' => $task->completed_at->format('d/m/Y')]),
+                            default => __('Done on :date', ['date' => $task->completed_at->format('d/m/Y')]),
+                        },
                     ]" />
                 </p>
             @else

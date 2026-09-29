@@ -23,6 +23,7 @@ use App\Models\User;
 use App\Services\ExerciseCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
@@ -225,5 +226,67 @@ describe('running on its own', function () {
         phaseFor($this->student, '2026-10-15', 30);
 
         expect(Task::query()->open()->count())->toBe(1);
+    });
+});
+
+describe('the automations page', function () {
+    it('lets owners and admins switch, edit, add, delete and run the rules', function () {
+        $phaseRule = taskRule('phase_ending');
+
+        Livewire::test('pages::tasks.rules')
+            ->assertSee(['Phase ends within 7 days, or already ended', 'Opens: Clone the phase of {aluno}'])
+            ->call('toggle', taskRule('absent')->ulid)
+            ->call('edit', $phaseRule->ulid)
+            ->set('params.days', 10)
+            ->set('title', 'Renovar {aluno}')
+            ->set('hasDue', false)
+            ->call('save')
+            ->assertHasNoErrors()
+            ->call('create')
+            ->set('trigger', 'absent')
+            ->assertSet('title', 'Contact {aluno}')
+            ->set('params.days', 30)
+            ->set('assignTo', 'member')
+            ->call('save')
+            ->assertHasErrors(['assigneeId' => 'required'])
+            ->set('assignTo', 'none')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->call('runNow')
+            ->assertDispatched('toast-show');
+
+        expect(taskRule('absent')->enabled)->toBeTrue()
+            ->and($phaseRule->fresh()->only(['params', 'title', 'due_in_days']))->toBe(['params' => ['days' => 10], 'title' => 'Renovar {aluno}', 'due_in_days' => null])
+            ->and(TaskRule::query()->where('trigger', 'absent')->latest('id')->first()->params)->toBe(['days' => 30])
+            ->and(TaskRule::count())->toBe(6);
+
+        Livewire::test('pages::tasks.rules')->call('edit', $phaseRule->ulid)->call('delete');
+
+        expect(TaskRule::count())->toBe(5);
+    });
+
+    it('shows the rules to members, read only', function () {
+        $member = User::factory()->create();
+        $this->team->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $member->switchTeam($this->team);
+        $this->actingAs($member->fresh());
+
+        Livewire::test('pages::tasks.rules')
+            ->assertSeeHtml('data-test="rules-read-only"')
+            ->assertDontSeeHtml('data-test="rule-toggle"')
+            ->call('toggle', taskRule('absent')->ulid)
+            ->assertForbidden();
+    });
+
+    it('marks automated tasks on the board and filters them', function () {
+        onlyRule('without_phase');
+        reconcileTeam();
+        app(SaveTask::class)->handle($this->owner, ['title' => 'Manual', 'description' => 'x', 'priority' => 2]);
+
+        Livewire::test('pages::tasks.index')
+            ->assertSeeHtml('data-test="task-automated"')
+            ->set('automatedOnly', true)
+            ->assertSee('Create a phase for João Silva')
+            ->assertDontSee('Manual');
     });
 });
