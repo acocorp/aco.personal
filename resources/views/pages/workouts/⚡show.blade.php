@@ -175,9 +175,13 @@ new class extends Component {
 
 <x-kronofit.page :title="$workout->title()">
     <x-slot:context>
-        <flux:link :href="route('students.show', $student)" wire:navigate variant="subtle" class="truncate text-sm">{{ $student->name }}</flux:link>
+        <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="shrink-0 text-sm">{{ __('Students') }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
-        <flux:link :href="route('programs.show', ['student' => $student, 'program' => $program])" wire:navigate variant="subtle" class="truncate text-sm">{{ $program->name }}</flux:link>
+        <flux:link :href="route('students.show', $student)" wire:navigate variant="subtle" class="min-w-0 truncate text-sm">{{ $student->name }}</flux:link>
+        <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
+        <flux:link :href="route('students.show', $student).'#fases'" wire:navigate variant="subtle" class="shrink-0 text-sm" data-test="crumb-phases">{{ __('Phases') }}</flux:link>
+        <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
+        <flux:link :href="route('programs.show', ['student' => $student, 'program' => $program])" wire:navigate variant="subtle" class="min-w-0 truncate text-sm" data-test="crumb-phase">{{ $program->name }}</flux:link>
     </x-slot:context>
 
     <x-slot:badges>

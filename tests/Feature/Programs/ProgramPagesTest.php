@@ -88,6 +88,21 @@ describe('creating a phase', function () {
 });
 
 describe('phase page', function () {
+    it('leads back through the student\'s phases, and the workout through its phase', function () {
+        $program = makeProgram($this->student);
+        $workout = app(AddWorkout::class)->handle($program, 'Superiores', Weekday::Monday);
+        $phasesUrl = e(route('students.show', ['current_team' => $this->owner->currentTeam->slug, 'student' => $this->student->ulid]).'#fases');
+
+        phasePage($program)
+            ->assertSeeInOrder(['Students', $this->student->name, 'Phases'])
+            ->assertSeeHtml('href="'.$phasesUrl.'"');
+
+        Livewire::test('pages::workouts.show', ['student' => $this->student, 'program' => $program, 'workout' => $workout])
+            ->assertSeeInOrder(['Students', $this->student->name, 'Phases', 'Hipertrofia'])
+            ->assertSeeHtml('href="'.$phasesUrl.'"')
+            ->assertSeeHtml('data-test="crumb-phase"');
+    });
+
     it('starts empty and adds a named workout for a weekday', function () {
         $program = makeProgram($this->student);
 
