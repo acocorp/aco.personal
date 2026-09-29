@@ -62,6 +62,21 @@ enum DurationUnit: string
     }
 
     /**
+     * The same day this many units later: a task every 2 weeks from 28/09 comes back on
+     * 12/10; every month from 31/01, on 28/02.
+     */
+    public function after(CarbonInterface $date, int $amount): CarbonInterface
+    {
+        $day = $date->copy()->startOfDay();
+
+        return match ($this) {
+            self::Days => $day->addDays($amount),
+            self::Weeks => $day->addWeeks($amount),
+            self::Months => $day->addMonthsNoOverflow($amount),
+        };
+    }
+
+    /**
      * How many of this unit come closest to a phase from one date to another, both
      * included, between 1 and the most the unit allows. Switching units keeps the
      * period: 4 weeks from 28/09 become 28 days, or 1 month.

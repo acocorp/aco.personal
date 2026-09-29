@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\SharedLinkController;
+use App\Http\Controllers\TaskAttachmentController;
 use App\Http\Middleware\EnsureTeamMembership;
 use App\Models\ShareLink;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +38,8 @@ Route::prefix('{current_team}')
         Route::livewire('profiles', 'pages::profiles.index')->name('profiles.index');
         Route::livewire('exercises', 'pages::exercises.index')->name('exercises.index');
         Route::livewire('agenda', 'pages::agenda.index')->name('agenda.index');
+
+        Route::get('tasks/{task}/attachments/{attachment}', TaskAttachmentController::class)->scopeBindings()->name('tasks.attachments.show');
     });
 
 require __DIR__.'/settings.php';

@@ -38,6 +38,17 @@ return [
             'report' => false,
         ],
 
+        // Files attached to tasks, encrypted by the app and never served directly
+        // (TaskAttachmentController hands them out). A disk of their own, so they
+        // can move to S3 alone.
+        'task_files' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/task-files'),
+            'serve' => false,
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
