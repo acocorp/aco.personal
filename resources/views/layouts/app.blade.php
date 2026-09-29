@@ -8,11 +8,14 @@
     // The agenda flags phases to renew on top; the menu counts them.
     $phasesToRenew = app(App\Actions\Agenda\FindPhasesToRenew::class)->count($user);
     $canManageProfiles = $user->can('create', App\Models\ProfileTemplate::class);
+    // Your open tasks, on the Tasks item.
+    $myTasks = App\Models\Task::query()->open()->where('assignee_id', $user->id)->count();
 
     $navigation = [
         __('Day to day') => [
             ['route' => 'dashboard', 'match' => 'dashboard', 'icon' => 'home', 'label' => __('Dashboard'), 'short' => __('Home'), 'test' => 'nav-dashboard'],
             ['route' => 'agenda.index', 'match' => 'agenda.*', 'icon' => 'calendar-days', 'label' => __('Agenda'), 'badge' => $phasesToRenew ?: null, 'test' => 'nav-agenda'],
+            ['route' => 'tasks.index', 'match' => 'tasks.*', 'icon' => 'check-circle', 'label' => __('Tasks'), 'badge' => $myTasks ?: null, 'test' => 'nav-tasks'],
             ['route' => 'students.index', 'match' => ['students.*', 'programs.*', 'workouts.*', 'sessions.*'], 'icon' => 'users', 'label' => __('Students'), 'test' => 'nav-students'],
         ],
         __('Training') => [

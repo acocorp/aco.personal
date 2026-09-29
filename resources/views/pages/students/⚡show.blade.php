@@ -143,7 +143,10 @@ new class extends Component {
         <x-kronofit.tab-panel name="acompanhamento" first>
             {{-- On phones "What I need to know" follows Recent: the columns stack in this order. --}}
             <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
-                <livewire:pages::students.follow-up :student="$student" :key="'follow-up-'.$student->ulid" />
+                <div class="min-w-0 space-y-8">
+                    <livewire:pages::students.follow-up :student="$student" :key="'follow-up-'.$student->ulid" />
+                    <livewire:pages::students.tasks-panel :student="$student" :key="'tasks-'.$student->ulid" />
+                </div>
                 <livewire:pages::students.memory :student="$student" :key="'memory-'.$student->ulid" />
             </div>
         </x-kronofit.tab-panel>
@@ -229,4 +232,5 @@ new class extends Component {
 
     <livewire:pages::students.session-drawer :student="$student" />
     <livewire:pages::students.consent-dialog :student="$student" />
+    <livewire:pages::tasks.task-drawer />
 </x-kronofit.page>

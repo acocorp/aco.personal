@@ -39,6 +39,7 @@ Route::prefix('{current_team}')
         Route::livewire('exercises', 'pages::exercises.index')->name('exercises.index');
         Route::livewire('agenda', 'pages::agenda.index')->name('agenda.index');
 
+        Route::livewire('tasks', 'pages::tasks.index')->name('tasks.index');
         Route::get('tasks/{task}/attachments/{attachment}', TaskAttachmentController::class)->scopeBindings()->name('tasks.attachments.show');
     });
 
