@@ -486,7 +486,7 @@ final class StudentContext
                 weight: RecentWeight::Normal,
                 at: $program->created_at ?? now(),
                 key: 'phase-'.$program->ulid,
-                title: $program->renewed_from_id ? __('Phase renewed: :name', ['name' => $program->name]) : __('Phase created: :name', ['name' => $program->name]),
+                title: $program->renewed_from_id ? __('Phase cloned: :name', ['name' => $program->name]) : __('Phase created: :name', ['name' => $program->name]),
                 context: $program->starts_on->format('d/m').'–'.$program->ends_on->format('d/m/Y'),
                 program: $program,
             ));

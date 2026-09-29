@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DurationUnit;
 use App\Enums\ProgramStatus;
 use App\Enums\StudentStatus;
 use Carbon\CarbonInterface;
@@ -23,12 +24,14 @@ use Illuminate\Support\Carbon;
  * @property string $ulid
  * @property int $student_id
  * @property int|null $renewed_from_id
+ * @property int|null $user_id
+ * @property int|null $program_template_id
  * @property string $name
  * @property Carbon $starts_on
  * @property Carbon $ends_on
  * @property int|null $duration_days
  */
-#[Fillable(['name', 'starts_on', 'ends_on', 'duration_days', 'renewed_from_id'])]
+#[Fillable(['name', 'starts_on', 'ends_on', 'duration_days', 'renewed_from_id', 'user_id', 'program_template_id'])]
 class Program extends Model
 {
     use HasUlids;
@@ -79,6 +82,42 @@ class Program extends Model
     }
 
     /**
+     * Who created, applied or renewed it. Empty for phases made before this was kept.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * The schedule it was applied from, while that schedule exists (the id stays
+     * after it is deleted, so the phase still reads as applied).
+     *
+     * @return BelongsTo<ProgramTemplate, $this>
+     */
+    public function template(): BelongsTo
+    {
+        return $this->belongsTo(ProgramTemplate::class, 'program_template_id');
+    }
+
+    /**
+     * Where it came from, when not made from scratch: "Renewed", "From the schedule
+     * Hypertrophy", or "From a schedule" once that schedule is deleted. Who did it is
+     * the author. Needs template loaded to avoid a query.
+     */
+    public function source(): ?string
+    {
+        return match (true) {
+            $this->renewed_from_id !== null => (string) __('Cloned'),
+            $this->program_template_id === null => null,
+            $this->template !== null => (string) __('From the schedule :name', ['name' => $this->template->name]),
+            default => (string) __('From a schedule'),
+        };
+    }
+
+    /**
      * Phases that call for a new one: the student's latest phase, ending within
      * EXPIRING_DAYS or already over, for a student still active. Renewing adds a
      * later phase, which takes the student off this list.
@@ -117,6 +156,16 @@ class Program extends Model
         $today = ($today ?? now())->copy()->startOfDay();
 
         return max(0, (int) $today->diffInDays($this->ends_on, false));
+    }
+
+    /**
+     * Its length as said: "8 weeks", "1 month", "45 days".
+     */
+    public function lengthLabel(): string
+    {
+        [$unit, $amount] = DurationUnit::fit($this->starts_on, $this->ends_on);
+
+        return $unit->count($amount);
     }
 
     /**

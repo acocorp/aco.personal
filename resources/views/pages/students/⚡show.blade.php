@@ -1,11 +1,9 @@
 <?php
 
 use App\Enums\AppointmentStatus;
-use App\Enums\ProgramStatus;
 use App\Enums\StudentStatus;
 use App\Livewire\Concerns\InteractsWithTeamPersonals;
 use App\Models\Appointment;
-use App\Models\Program;
 use App\Models\Student;
 use App\Services\StudentContext;
 use Illuminate\Support\Collection;
@@ -17,9 +15,10 @@ use Livewire\Component;
 /**
  * A student's profile, the personal's operational memory of them. The header says
  * who they are; Follow-up (students.follow-up beside students.memory) says what
- * needs the personal, what the student does now and what happened lately. Training,
- * History, Progress and Details keep their own panels. The logged workout drawer
- * and the consent dialog sit outside the tabs, so any tab can open them.
+ * needs the personal, what the student does now and what happened lately. Phases
+ * (students.phases-panel), History, Progress and Details keep their own panels.
+ * The logged workout drawer and the consent dialog sit outside the tabs, so any
+ * tab can open them.
  */
 new class extends Component {
     use InteractsWithTeamPersonals;
@@ -40,12 +39,12 @@ new class extends Component {
     }
 
     /**
-     * @return Collection<int, Program>
+     * Phases on now or coming, the count on the Phases tab.
      */
     #[Computed]
-    public function programs(): Collection
+    public function phasesOnCount(): int
     {
-        return $this->student->programs()->withCount('workouts')->get();
+        return $this->student->programs()->where('ends_on', '>=', now()->toDateString())->count();
     }
 
     /**
@@ -135,7 +134,7 @@ new class extends Component {
         :live="['acompanhamento']"
         :tabs="[
             'acompanhamento' => [__('Follow-up'), $this->context->actionCount()],
-            'treinos' => [__('Training'), $this->programs->count()],
+            'fases' => [__('Phases'), $this->phasesOnCount],
             'historico' => __('History'),
             'evolucao' => __('Progress'),
             'dados' => __('Data'),
@@ -149,39 +148,8 @@ new class extends Component {
             </div>
         </x-kronofit.tab-panel>
 
-        <x-kronofit.tab-panel name="treinos">
-            <x-kronofit.section :title="__('Programs')" :description="__('Workouts with a validity period. Renew when they expire.')">
-                @if ($canEdit)
-                    <x-slot:actions>
-                        <flux:button size="sm" icon="plus" :href="route('programs.create', $student)" wire:navigate>{{ __('New program') }}</flux:button>
-                    </x-slot:actions>
-                @endif
-
-                @if ($this->programs->isEmpty())
-                    <x-kronofit.empty-state icon="clipboard-document-list" :title="__('No programs yet.')" :description="__('A phase groups the workouts of a period, each planned for a weekday.')" />
-                @else
-                    <x-kronofit.rows data-test="student-programs">
-                        @foreach ($this->programs as $program)
-                            @php
-                                $status = $program->status();
-                            @endphp
-                            <x-kronofit.row :href="route('programs.show', ['student' => $student, 'program' => $program])" wire:key="program-{{ $program->ulid }}">
-                                {{ $program->name }}
-                                <x-slot:meta>
-                                    <span class="tabular-nums">{{ $program->starts_on->format('d/m') }} – {{ $program->ends_on->format('d/m/Y') }}</span>
-                                    · {{ trans_choice(':count workout|:count workouts', $program->workouts_count) }}
-                                    @if (in_array($status, [ProgramStatus::Active, ProgramStatus::Expiring], true))
-                                        · {{ trans_choice(':count day left|:count days left', $program->daysLeft()) }}
-                                    @endif
-                                </x-slot:meta>
-                                <x-slot:trailing>
-                                    <x-kronofit.status :value="$status" />
-                                </x-slot:trailing>
-                            </x-kronofit.row>
-                        @endforeach
-                    </x-kronofit.rows>
-                @endif
-            </x-kronofit.section>
+        <x-kronofit.tab-panel name="fases">
+            <livewire:pages::students.phases-panel :student="$student" :key="'phases-'.$student->ulid" />
         </x-kronofit.tab-panel>
 
         <x-kronofit.tab-panel name="historico">

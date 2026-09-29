@@ -3,6 +3,7 @@
 namespace App\Actions\Programs;
 
 use App\Models\Program;
+use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -14,24 +15,32 @@ class RenewProgram
     }
 
     /**
-     * Copy a program with all its workouts into a new period of the same length.
+     * Copy a program with all its workouts into a new phase for the same student.
      *
-     * The copy starts the day after the original ends, or today if it already
-     * expired, so renewing early never overlaps and renewing late never backdates.
+     * By default it goes at the end of the student's line, for the same length: the
+     * day after the phase ending last, or today when none is on. Renewing early, or
+     * renewing an old phase while another is on, makes it the next phase instead of
+     * an overlap; renewing late never backdates. A start and end given win.
      */
-    public function handle(Program $program, ?CarbonInterface $today = null): Program
-    {
-        $today = ($today ?? now())->copy()->startOfDay();
-        $startsOn = $program->ends_on->copy()->addDay()->max($today);
-        $length = $program->lengthInDays();
+    public function handle(
+        Program $program,
+        ?CarbonInterface $today = null,
+        ?User $author = null,
+        ?CarbonInterface $startsOn = null,
+        ?CarbonInterface $endsOn = null,
+    ): Program {
+        $startsOn = $startsOn?->copy()->startOfDay() ?? $program->student->nextPhaseStartsOn($today);
+        $custom = $endsOn !== null;
+        $endsOn = $endsOn?->copy()->startOfDay() ?? $startsOn->copy()->addDays($program->lengthInDays() - 1);
 
-        return DB::transaction(function () use ($program, $startsOn, $length) {
+        return DB::transaction(function () use ($program, $author, $startsOn, $endsOn, $custom) {
             $renewal = $program->student->programs()->create([
                 'name' => $program->name,
                 'starts_on' => $startsOn,
-                'ends_on' => $startsOn->copy()->addDays($length - 1),
-                'duration_days' => $program->duration_days,
+                'ends_on' => $endsOn,
+                'duration_days' => $custom ? null : $program->duration_days,
                 'renewed_from_id' => $program->id,
+                'user_id' => $author?->id,
             ]);
 
             $this->copyWorkouts->handle($program, $renewal);

@@ -101,6 +101,33 @@ class Student extends Model
     }
 
     /**
+     * The phase a new one goes after: the one ending last, while it has not ended.
+     * Null when nothing is on or coming, so a new phase starts today.
+     */
+    public function phaseToFollow(?CarbonInterface $today = null): ?Program
+    {
+        $today = ($today ?? now())->copy()->startOfDay();
+
+        return $this->programs()->reorder()
+            ->where('ends_on', '>=', $today->toDateString())
+            ->orderByDesc('ends_on')
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    /**
+     * Where a new phase starts: the day after the phase to follow, or today. A phase
+     * added while one is on becomes the next one instead of overlapping it.
+     */
+    public function nextPhaseStartsOn(?CarbonInterface $today = null): CarbonInterface
+    {
+        $today = ($today ?? now())->copy()->startOfDay();
+        $last = $this->phaseToFollow($today);
+
+        return $last ? $last->ends_on->copy()->addDay() : $today;
+    }
+
+    /**
      * @return HasMany<Program, $this>
      */
     public function programs(): HasMany

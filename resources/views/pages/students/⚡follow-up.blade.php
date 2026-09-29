@@ -90,9 +90,9 @@ new class extends Component {
         $program = $this->student->programs()->where('ulid', $ulid)->firstOrFail();
         Gate::authorize('update', $program);
 
-        $renewal = $renew->handle($program);
+        $renewal = $renew->handle($program, author: Auth::user());
 
-        Flux::toast(variant: 'success', text: __(':name: phase renewed from :date.', [
+        Flux::toast(variant: 'success', text: __(':name: phase cloned, starting :date.', [
             'name' => $this->student->name,
             'date' => $renewal->starts_on->format('d/m/Y'),
         ]));

@@ -2,6 +2,7 @@
 
 use App\Actions\Programs\AddWorkout;
 use App\Actions\Programs\AddWorkoutItem;
+use App\Actions\Programs\CreateProgram;
 use App\Actions\ProgramTemplates\ApplyProgramTemplate;
 use App\Enums\TeamRole;
 use App\Enums\Weekday;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Models\Workout;
 use App\Services\ExerciseCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -84,7 +86,9 @@ describe('library', function () {
             ->assertSee('2 workouts')
             ->assertSeeInOrder(['A', 'Costas + Pernas', 'B', 'Pernas'])
             ->assertSee('hipertrofia · iniciante')
-            ->assertSee('By Ana Personal');
+            ->assertSeeHtml('data-test="phase-card-author"')
+            ->assertSee('Ana Personal')
+            ->assertSeeHtml('data-test="phase-card-created"');
     });
 
     it('searches by name, description or tag, and filters by tag', function () {
@@ -131,7 +135,7 @@ describe('library', function () {
         hypertrophyTemplate($this->owner);
 
         Livewire::test('pages::templates.index')
-            ->assertSeeHtml('data-test="template-cover"')
+            ->assertSeeHtml('data-test="phase-card-cover"')
             ->assertSeeHtml('https://cdn.test/images/lat-pulldown.jpg')
             ->assertSeeHtml('https://cdn.test/images/leg-extensions.jpg');
     });
@@ -313,9 +317,9 @@ describe('applying to a student', function () {
 
         templatePage($template)
             ->call('startApply')
-            ->assertSet('applyAmount', 8)
-            ->assertSet('applyUnit', 'weeks')
-            ->assertSet('applyEndsOn', '')
+            ->assertSet('durationAmount', 8)
+            ->assertSet('durationUnit', 'weeks')
+            ->assertSet('endsOn', '')
             ->call('apply')
             ->assertHasErrors(['studentUlid'])
             ->set('studentSearch', 'joão')
@@ -323,7 +327,7 @@ describe('applying to a student', function () {
             ->call('pickStudent', $this->student->ulid)
             ->assertSeeHtml('data-test="apply-student"')
             ->set('startsOn', '2026-10-05')
-            ->set('applyAmount', 8)
+            ->set('durationAmount', 8)
             ->call('apply')
             ->assertHasNoErrors()
             ->assertRedirect();
@@ -389,9 +393,9 @@ describe('applying to a student', function () {
             ->call('startApply')
             ->call('pickStudent', $this->student->ulid)
             ->set('startsOn', '2026-09-28')
-            ->set('applyUnit', $unit)
-            ->set('applyAmount', $amount)
-            ->assertSeeHtml('data-test="apply-ends-hint"')
+            ->set('durationUnit', $unit)
+            ->set('durationAmount', $amount)
+            ->assertSeeHtml('data-test="period-ends-hint"')
             ->call('apply')
             ->assertHasNoErrors();
 
@@ -402,17 +406,40 @@ describe('applying to a student', function () {
         'months' => ['months', 2, '2026-11-27'],
     ]);
 
+    it('starts after the student\'s phase on, and keeps who applied it and from where', function () {
+        $this->travelTo(Carbon::parse('2026-10-15 09:00'));
+        app(CreateProgram::class)->handle($this->student, ['name' => 'Adaptação', 'startsOn' => '2026-10-01', 'validity' => 'days', 'days' => 30]);
+        $template = hypertrophyTemplate($this->owner);
+
+        templatePage($template)
+            ->call('startApply')
+            ->call('pickStudent', $this->student->ulid)
+            ->assertSet('startsOn', '2026-10-31')
+            ->call('apply')
+            ->assertHasNoErrors();
+
+        $program = $this->student->programs()->where('program_template_id', $template->id)->sole();
+
+        expect($program->starts_on->toDateString())->toBe('2026-10-31')
+            ->and($program->user_id)->toBe($this->owner->id)
+            ->and($program->source())->toBe('From the schedule Hipertrofia · Iniciante');
+
+        $template->delete();
+
+        expect($program->fresh()->source())->toBe('From a schedule');
+    });
+
     it('takes an end date instead, starting from the end the duration gave', function () {
         templatePage(hypertrophyTemplate($this->owner))
             ->call('startApply')
             ->call('pickStudent', $this->student->ulid)
             ->set('startsOn', '2026-09-28')
-            ->set('applyAmount', 4)
-            ->set('applyUnit', 'date')
-            ->assertSet('applyEndsOn', '2026-10-25')
-            ->assertSeeHtml('data-test="apply-ends-on"')
-            ->assertDontSeeHtml('data-test="apply-ends-hint"')
-            ->set('applyEndsOn', '2026-12-15')
+            ->set('durationAmount', 4)
+            ->set('durationUnit', 'date')
+            ->assertSet('endsOn', '2026-10-25')
+            ->assertSeeHtml('data-test="period-ends-on"')
+            ->assertDontSeeHtml('data-test="period-ends-hint"')
+            ->set('endsOn', '2026-12-15')
             ->call('apply')
             ->assertHasNoErrors();
 
@@ -423,16 +450,16 @@ describe('applying to a student', function () {
         templatePage(hypertrophyTemplate($this->owner))
             ->call('startApply')
             ->set('startsOn', '2026-09-28')
-            ->set('applyAmount', 4)
-            ->set('applyUnit', 'days')
-            ->assertSet('applyAmount', 28)
-            ->set('applyUnit', 'months')
-            ->assertSet('applyAmount', 1)
-            ->set('applyUnit', 'date')
-            ->assertSet('applyEndsOn', '2026-10-27')
-            ->set('applyEndsOn', '2026-11-08')
-            ->set('applyUnit', 'weeks')
-            ->assertSet('applyAmount', 6);
+            ->set('durationAmount', 4)
+            ->set('durationUnit', 'days')
+            ->assertSet('durationAmount', 28)
+            ->set('durationUnit', 'months')
+            ->assertSet('durationAmount', 1)
+            ->set('durationUnit', 'date')
+            ->assertSet('endsOn', '2026-10-27')
+            ->set('endsOn', '2026-11-08')
+            ->set('durationUnit', 'weeks')
+            ->assertSet('durationAmount', 6);
     });
 
     it('refuses a missing end, one before the start, or a phase over a year', function () {
@@ -440,14 +467,14 @@ describe('applying to a student', function () {
             ->call('startApply')
             ->call('pickStudent', $this->student->ulid)
             ->set('startsOn', '2026-09-28')
-            ->set('applyUnit', 'date');
+            ->set('durationUnit', 'date');
 
-        $page->set('applyEndsOn', '')->call('apply')->assertHasErrors(['applyEndsOn' => 'required']);
-        $page->set('applyEndsOn', '2026-09-27')->call('apply')->assertHasErrors(['applyEndsOn' => 'after_or_equal']);
-        $page->set('applyEndsOn', '2027-09-28')->call('apply')->assertHasErrors(['applyEndsOn' => 'before_or_equal']);
-        $page->set('applyUnit', 'days')->set('applyAmount', 400)->call('apply')
-            ->assertHasErrors(['applyAmount' => 'max'])
-            ->assertHasNoErrors('applyEndsOn');
+        $page->set('endsOn', '')->call('apply')->assertHasErrors(['endsOn' => 'required']);
+        $page->set('endsOn', '2026-09-27')->call('apply')->assertHasErrors(['endsOn' => 'after_or_equal']);
+        $page->set('endsOn', '2027-09-28')->call('apply')->assertHasErrors(['endsOn' => 'before_or_equal']);
+        $page->set('durationUnit', 'days')->set('durationAmount', 400)->call('apply')
+            ->assertHasErrors(['durationAmount' => 'max'])
+            ->assertHasNoErrors('endsOn');
 
         expect($this->student->programs()->count())->toBe(0);
     });

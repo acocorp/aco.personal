@@ -99,6 +99,7 @@ aparece quando o conteúdo precisa dela.
 | `stepper`, `reorder-list`, `reorder-handle` | portados do ui-lab (ver abaixo) |
 | `workout.activation-map` | boneco de um treino: tom por quantidade de exercícios com a área como principal (1, 2, 3+), auxiliar à parte e mais fraco; toque ou hover mostra os exercícios, chips repetem em texto |
 | `workout.exercise-list` | exercícios de um treino só para leitura (quem não edita, páginas públicas) |
+| `workout.phase-card` | uma fase ou um cronograma numa lista: capa com as fotos dos exercícios, treinos A/B/C com miniaturas, quem criou (avatar e nome) e 📅 data de criação; o card todo abre (`href` ou `action`), ações à direita |
 | `livewire:exercise-picker` | seletor de exercícios dos montadores de treino: o catálogo com a busca e os filtros da aba Exercícios (`FiltersExerciseCatalog`), num `dialog` xl; "Adicionar" manda `exercise-picked` para a página |
 | `nav-item`, `user-menu`, `brand`, `logo-mark` | casca |
 

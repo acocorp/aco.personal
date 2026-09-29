@@ -4,6 +4,7 @@ use App\Actions\Programs\CreateProgram;
 use App\Models\Program;
 use App\Models\Student;
 use Flux\Flux;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
@@ -41,7 +42,7 @@ new class extends Component {
             'endsOn' => ['required_if:validity,date', 'nullable', 'date', 'after_or_equal:startsOn'],
         ]);
 
-        $program = $createProgram->handle($this->student, $validated);
+        $program = $createProgram->handle($this->student, $validated, Auth::user());
 
         Flux::toast(variant: 'success', text: __('Phase created. Now add its workouts.'));
 
@@ -56,9 +57,11 @@ new class extends Component {
 
 <x-kronofit.page width="form" :title="__('New program')" :description="__('For :name. You add its workouts, and the day of each one, right after.', ['name' => $student->name])">
     <x-slot:context>
-        <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="text-sm">{{ __('Students') }}</flux:link>
-        <flux:icon.chevron-right variant="micro" class="size-3.5" />
-        <flux:link :href="route('students.show', $student)" wire:navigate variant="subtle" class="truncate text-sm">{{ $student->name }}</flux:link>
+        <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="shrink-0 text-sm">{{ __('Students') }}</flux:link>
+        <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
+        <flux:link :href="route('students.show', $student)" wire:navigate variant="subtle" class="min-w-0 truncate text-sm">{{ $student->name }}</flux:link>
+        <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
+        <flux:link :href="route('students.show', $student).'#fases'" wire:navigate variant="subtle" class="shrink-0 text-sm" data-test="crumb-phases">{{ __('Phases') }}</flux:link>
     </x-slot:context>
 
     <form wire:submit="save">

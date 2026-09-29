@@ -1,7 +1,7 @@
 {{--
     One event of "Recent" (App\Data\RecentItem): its type (and author), the main
     line, its context and a quote of up to two lines. Workouts open the logged
-    workout drawer, sessions open the agenda's drawer, phases the Training tab.
+    workout drawer, sessions open the agenda's drawer, phases the Phases tab.
 --}}
 @props(['item', 'student'])
 
@@ -34,7 +34,7 @@
             @elseif ($item->appointment)
                 <a href="{{ route('agenda.index', ['visao' => 'dia', 'data' => $item->appointment->starts_at->toDateString(), 'atendimento' => $item->appointment->ulid]) }}" wire:navigate class="{{ $titleClass }} {{ $interactive }}">{{ $item->title }}</a>
             @elseif ($item->program)
-                <a href="#treinos" class="{{ $titleClass }} {{ $interactive }}">{{ $item->title }}</a>
+                <a href="#fases" class="{{ $titleClass }} {{ $interactive }}">{{ $item->title }}</a>
             @else
                 <span class="{{ $titleClass }}">{{ $item->title }}</span>
             @endif

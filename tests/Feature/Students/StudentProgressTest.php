@@ -77,7 +77,7 @@ it('shows the progress on the student page', function () {
 it('opens on its tabs, with the follow-up first', function () {
     $this->get(route('students.show', ['current_team' => $this->owner->currentTeam->slug, 'student' => $this->student->ulid]))
         ->assertOk()
-        ->assertSeeInOrder(['data-test="tab-acompanhamento"', 'data-test="tab-treinos"', 'data-test="tab-historico"', 'data-test="tab-evolucao"', 'data-test="tab-dados"'], false)
+        ->assertSeeInOrder(['data-test="tab-acompanhamento"', 'data-test="tab-fases"', 'data-test="tab-historico"', 'data-test="tab-evolucao"', 'data-test="tab-dados"'], false)
         ->assertDontSee('data-test="tab-agenda"', false)
         ->assertSee('What I need to know');
 });

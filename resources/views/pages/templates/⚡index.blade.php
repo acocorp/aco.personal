@@ -143,10 +143,6 @@ new #[Title('Schedules')] class extends Component {
     }
 }; ?>
 
-@php
-    $catalog = app(App\Services\ExerciseCatalog::class);
-@endphp
-
 <x-kronofit.page width="wide" :title="__('Schedules')" :description="__('Training phase templates')">
     <x-slot:actions>
         @can('create', App\Models\ProgramTemplate::class)
@@ -190,80 +186,31 @@ new #[Title('Schedules')] class extends Component {
             @else
                 <ul role="list" class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" wire:loading.class="opacity-60" wire:target="search,toggleTag,clearFilters" data-test="templates">
                     @foreach ($this->templates as $template)
-                        @php
-                            $shown = $template->workouts->take(6);
-                            $more = $template->workouts->count() - $shown->count();
-                            $pictures = $template->workouts->flatMap->items
-                                ->map(fn ($item) => $catalog->thumbnailFor($item->exercise()))
-                                ->filter()->unique()->values();
-                        @endphp
-                        <li wire:key="template-{{ $template->id }}" class="group relative flex gap-4 px-4 py-4 transition-colors duration-150 ease-fluid hover:bg-hover" data-test="template-row">
-                            {{-- A cover from the exercises' pictures: one, or four when there are enough. --}}
-                            <div class="relative grid size-16 shrink-0 grid-cols-2 gap-px overflow-hidden rounded-md bg-line ring-1 ring-line sm:size-20" aria-hidden="true" data-test="template-cover">
-                                @if ($pictures->count() >= 4)
-                                    @foreach ($pictures->take(4) as $src)
-                                        <img src="{{ $src }}" alt="" loading="lazy" decoding="async" class="size-full bg-white object-cover" />
-                                    @endforeach
-                                @elseif ($pictures->isNotEmpty())
-                                    <img src="{{ $pictures->first() }}" alt="" loading="lazy" decoding="async" class="col-span-2 row-span-2 size-full bg-white object-cover" />
-                                @else
-                                    <span class="col-span-2 row-span-2 grid place-items-center bg-surface-2 text-ink-subtle"><flux:icon.rectangle-stack variant="outline" class="size-6" /></span>
-                                @endif
-                            </div>
+                        <x-workout.phase-card
+                            :workouts="$template->workouts"
+                            :title="$template->name"
+                            :href="route('templates.show', $template)"
+                            :meta="[
+                                trans_choice(':count week|:count weeks', $template->duration_weeks),
+                                trans_choice(':count workout|:count workouts', $template->workouts->count()),
+                            ]"
+                            :author="$template->author"
+                            :created-at="$template->created_at"
+                            wire:key="template-{{ $template->id }}"
+                            data-test="template-row"
+                        >
+                            @if ($template->description)
+                                <x-slot:description>
+                                    <p class="mt-0.5 line-clamp-2 text-sm text-ink-muted">{{ $template->description }}</p>
+                                </x-slot:description>
+                            @endif
+                            @if ($template->tags)
+                                <x-slot:tags>
+                                    <span>{{ implode(' · ', $template->tags) }}</span>
+                                </x-slot:tags>
+                            @endif
 
-                            <div class="min-w-0 flex-1 space-y-2">
-                                <div>
-                                    <a href="{{ route('templates.show', $template) }}" wire:navigate class="text-sm font-semibold tracking-wide text-ink uppercase after:absolute after:inset-0 focus-visible:outline-none">{{ $template->name }}</a>
-                                    @if ($template->description)
-                                        <p class="mt-0.5 line-clamp-2 text-sm text-ink-muted">{{ $template->description }}</p>
-                                    @endif
-                                </div>
-
-                                <x-kronofit.meta class="text-xs tabular-nums text-ink-subtle" :items="[
-                                    trans_choice(':count week|:count weeks', $template->duration_weeks),
-                                    trans_choice(':count workout|:count workouts', $template->workouts->count()),
-                                ]" />
-
-                                @if ($shown->isNotEmpty())
-                                    <ul class="space-y-1 text-[13px] text-ink-muted">
-                                        @foreach ($shown as $workout)
-                                            <li class="flex min-w-0 items-center gap-2" wire:key="template-{{ $template->id }}-workout-{{ $workout->id }}">
-                                                <span class="truncate">
-                                                    <span class="font-semibold tabular-nums text-ink">{{ App\Models\ProgramTemplate::letter($loop->index) }}</span>
-                                                    · {{ $workout->title() }}
-                                                </span>
-                                                @if ($workout->items->isNotEmpty())
-                                                    <span class="hidden shrink-0 items-center gap-0.5 sm:flex" aria-hidden="true">
-                                                        @foreach ($workout->items->take(5) as $item)
-                                                            <x-exercise.thumb :exercise="$item->exercise()" size="xs" :interactive="false" wire:key="template-{{ $template->id }}-thumb-{{ $item->id }}" />
-                                                        @endforeach
-                                                        @if ($workout->items->count() > 5)
-                                                            <span class="ps-1 text-2xs tabular-nums text-ink-subtle">+{{ $workout->items->count() - 5 }}</span>
-                                                        @endif
-                                                    </span>
-                                                @endif
-                                            </li>
-                                        @endforeach
-                                        @if ($more > 0)
-                                            <li class="text-ink-subtle">{{ trans_choice('+:count workout|+:count workouts', $more) }}</li>
-                                        @endif
-                                    </ul>
-                                @endif
-
-                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-subtle">
-                                    @if ($template->tags)
-                                        <span>{{ implode(' · ', $template->tags) }}</span>
-                                    @endif
-                                    <span>
-                                        @if ($template->author)
-                                            {{ __('By :name', ['name' => $template->author->name]) }} ·
-                                        @endif
-                                        {{ __('Updated :date', ['date' => $template->updated_at->format('d/m/Y')]) }}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div class="relative z-10 flex shrink-0 items-start gap-1 self-start">
+                            <x-slot:actions>
                                 <flux:button size="sm" :href="route('templates.show', $template)" wire:navigate class="max-sm:hidden">{{ __('Open') }}</flux:button>
                                 @canany(['update', 'delete'], $template)
                                     <flux:dropdown align="end">
@@ -287,8 +234,8 @@ new #[Title('Schedules')] class extends Component {
                                         </flux:menu>
                                     </flux:dropdown>
                                 @endcanany
-                            </div>
-                        </li>
+                            </x-slot:actions>
+                        </x-workout.phase-card>
                     @endforeach
                 </ul>
             @endif

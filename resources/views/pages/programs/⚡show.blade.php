@@ -8,6 +8,7 @@ use App\Models\Student;
 use App\Models\Workout;
 use Flux\Flux;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -130,9 +131,9 @@ new class extends Component {
     {
         Gate::authorize('update', $this->program);
 
-        $renewal = $renew->handle($this->program);
+        $renewal = $renew->handle($this->program, author: Auth::user());
 
-        Flux::toast(variant: 'success', text: __('Program renewed from :date.', ['date' => $renewal->starts_on->format('d/m/Y')]));
+        Flux::toast(variant: 'success', text: __('Phase cloned. It starts on :date.', ['date' => $renewal->starts_on->format('d/m/Y')]));
 
         $this->redirectRoute('programs.show', ['student' => $this->student, 'program' => $renewal], navigate: true);
     }
@@ -162,9 +163,11 @@ new class extends Component {
 
 <x-kronofit.page :title="$program->name">
     <x-slot:context>
-        <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="text-sm">{{ __('Students') }}</flux:link>
-        <flux:icon.chevron-right variant="micro" class="size-3.5" />
-        <flux:link :href="route('students.show', $student)" wire:navigate variant="subtle" class="truncate text-sm">{{ $student->name }}</flux:link>
+        <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="shrink-0 text-sm">{{ __('Students') }}</flux:link>
+        <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
+        <flux:link :href="route('students.show', $student)" wire:navigate variant="subtle" class="min-w-0 truncate text-sm">{{ $student->name }}</flux:link>
+        <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
+        <flux:link :href="route('students.show', $student).'#fases'" wire:navigate variant="subtle" class="shrink-0 text-sm" data-test="crumb-phases">{{ __('Phases') }}</flux:link>
     </x-slot:context>
 
     <x-slot:badges>
@@ -185,7 +188,7 @@ new class extends Component {
             @if ($this->workouts->isNotEmpty())
                 <flux:button size="sm" icon="clipboard-document-check" :href="route('sessions.create', $student)" wire:navigate>{{ __('Log workout') }}</flux:button>
             @endif
-            <flux:button size="sm" icon="arrow-path" wire:click="renew" wire:kf-confirm.safe="{{ __('Create a copy of this program for the next period?') }}" data-confirm-label="{{ __('Renew') }}" data-test="program-renew">{{ __('Renew') }}</flux:button>
+            <flux:button size="sm" icon="document-duplicate" wire:click="renew" wire:kf-confirm.safe="{{ __('Create a copy of this program for the next period?') }}" data-confirm-label="{{ __('Clone') }}" data-test="program-renew">{{ __('Clone') }}</flux:button>
             <flux:dropdown align="end">
                 <flux:button size="sm" icon="ellipsis-horizontal" :aria-label="__('More actions')" />
                 <flux:menu>
