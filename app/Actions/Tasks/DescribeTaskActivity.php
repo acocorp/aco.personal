@@ -19,8 +19,12 @@ class DescribeTaskActivity
         $name = (string) $activity->getProperty('name');
 
         return match ($activity->event) {
-            'created' => __('Created the task'),
-            'updated' => $this->describeChanges($activity),
+            'created' => ($rule = $activity->getProperty('rule'))
+                ? __('Opened by the automation ":rule"', ['rule' => (string) $rule])
+                : __('Created the task'),
+            'updated' => $activity->getProperty('resolved')
+                ? __('Closed on its own: it was resolved')
+                : $this->describeChanges($activity),
             'commented' => __('Commented'),
             'attachment_added' => __('Attached :name', ['name' => $name]),
             'attachment_removed' => __('Removed :name', ['name' => $name]),

@@ -6,6 +6,7 @@ use App\Concerns\BelongsToTeam;
 use App\Enums\DurationUnit;
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
+use App\Models\Scopes\TeamScope;
 use Carbon\CarbonInterface;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -45,6 +47,8 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int|null $program_id
  * @property int|null $workout_id
  * @property int|null $recurred_from_id
+ * @property int|null $task_rule_id
+ * @property bool $resolved_automatically
  * @property int|null $created_by
  * @property Carbon|null $completed_at
  * @property int|null $completed_by
@@ -53,7 +57,7 @@ use Spatie\Activitylog\Support\LogOptions;
 #[Fillable([
     'title', 'description', 'status', 'priority', 'position', 'assignee_id', 'due_on',
     'recurrence_unit', 'recurrence_every', 'student_id', 'program_id', 'workout_id',
-    'recurred_from_id', 'created_by', 'completed_at', 'completed_by',
+    'recurred_from_id', 'task_rule_id', 'created_by', 'completed_at', 'completed_by', 'resolved_automatically',
 ])]
 class Task extends Model
 {
@@ -90,6 +94,30 @@ class Task extends Model
             ->logOnly(['title', 'status', 'priority', 'assignee_id', 'due_on'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
+    }
+
+    /**
+     * Marks the history of tasks the system opened or closed, so it reads as such.
+     */
+    public function beforeActivityLogged(Activity $activity, string $eventName): void
+    {
+        if ($eventName === 'created' && $this->task_rule_id !== null) {
+            $activity->properties = $activity->properties->put('rule', $this->rule()->withoutGlobalScope(TeamScope::class)->value('title'));
+        }
+
+        if ($eventName === 'updated' && $this->resolved_automatically && $this->wasChanged('resolved_automatically')) {
+            $activity->properties = $activity->properties->put('resolved', true);
+        }
+    }
+
+    /**
+     * The automation that opened it, while it exists.
+     *
+     * @return BelongsTo<TaskRule, $this>
+     */
+    public function rule(): BelongsTo
+    {
+        return $this->belongsTo(TaskRule::class, 'task_rule_id');
     }
 
     /**
@@ -236,6 +264,7 @@ class Task extends Model
             'recurrence_unit' => DurationUnit::class,
             'recurrence_every' => 'integer',
             'completed_at' => 'datetime',
+            'resolved_automatically' => 'boolean',
         ];
     }
 }

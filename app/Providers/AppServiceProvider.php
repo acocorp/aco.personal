@@ -3,12 +3,20 @@
 namespace App\Providers;
 
 use App\Actions\ProfileTemplates\CreateDefaultProfileTemplates;
+use App\Actions\Tasks\CreateDefaultTaskRules;
+use App\Jobs\ReconcileStudentTasks;
+use App\Models\Appointment;
+use App\Models\Program;
 use App\Models\ProgramTemplate;
+use App\Models\Student;
 use App\Models\Team;
 use App\Models\Workout;
+use App\Models\WorkoutItem;
+use App\Models\WorkoutSession;
 use App\Services\ExerciseCatalog;
 use App\Services\KronofitGymApi;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +42,16 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
-        Team::created(fn (Team $team) => app(CreateDefaultProfileTemplates::class)->handle($team));
+        Team::created(function (Team $team) {
+            app(CreateDefaultProfileTemplates::class)->handle($team);
+            app(CreateDefaultTaskRules::class)->handle($team);
+        });
+
+        // A change to a student's data reconciles their automated tasks (ReconcileStudentTasks).
+        foreach ([Student::class, Program::class, Workout::class, WorkoutItem::class, WorkoutSession::class, Appointment::class] as $model) {
+            $model::saved(fn (Model $record) => ReconcileStudentTasks::after($record));
+            $model::deleted(fn (Model $record) => ReconcileStudentTasks::after($record));
+        }
 
         // Short names for what a share link points to, so a class rename does not break links.
         Relation::morphMap([

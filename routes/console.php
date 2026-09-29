@@ -20,3 +20,9 @@ Schedule::call(function () {
         ->where('expires_at', '<', now()->subDays(ShareLink::KEEP_EXPIRED_DAYS))
         ->delete();
 })->daily()->description('Delete share links expired long ago');
+
+// Automations: open and close the teams' automated tasks to match the data.
+Schedule::command('tasks:reconcile')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping()
+    ->when(fn () => (bool) config('tasks.automations'));
