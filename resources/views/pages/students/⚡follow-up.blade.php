@@ -92,7 +92,7 @@ new class extends Component {
 
         $renewal = $renew->handle($program, author: Auth::user());
 
-        Flux::toast(variant: 'success', text: __(':name: phase renewed from :date.', [
+        Flux::toast(variant: 'success', text: __(':name: phase cloned, starting :date.', [
             'name' => $this->student->name,
             'date' => $renewal->starts_on->format('d/m/Y'),
         ]));

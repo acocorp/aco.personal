@@ -85,12 +85,12 @@
                                 variant="primary"
                                 :class="$button"
                                 wire:click="renew('{{ $program->ulid }}')"
-                                wire:kf-confirm.safe="{{ __('Renew :name?', ['name' => $program->name]) }}"
+                                wire:kf-confirm.safe="{{ __('Clone :name?', ['name' => $program->name]) }}"
                                 data-confirm-body="{{ __('Same workouts, starting on :date.', ['date' => $renewsFrom->format('d/m/Y')]) }}"
-                                data-confirm-label="{{ __('Renew') }}"
+                                data-confirm-label="{{ __('Clone') }}"
                                 data-attention-primary
                                 data-test="attention-renew"
-                            >{{ __('Renew phase') }}</flux:button>
+                            >{{ __('Clone phase') }}</flux:button>
                             <flux:button size="sm" variant="ghost" :class="$button" :href="route('programs.create', $student)" wire:navigate>{{ __('New program') }}</flux:button>
                         </div>
                         @break
@@ -164,11 +164,11 @@
                             type="button"
                             class="{{ $link }}"
                             wire:click="renew('{{ $program->ulid }}')"
-                            wire:kf-confirm.safe="{{ __('Renew :name?', ['name' => $program->name]) }}"
+                            wire:kf-confirm.safe="{{ __('Clone :name?', ['name' => $program->name]) }}"
                             data-confirm-body="{{ __('Same workouts, starting on :date.', ['date' => $renewsFrom->format('d/m/Y')]) }}"
-                            data-confirm-label="{{ __('Renew') }}"
+                            data-confirm-label="{{ __('Clone') }}"
                             data-test="attention-renew"
-                        >{{ __('Renew phase') }}</button>
+                        >{{ __('Clone phase') }}</button>
                         @break
                     @case(App\Data\AttentionItem::ABSENT)
                         @if ($whatsapp = $student->whatsappUrl())

@@ -133,7 +133,7 @@ new class extends Component {
 
         $renewal = $renew->handle($this->program, author: Auth::user());
 
-        Flux::toast(variant: 'success', text: __('Program renewed from :date.', ['date' => $renewal->starts_on->format('d/m/Y')]));
+        Flux::toast(variant: 'success', text: __('Phase cloned. It starts on :date.', ['date' => $renewal->starts_on->format('d/m/Y')]));
 
         $this->redirectRoute('programs.show', ['student' => $this->student, 'program' => $renewal], navigate: true);
     }
@@ -186,7 +186,7 @@ new class extends Component {
             @if ($this->workouts->isNotEmpty())
                 <flux:button size="sm" icon="clipboard-document-check" :href="route('sessions.create', $student)" wire:navigate>{{ __('Log workout') }}</flux:button>
             @endif
-            <flux:button size="sm" icon="arrow-path" wire:click="renew" wire:kf-confirm.safe="{{ __('Create a copy of this program for the next period?') }}" data-confirm-label="{{ __('Renew') }}" data-test="program-renew">{{ __('Renew') }}</flux:button>
+            <flux:button size="sm" icon="document-duplicate" wire:click="renew" wire:kf-confirm.safe="{{ __('Create a copy of this program for the next period?') }}" data-confirm-label="{{ __('Clone') }}" data-test="program-renew">{{ __('Clone') }}</flux:button>
             <flux:dropdown align="end">
                 <flux:button size="sm" icon="ellipsis-horizontal" :aria-label="__('More actions')" />
                 <flux:menu>

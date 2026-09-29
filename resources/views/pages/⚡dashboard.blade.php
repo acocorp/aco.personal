@@ -152,7 +152,7 @@ new #[Title('Dashboard')] class extends Component {
 
         $renewal = $renew->handle($program, author: Auth::user());
 
-        Flux::toast(variant: 'success', text: __(':name: phase renewed from :date.', [
+        Flux::toast(variant: 'success', text: __(':name: phase cloned, starting :date.', [
             'name' => $program->student?->name,
             'date' => $renewal->starts_on->format('d/m/Y'),
         ]));
@@ -346,7 +346,7 @@ new #[Title('Dashboard')] class extends Component {
                                 </x-slot:meta>
                                 @can('update', $program)
                                     <x-slot:trailing>
-                                        <flux:button size="xs" wire:click="renew('{{ $program->ulid }}')" wire:kf-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $program->student?->name]) }}" data-confirm-label="{{ __('Renew') }}" data-test="dashboard-renew">{{ __('Renew') }}</flux:button>
+                                        <flux:button size="xs" wire:click="renew('{{ $program->ulid }}')" wire:kf-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $program->student?->name]) }}" data-confirm-label="{{ __('Clone') }}" data-test="dashboard-renew">{{ __('Clone') }}</flux:button>
                                     </x-slot:trailing>
                                 @endcan
                             </x-kronofit.row>

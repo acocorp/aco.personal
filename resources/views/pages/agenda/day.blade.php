@@ -65,7 +65,7 @@
                         @if ($event->attention)
                             @can('update', $event->program)
                                 <x-slot:trailing>
-                                    <flux:button size="xs" icon="arrow-path" wire:click="renewPhase('{{ $event->program->ulid }}')" wire:kf-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $event->title]) }}" data-confirm-label="{{ __('Renew') }}">{{ __('Renew') }}</flux:button>
+                                    <flux:button size="xs" icon="document-duplicate" wire:click="renewPhase('{{ $event->program->ulid }}')" wire:kf-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $event->title]) }}" data-confirm-label="{{ __('Clone') }}">{{ __('Clone') }}</flux:button>
                                 </x-slot:trailing>
                             @endcan
                         @endif

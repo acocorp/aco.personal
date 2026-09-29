@@ -324,7 +324,7 @@ new #[Title('Agenda')] class extends Component {
 
         $renewal = $renew->handle($program, author: Auth::user());
 
-        Flux::toast(variant: 'success', text: __(':name: phase renewed from :date.', [
+        Flux::toast(variant: 'success', text: __(':name: phase cloned, starting :date.', [
             'name' => $program->student?->name,
             'date' => $renewal->starts_on->format('d/m/Y'),
         ]));
@@ -533,7 +533,7 @@ new #[Title('Agenda')] class extends Component {
                             <span class="flex gap-1">
                                 <flux:button size="xs" variant="ghost" :href="route('programs.show', ['student' => $program->student, 'program' => $program])" wire:navigate>{{ __('See phase') }}</flux:button>
                                 @can('update', $program)
-                                    <flux:button size="xs" icon="arrow-path" wire:click="renewPhase('{{ $program->ulid }}')" wire:kf-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $program->student?->name]) }}" data-confirm-label="{{ __('Renew') }}" data-test="agenda-renew">{{ __('Renew') }}</flux:button>
+                                    <flux:button size="xs" icon="document-duplicate" wire:click="renewPhase('{{ $program->ulid }}')" wire:kf-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $program->student?->name]) }}" data-confirm-label="{{ __('Clone') }}" data-test="agenda-renew">{{ __('Clone') }}</flux:button>
                                 @endcan
                             </span>
                         </li>
