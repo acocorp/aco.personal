@@ -1,4 +1,4 @@
-{{-- The mark of the brand, in currentColor. Still the starter kit's drawing: replace this file when KronoFit has its own. --}}
+{{-- The mark of the brand, in currentColor. Still the starter kit's drawing: replace this file when aço.personal has its own. --}}
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 42" aria-hidden="true" {{ $attributes }}>
     <path
         fill="currentColor"

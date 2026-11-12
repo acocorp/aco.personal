@@ -25,7 +25,7 @@
             </main>
 
             <footer class="mt-12 border-t border-line pt-4 text-xs text-ink-subtle">
-                {{ __('Shared with :app. Read only.', ['app' => config('app.name', 'KronoFit')]) }}
+                {{ __('Shared with :app. Read only.', ['app' => config('app.name', 'aço.personal')]) }}
             </footer>
         </div>
 

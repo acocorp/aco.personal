@@ -1,12 +1,12 @@
-# KronoFit Design System
+# aço.personal Design System
 
-A interface inteira do KronoFit é feita de três camadas. Nenhuma página inventa botão,
+A interface inteira do aço.personal é feita de três camadas. Nenhuma página inventa botão,
 card, espaçamento ou cabeçalho próprio: se falta uma peça, ela entra aqui.
 
 ```
 Flux UI (primitivas: button, input, select, checkbox, radio, switch, modal, dropdown, tooltip, toast)
   ↓ tema só pelos pontos oficiais: escala zinc + cores accent (resources/css/app.css)
-KronoFit (resources/views/components/aco/*)
+aço.personal (resources/views/components/aco/*)
   ↓
 Componentes de domínio (components/exercise, student, agenda, workout, auth)
   ↓
@@ -14,7 +14,7 @@ Páginas Livewire (resources/views/pages)
 ```
 
 Por que assim: o Flux dá acessibilidade, teclado e integração com o Livewire; a identidade
-vem dos tokens e dos componentes KronoFit por cima. Sem overrides nem `!important` sobre o
+vem dos tokens e dos componentes aço.personal por cima. Sem overrides nem `!important` sobre o
 Flux. As poucas regras que ajustam primitivas ficam juntas no fim de `app.css`, sem camada
 (`@layer`), para vencer os utilitários do Flux sem `!important`.
 
@@ -36,7 +36,7 @@ vale a escolha em Aparência, "Sistema" incluso).
 | `text-ink` / `text-ink-muted` / `text-ink-subtle` | texto principal / secundário / metadado |
 | `bg-hover` / `bg-selected` | linha sob o ponteiro / item atual ou selecionado |
 | `text-success` `text-warning` `text-danger` `text-info` | texto de status, um tom por modo |
-| `outline-focus` e o utilitário `focus-ring` | foco de teclado nos controles do KronoFit |
+| `outline-focus` e o utilitário `focus-ring` | foco de teclado nos controles do aço.personal |
 | `eyebrow` | rótulo de 11px em caixa alta (grupos, colunas, campos densos) |
 | `text-2xs` | 11px |
 | `ease-fluid` | a única curva de transição (a do ui-lab) |
@@ -70,7 +70,7 @@ em texto, então não se confunde com "evitar". O boneco das listas (`--bm-*`) c
 Sem cards dentro de cards: seções são blocos sem borda; a superfície (`panel`, `rows`) só
 aparece quando o conteúdo precisa dela.
 
-## Componentes KronoFit
+## Componentes aço.personal
 
 | Componente | Para quê |
 |---|---|
@@ -120,7 +120,7 @@ Gavetas e diálogos que mais de uma aba abre ficam **fora das abas**, no nível 
 
 ### Confirmação
 
-Ação destrutiva ou que cria algo em lote pede confirmação no diálogo do KronoFit, nunca no
+Ação destrutiva ou que cria algo em lote pede confirmação no diálogo do aço.personal, nunca no
 `confirm()` do navegador:
 
 ```blade
@@ -167,7 +167,7 @@ resultado (empty-state com "Limpar filtros"), erro de API (`alert` warning), suc
 ## Componentes do ui-lab
 
 Referência de interação: [xevrion/ui-lab](https://github.com/xevrion/ui-lab) (MIT, © 2026 Yash Bavadiya).
-O ui-lab é React; o KronoFit porta o comportamento para Blade + Alpine quando o Flux não tem
+O ui-lab é React; o aço.personal porta o comportamento para Blade + Alpine quando o Flux não tem
 a peça, preservando teclado, ARIA e `prefers-reduced-motion`, com o cabeçalho de licença:
 
 ```blade

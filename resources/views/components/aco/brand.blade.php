@@ -1,4 +1,4 @@
-{{-- The KronoFit lockup: the mark in a square and the name. compact: the mark only (the tablet rail). --}}
+{{-- The aço.personal lockup: the mark in a square and the name. compact: the mark only (the tablet rail). --}}
 @props([
     'href' => null,
     'compact' => false,
@@ -13,5 +13,5 @@
     <span class="grid size-7 shrink-0 place-items-center rounded-md bg-ink text-canvas">
         <x-aco.logo-mark class="size-4" />
     </span>
-    <span @class(['truncate text-[15px] font-semibold tracking-tight text-ink', 'sr-only' => $compact])>{{ config('app.name', 'KronoFit') }}</span>
+    <span @class(['truncate text-[15px] font-semibold tracking-tight text-ink', 'sr-only' => $compact])>{{ config('app.name', 'aço.personal') }}</span>
 </{{ $tag }}>

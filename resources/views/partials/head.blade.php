@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#f6f6f6" media="(prefers-color-scheme: light)" />
 
 <title>
-    {{ filled($title ?? null) ? __($title).' · '.config('app.name', 'KronoFit') : config('app.name', 'KronoFit') }}
+    {{ filled($title ?? null) ? __($title).' · '.config('app.name', 'aço.personal') : config('app.name', 'aço.personal') }}
 </title>
 
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -15,7 +15,7 @@
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 
-{{-- KronoFit is dark first: a first visit starts dark; after that, the choice in Appearance (system included) holds. --}}
+{{-- aço.personal is dark first: a first visit starts dark; after that, the choice in Appearance (system included) holds. --}}
 <script>
     try {
         if (localStorage.getItem('aco.appearance') === null) {

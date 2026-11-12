@@ -8,10 +8,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * KronoFit design system: tokens. See docs/design-system.md.
+ * aço.personal design system: tokens. See docs/design-system.md.
  *
  * Flux is themed only through its own extension points: the neutral `zinc`
- * scale and the `accent` colors. Everything KronoFit draws on top uses the
+ * scale and the `accent` colors. Everything aço.personal draws on top uses the
  * semantic tokens below (bg-canvas, bg-surface, border-line, text-ink...),
  * which switch between light and dark on their own, so views need no dark: variants.
  */
@@ -192,7 +192,7 @@
     }
 }
 
-/* Keyboard focus for KronoFit's own controls; Flux controls bring theirs. */
+/* Keyboard focus for aço.personal's own controls; Flux controls bring theirs. */
 @utility focus-ring {
     &:focus-visible {
         outline: 2px solid var(--aco-focus);
@@ -211,7 +211,7 @@
 }
 
 /*
- * Flux primitives, tuned to KronoFit's density: a tighter label and a visible
+ * Flux primitives, tuned to aço.personal's density: a tighter label and a visible
  * focus ring on text controls. Unlayered on purpose, so Flux's utilities give
  * way without !important. Keep this list short.
  */

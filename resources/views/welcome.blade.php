@@ -1,4 +1,4 @@
-{{-- The public front door: what KronoFit is, and the way in. --}}
+{{-- The public front door: what aço.personal is, and the way in. --}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
     <head>
@@ -49,7 +49,7 @@
                 </dl>
             </main>
 
-            <footer class="text-xs text-ink-subtle">© {{ now()->year }} {{ config('app.name', 'KronoFit') }}</footer>
+            <footer class="text-xs text-ink-subtle">© {{ now()->year }} {{ config('app.name', 'aço.personal') }}</footer>
         </div>
 
         @fluxScripts

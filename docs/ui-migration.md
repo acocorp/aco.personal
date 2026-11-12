@@ -1,4 +1,4 @@
-# Migração da UI para o KronoFit Design System
+# Migração da UI para o aço.personal Design System
 
 Registro da auditoria da interface anterior e das decisões da migração. O design
 system em si está em [`design-system.md`](design-system.md).

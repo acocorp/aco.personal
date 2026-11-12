@@ -59,7 +59,7 @@ new class extends Component {
         <x-aco.dialog name="health-consent" :title="__('Record consent')" focusable>
             <form wire:submit="recordConsent" class="space-y-4">
                 <p class="text-sm text-ink-muted">
-                    {{ $minor ? __('This student is under :age. Brazilian law (LGPD) requires the consent of a parent or legal guardian.', ['age' => App\Models\Student::ADULT_AGE]) : __('KronoFit will store health information about this student, such as injuries and restrictions. Brazilian law (LGPD) requires their consent.') }}
+                    {{ $minor ? __('This student is under :age. Brazilian law (LGPD) requires the consent of a parent or legal guardian.', ['age' => App\Models\Student::ADULT_AGE]) : __('aço.personal will store health information about this student, such as injuries and restrictions. Brazilian law (LGPD) requires their consent.') }}
                 </p>
 
                 <flux:checkbox

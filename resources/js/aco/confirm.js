@@ -1,4 +1,4 @@
-// KronoFit's confirmation dialog, in place of the browser's confirm().
+// aço.personal's confirmation dialog, in place of the browser's confirm().
 //
 // A Livewire action asks first with wire:aco-confirm, the way wire:confirm does:
 //

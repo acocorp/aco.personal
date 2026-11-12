@@ -1,5 +1,5 @@
 #!/bin/sh
-# Cria o banco de testes do KronoFit e o banco/usuário isolado da aco_api.
+# Cria o banco de testes do aço.personal e o banco/usuário isolado da aco_api.
 set -e
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-SQL
