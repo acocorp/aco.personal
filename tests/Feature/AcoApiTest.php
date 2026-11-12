@@ -1,6 +1,6 @@
 <?php
 
-use App\Services\KronofitGymApi;
+use App\Services\AcoApi;
 use Illuminate\Support\Facades\Http;
 
 function fakeMuscles(): void
@@ -16,7 +16,7 @@ function fakeMuscles(): void
 describe('gym api client', function () {
     it('caches the catalog', function () {
         fakeMuscles();
-        $api = app(KronofitGymApi::class);
+        $api = app(AcoApi::class);
 
         $api->muscles();
         $api->muscles();
@@ -32,7 +32,7 @@ describe('gym api client', function () {
                 ->push(null, 500)
                 ->push([['id' => '1', 'nome' => 'Lombar', 'slug' => 'lombar', 'grupo' => 'costas']]),
         ]);
-        $api = app(KronofitGymApi::class);
+        $api = app(AcoApi::class);
 
         expect($api->muscles())->toBeEmpty()
             ->and($api->muscles())->toHaveCount(1);

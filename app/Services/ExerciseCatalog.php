@@ -32,7 +32,7 @@ class ExerciseCatalog
     /** @var Collection<string, list<string>>|null */
     private ?Collection $aliases = null;
 
-    public function __construct(private KronofitGymApi $api)
+    public function __construct(private AcoApi $api)
     {
         //
     }

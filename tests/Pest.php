@@ -46,14 +46,14 @@ expect()->extend('toBeOne', function () {
 */
 
 /**
- * Fakes kronofit_gym_api with a tiny catalog: three muscles and four exercises,
+ * Fakes aco_api with a tiny catalog: three muscles and four exercises,
  * split across two pages to exercise pagination. Pictures cover every case:
  * the pulldown has both, the squat only a GIF, the leg extension only a still
  * image and the deadlift none. Equipment: cable, machine and two barbells.
  * The squat is intermediate, the rest beginner; the deadlift has no mechanic.
  * The catalog merged "wide-grip-lat-pulldown" into the pulldown.
  */
-function fakeKronofitGymApi(): void
+function fakeAcoApi(): void
 {
     $muscle = fn (string $slug, string $name, string $group) => ['id' => $slug, 'nome' => $name, 'nomeEn' => null, 'slug' => $slug, 'grupo' => $group];
     $lombar = $muscle('lombar', 'Lombar', 'costas');

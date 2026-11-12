@@ -1,3 +1,5 @@
+name: aco-personal
+
 services:
   app:
     build:
@@ -53,19 +55,19 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: ${DB_DATABASE:-kronofit}
-      POSTGRES_USER: ${DB_USERNAME:-kronofit}
+      POSTGRES_DB: ${DB_DATABASE:-aco_personal}
+      POSTGRES_USER: ${DB_USERNAME:-aco_personal}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
-      KRONOFIT_GYM_API_DB_NAME: ${KRONOFIT_GYM_API_DB_NAME:-kronofit_gym_api}
-      KRONOFIT_GYM_API_DB_USER: ${KRONOFIT_GYM_API_DB_USER:-kronofit_gym_api}
-      KRONOFIT_GYM_API_DB_PASSWORD: ${KRONOFIT_GYM_API_DB_PASSWORD:-kronofit_gym_api}
+      ACO_API_DB_NAME: ${ACO_API_DB_NAME:-aco_api}
+      ACO_API_DB_USER: ${ACO_API_DB_USER:-aco_api}
+      ACO_API_DB_PASSWORD: ${ACO_API_DB_PASSWORD:-aco_api}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     ports:
       - "127.0.0.1:${DB_FORWARD_PORT:-5440}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-kronofit}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-aco_personal}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -73,14 +75,14 @@ services:
   redis:
     image: redis:7-alpine
 
-  kronofit-gym-api:
-    build: ${KRONOFIT_GYM_API_PATH:-../kronofit-gym-api}
+  aco-api:
+    build: ${ACO_API_PATH:-../aco.api}
     environment:
-      DATABASE_URL: postgres://${KRONOFIT_GYM_API_DB_USER:-kronofit_gym_api}:${KRONOFIT_GYM_API_DB_PASSWORD:-kronofit_gym_api}@postgres:5432/${KRONOFIT_GYM_API_DB_NAME:-kronofit_gym_api}
+      DATABASE_URL: postgres://${ACO_API_DB_USER:-aco_api}:${ACO_API_DB_PASSWORD:-aco_api}@postgres:5432/${ACO_API_DB_NAME:-aco_api}
       PORT: 3000
       NODE_ENV: production
     ports:
-      - "127.0.0.1:${KRONOFIT_GYM_API_FORWARD_PORT:-3010}:3000"
+      - "127.0.0.1:${ACO_API_FORWARD_PORT:-3010}:3000"
     depends_on:
       postgres:
         condition: service_healthy

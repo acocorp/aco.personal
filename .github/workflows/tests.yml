@@ -23,13 +23,13 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_DB: kronofit_test
-          POSTGRES_USER: kronofit
+          POSTGRES_DB: aco_personal_test
+          POSTGRES_USER: aco_personal
           POSTGRES_PASSWORD: secret
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U kronofit"
+          --health-cmd "pg_isready -U aco_personal"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -40,7 +40,7 @@ jobs:
 
     env:
       DB_HOST: 127.0.0.1
-      DB_DATABASE: kronofit_test
+      DB_DATABASE: aco_personal_test
       REDIS_HOST: 127.0.0.1
 
     steps:

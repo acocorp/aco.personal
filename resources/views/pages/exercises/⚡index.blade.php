@@ -6,7 +6,7 @@ use App\Livewire\Concerns\InteractsWithTeamPersonals;
 use App\Models\CustomExercise;
 use App\Models\ExerciseAlias;
 use App\Services\ExerciseCatalog;
-use App\Services\KronofitGymApi;
+use App\Services\AcoApi;
 use Flux\Flux;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -108,7 +108,7 @@ new #[Title('Exercises')] class extends Component {
     #[Computed]
     public function musclesByGroup(): Collection
     {
-        return app(KronofitGymApi::class)->muscles()->groupBy('group')->sortKeys();
+        return app(AcoApi::class)->muscles()->groupBy('group')->sortKeys();
     }
 
     #[Computed]
@@ -158,7 +158,7 @@ new #[Title('Exercises')] class extends Component {
         $exercise = $this->editingId ? CustomExercise::findOrFail($this->editingId) : null;
         $exercise ? Gate::authorize('update', $exercise) : Gate::authorize('create', CustomExercise::class);
 
-        $muscles = app(KronofitGymApi::class)->muscles()->keyBy('slug');
+        $muscles = app(AcoApi::class)->muscles()->keyBy('slug');
 
         $this->validate([
             'name' => [
@@ -455,7 +455,7 @@ new #[Title('Exercises')] class extends Component {
                     @foreach (['primaryMuscles' => [__('Main muscles'), __('Used to warn about restrictions.')], 'auxMuscles' => [__('Auxiliary muscles'), __('Stabilizers and helpers.')]] as $model => [$label, $description])
                         <flux:checkbox.group wire:model="{{ $model }}" :label="$label" :description="$description" class="grid gap-2">
                             @foreach ($this->musclesByGroup as $groupSlug => $muscles)
-                                <div class="eyebrow pt-2">{{ App\Services\KronofitGymApi::groupLabel($groupSlug) }}</div>
+                                <div class="eyebrow pt-2">{{ App\Services\AcoApi::groupLabel($groupSlug) }}</div>
                                 @foreach ($muscles as $muscle)
                                     <flux:checkbox :value="$muscle['slug']" :label="$muscle['name']" />
                                 @endforeach

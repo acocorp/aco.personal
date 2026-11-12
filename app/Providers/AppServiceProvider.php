@@ -13,8 +13,8 @@ use App\Models\Team;
 use App\Models\Workout;
 use App\Models\WorkoutItem;
 use App\Models\WorkoutSession;
+use App\Services\AcoApi;
 use App\Services\ExerciseCatalog;
-use App\Services\KronofitGymApi;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -31,7 +31,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // One instance per request, so the catalog and aliases are loaded once.
-        $this->app->scoped(KronofitGymApi::class);
+        $this->app->scoped(AcoApi::class);
         $this->app->scoped(ExerciseCatalog::class);
     }
 

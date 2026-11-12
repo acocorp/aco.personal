@@ -2,16 +2,16 @@
 
 namespace App\Console\Commands;
 
-use App\Services\KronofitGymApi;
+use App\Services\AcoApi;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('catalog:warm')]
-#[Description('Refresh the cached exercise catalog from kronofit_gym_api')]
+#[Description('Refresh the cached exercise catalog from aco_api')]
 class WarmExerciseCatalog extends Command
 {
-    public function handle(KronofitGymApi $api): int
+    public function handle(AcoApi $api): int
     {
         $api->flush();
 
@@ -19,7 +19,7 @@ class WarmExerciseCatalog extends Command
         $exercises = $api->exercises()->count();
 
         if ($exercises === 0) {
-            $this->error('Could not load the catalog from kronofit_gym_api.');
+            $this->error('Could not load the catalog from aco_api.');
 
             return self::FAILURE;
         }
