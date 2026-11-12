@@ -104,7 +104,7 @@ new class extends Component {
         <div class="min-w-0">
             <a href="{{ route('students.show', $student) }}" wire:navigate class="block truncate font-medium text-ink hover:underline focus-ring">{{ $student->name }}</a>
             <div class="truncate text-xs text-ink-subtle">
-                <x-kronofit.meta :items="[$student->status->label(), $student->age() !== null ? trans_choice(':count year|:count years', $student->age()) : null]" />
+                <x-aco.meta :items="[$student->status->label(), $student->age() !== null ? trans_choice(':count year|:count years', $student->age()) : null]" />
             </div>
         </div>
     </div>
@@ -144,7 +144,7 @@ new class extends Component {
                             <span class="block truncate font-medium text-ink">{{ $program->name }}</span>
                             <span class="block text-xs tabular-nums text-ink-subtle">{{ $program->starts_on->format('d/m/y') }} – {{ $program->ends_on->format('d/m/y') }} · {{ trans_choice(':count workout|:count workouts', $program->workouts_count) }}</span>
                         </span>
-                        <x-kronofit.status :value="$program->status()" />
+                        <x-aco.status :value="$program->status()" />
                     </a>
                 </li>
             @empty
@@ -157,7 +157,7 @@ new class extends Component {
         <ul class="space-y-1.5" data-test="summary-sessions">
             @forelse ($this->sessions as $session)
                 <li wire:key="summary-session-{{ $session->ulid }}" class="flex items-center gap-2">
-                    <x-kronofit.status-icon :status="$session->status" />
+                    <x-aco.status-icon :status="$session->status" />
                     <span class="min-w-0 flex-1 truncate text-ink">{{ $session->workout_label }}</span>
                     <span class="shrink-0 text-xs tabular-nums text-ink-subtle">
                         {{ $session->performed_on->format('d/m') }}@if ($session->difficulty) · {{ $session->difficulty->value }}/5 @endif
@@ -172,7 +172,7 @@ new class extends Component {
 
     <x-student.summary-section :title="__('Frequency')">
         <div class="space-y-3" data-test="summary-frequency">
-            <x-kronofit.bars
+            <x-aco.bars
                 class="h-16"
                 :label="trans_choice(':count workout in the last 30 days.|:count workouts in the last 30 days.', $frequency['last30'])"
                 :bars="array_map(fn ($week) => [__('Week of :date', ['date' => $week['start']->format('d/m')]), $week['count']], $frequency['weeks'])"
@@ -197,7 +197,7 @@ new class extends Component {
             @forelse ($student->restrictions as $restriction)
                 <li wire:key="summary-restriction-{{ $restriction->id }}">
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <x-kronofit.status :value="$restriction->severity" />
+                        <x-aco.status :value="$restriction->severity" />
                         <span class="font-medium text-ink">{{ $restriction->target_name }}</span>
                     </div>
                     @if ($restriction->note)
@@ -216,7 +216,7 @@ new class extends Component {
             @if ($student->tags->isNotEmpty())
                 <div class="flex flex-wrap gap-1">
                     @foreach ($student->tags as $tag)
-                        <x-kronofit.badge wire:key="summary-tag-{{ $tag->id }}">{{ $tag->name }}</x-kronofit.badge>
+                        <x-aco.badge wire:key="summary-tag-{{ $tag->id }}">{{ $tag->name }}</x-aco.badge>
                     @endforeach
                 </div>
             @endif

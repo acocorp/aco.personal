@@ -16,7 +16,7 @@ enum RestrictionSeverity: string
     }
 
     /**
-     * Tone of the severity badge (components/kronofit/badge).
+     * Tone of the severity badge (components/aco/badge).
      */
     public function tone(): string
     {

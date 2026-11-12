@@ -47,13 +47,13 @@ new class extends Component {
     }
 }; ?>
 
-<x-kronofit.dialog :name="$modalName" size="sm" :title="__('Cancel invitation')" :description="__('Are you sure you want to cancel the invitation for :email?', ['email' => $invitationEmail])" focusable>
+<x-aco.dialog :name="$modalName" size="sm" :title="__('Cancel invitation')" :description="__('Are you sure you want to cancel the invitation for :email?', ['email' => $invitationEmail])" focusable>
     <form wire:submit="cancelInvitation">
-        <x-kronofit.form-actions>
+        <x-aco.form-actions>
             <flux:modal.close>
                 <flux:button variant="filled">{{ __('Keep invitation') }}</flux:button>
             </flux:modal.close>
             <flux:button variant="danger" type="submit" data-test="cancel-invitation-confirm">{{ __('Cancel invitation') }}</flux:button>
-        </x-kronofit.form-actions>
+        </x-aco.form-actions>
     </form>
-</x-kronofit.dialog>
+</x-aco.dialog>

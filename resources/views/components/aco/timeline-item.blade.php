@@ -1,5 +1,5 @@
 {{--
-    One entry of a kronofit.timeline: when and by whom on top, what below.
+    One entry of a aco.timeline: when and by whom on top, what below.
     strong: the dot is solid (something written, like a note), otherwise hollow (a recorded event).
 --}}
 @props([

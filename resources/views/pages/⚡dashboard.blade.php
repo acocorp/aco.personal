@@ -233,7 +233,7 @@ new #[Title('Dashboard')] class extends Component {
     $showsPersonals = $this->managesTeam && $this->personals->count() > 1;
 @endphp
 
-<x-kronofit.page width="wide" :title="$this->greeting()">
+<x-aco.page width="wide" :title="$this->greeting()">
     <x-slot:meta>
         <span class="first-letter:uppercase">{{ now()->translatedFormat('l, d \d\e F') }}</span>
     </x-slot:meta>
@@ -248,25 +248,25 @@ new #[Title('Dashboard')] class extends Component {
     <livewire:pages::teams.pending-invitations-modal />
 
     <div class="mb-8 grid grid-cols-2 divide-line overflow-hidden rounded-lg border border-line bg-surface max-lg:[&>*:nth-child(-n+2)]:border-b max-lg:[&>*:nth-child(odd)]:border-e lg:grid-cols-4 lg:divide-x" data-test="dashboard-stats">
-        <x-kronofit.stat
+        <x-aco.stat
             :label="__('Today')"
             :value="$open->count()"
             :hint="$open->isEmpty() ? __('No sessions') : __(':done of :total done', ['done' => $done, 'total' => $open->count()])"
             :href="route('agenda.index', ['visao' => 'dia'])"
         />
-        <x-kronofit.stat
+        <x-aco.stat
             :label="__('Needs you')"
             :value="$attention"
             :tone="$attention > 0 ? 'warning' : null"
             :hint="$attention > 0 ? __('See the list below') : __('All caught up')"
         />
-        <x-kronofit.stat
+        <x-aco.stat
             :label="__('Active students')"
             :value="$this->counts['students']"
             :hint="trans_choice(':count without a phase|:count without a phase', $this->counts['withoutPhase'])"
             :href="route('students.index')"
         />
-        <x-kronofit.stat
+        <x-aco.stat
             :label="__('Workouts this week')"
             :value="$this->counts['week']"
             :hint="__('Logged since Monday')"
@@ -275,33 +275,33 @@ new #[Title('Dashboard')] class extends Component {
 
     <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div class="min-w-0 space-y-8">
-            <x-kronofit.section :title="__('Today')" :count="$today->count()">
+            <x-aco.section :title="__('Today')" :count="$today->count()">
                 <x-slot:actions>
                     @if ($open->isNotEmpty())
-                        <x-kronofit.progress :value="$done / $open->count() * 100" tone="success" :label="__(':done of :total done', ['done' => $done, 'total' => $open->count()])" class="w-24" />
+                        <x-aco.progress :value="$done / $open->count() * 100" tone="success" :label="__(':done of :total done', ['done' => $done, 'total' => $open->count()])" class="w-24" />
                     @endif
                 </x-slot:actions>
 
                 @if ($today->isEmpty())
-                    <x-kronofit.empty-state icon="calendar" :title="__('No sessions today.')" :description="__('Schedule one from the agenda, or use the day to plan phases.')" data-test="dashboard-today-empty">
+                    <x-aco.empty-state icon="calendar" :title="__('No sessions today.')" :description="__('Schedule one from the agenda, or use the day to plan phases.')" data-test="dashboard-today-empty">
                         <x-slot:actions>
                             <flux:button size="sm" icon="plus" :href="route('agenda.index', ['visao' => 'dia'])" wire:navigate>{{ __('Schedule') }}</flux:button>
                         </x-slot:actions>
-                    </x-kronofit.empty-state>
+                    </x-aco.empty-state>
                 @else
-                    <x-kronofit.rows data-test="dashboard-today">
+                    <x-aco.rows data-test="dashboard-today">
                         @foreach ($today as $appointment)
                             <x-agenda.session-row :appointment="$appointment" :personal="$showsPersonals" wire:key="today-{{ $appointment->ulid }}" />
                         @endforeach
-                    </x-kronofit.rows>
+                    </x-aco.rows>
                 @endif
-            </x-kronofit.section>
+            </x-aco.section>
 
-            <x-kronofit.section :title="__('Next days')">
+            <x-aco.section :title="__('Next days')">
                 @if ($this->upcoming->isEmpty())
                     <p class="text-sm text-ink-subtle">{{ __('Nothing scheduled for the next days.') }}</p>
                 @else
-                    <x-kronofit.panel :padding="false">
+                    <x-aco.panel :padding="false">
                         <dl class="divide-y divide-line">
                             @foreach ($this->upcoming as $day => $appointments)
                                 @php $date = Illuminate\Support\Facades\Date::parse($day); @endphp
@@ -320,21 +320,21 @@ new #[Title('Dashboard')] class extends Component {
                                 </div>
                             @endforeach
                         </dl>
-                    </x-kronofit.panel>
+                    </x-aco.panel>
                 @endif
-            </x-kronofit.section>
+            </x-aco.section>
         </div>
 
         <div class="min-w-0 space-y-8">
-            <x-kronofit.section :title="__('Needs you')" :count="$attention ?: null">
+            <x-aco.section :title="__('Needs you')" :count="$attention ?: null">
                 @if ($attention === 0)
-                    <x-kronofit.empty-state plain icon="check-circle" :title="__('All caught up.')" :description="__('No phase to renew, no student without a plan.')" class="rounded-lg border border-line bg-surface" />
+                    <x-aco.empty-state plain icon="check-circle" :title="__('All caught up.')" :description="__('No phase to renew, no student without a plan.')" class="rounded-lg border border-line bg-surface" />
                 @else
-                    <x-kronofit.rows data-test="dashboard-attention">
+                    <x-aco.rows data-test="dashboard-attention">
                         @foreach ($this->renewals->take($this::ATTENTION_LIMIT) as $program)
                             @php $daysLeft = (int) now()->startOfDay()->diffInDays($program->ends_on, false); @endphp
-                            <x-kronofit.row dense :href="route('programs.show', ['student' => $program->student, 'program' => $program])" wire:key="renew-{{ $program->ulid }}">
-                                <x-slot:leading><div class="w-22"><x-kronofit.badge :tone="$daysLeft < 0 ? 'danger' : 'warning'" icon="arrow-path">{{ __('Phase') }}</x-kronofit.badge></div></x-slot:leading>
+                            <x-aco.row dense :href="route('programs.show', ['student' => $program->student, 'program' => $program])" wire:key="renew-{{ $program->ulid }}">
+                                <x-slot:leading><div class="w-22"><x-aco.badge :tone="$daysLeft < 0 ? 'danger' : 'warning'" icon="arrow-path">{{ __('Phase') }}</x-aco.badge></div></x-slot:leading>
                                 {{ $program->student?->name }}
                                 <x-slot:meta>
                                     {{ $program->name }} ·
@@ -346,36 +346,36 @@ new #[Title('Dashboard')] class extends Component {
                                 </x-slot:meta>
                                 @can('update', $program)
                                     <x-slot:trailing>
-                                        <flux:button size="xs" wire:click="renew('{{ $program->ulid }}')" wire:kf-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $program->student?->name]) }}" data-confirm-label="{{ __('Clone') }}" data-test="dashboard-renew">{{ __('Clone') }}</flux:button>
+                                        <flux:button size="xs" wire:click="renew('{{ $program->ulid }}')" wire:aco-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $program->student?->name]) }}" data-confirm-label="{{ __('Clone') }}" data-test="dashboard-renew">{{ __('Clone') }}</flux:button>
                                     </x-slot:trailing>
                                 @endcan
-                            </x-kronofit.row>
+                            </x-aco.row>
                         @endforeach
 
                         @foreach ($this->withoutPhase as $student)
-                            <x-kronofit.row dense :href="route('programs.create', $student)" wire:key="no-phase-{{ $student->ulid }}">
-                                <x-slot:leading><div class="w-22"><x-kronofit.badge tone="info" icon="plus">{{ __('Plan') }}</x-kronofit.badge></div></x-slot:leading>
+                            <x-aco.row dense :href="route('programs.create', $student)" wire:key="no-phase-{{ $student->ulid }}">
+                                <x-slot:leading><div class="w-22"><x-aco.badge tone="info" icon="plus">{{ __('Plan') }}</x-aco.badge></div></x-slot:leading>
                                 {{ $student->name }}
                                 <x-slot:meta>{{ __('No phase yet: build the first one.') }}</x-slot:meta>
-                            </x-kronofit.row>
+                            </x-aco.row>
                         @endforeach
 
                         @foreach ($this->emptyWorkouts as $workout)
-                            <x-kronofit.row dense :href="route('workouts.show', ['student' => $workout->program->student, 'program' => $workout->program, 'workout' => $workout])" wire:key="empty-workout-{{ $workout->id }}">
-                                <x-slot:leading><div class="w-22"><x-kronofit.badge icon="queue-list">{{ __('Workout') }}</x-kronofit.badge></div></x-slot:leading>
+                            <x-aco.row dense :href="route('workouts.show', ['student' => $workout->program->student, 'program' => $workout->program, 'workout' => $workout])" wire:key="empty-workout-{{ $workout->id }}">
+                                <x-slot:leading><div class="w-22"><x-aco.badge icon="queue-list">{{ __('Workout') }}</x-aco.badge></div></x-slot:leading>
                                 {{ $workout->program->student?->name }}
                                 <x-slot:meta>{{ __(':workout has no exercises yet.', ['workout' => $workout->title()]) }}</x-slot:meta>
-                            </x-kronofit.row>
+                            </x-aco.row>
                         @endforeach
 
                         @foreach ($this->absent as $student)
-                            <x-kronofit.row dense :href="route('students.show', $student)" wire:key="absent-{{ $student->ulid }}">
-                                <x-slot:leading><div class="w-22"><x-kronofit.badge tone="danger" icon="clock">{{ __('Absent') }}</x-kronofit.badge></div></x-slot:leading>
+                            <x-aco.row dense :href="route('students.show', $student)" wire:key="absent-{{ $student->ulid }}">
+                                <x-slot:leading><div class="w-22"><x-aco.badge tone="danger" icon="clock">{{ __('Absent') }}</x-aco.badge></div></x-slot:leading>
                                 {{ $student->name }}
                                 <x-slot:meta>{{ trans_choice('No workout for :count day|No workout for :count days', (int) Illuminate\Support\Facades\Date::parse($student->sessions_max_performed_on)->diffInDays(now()->startOfDay())) }}</x-slot:meta>
-                            </x-kronofit.row>
+                            </x-aco.row>
                         @endforeach
-                    </x-kronofit.rows>
+                    </x-aco.rows>
 
                     @php
                         $more = array_filter([
@@ -392,28 +392,28 @@ new #[Title('Dashboard')] class extends Component {
                         </div>
                     @endif
                 @endif
-            </x-kronofit.section>
+            </x-aco.section>
 
-            <x-kronofit.section :title="__('Latest workouts')">
+            <x-aco.section :title="__('Latest workouts')">
                 @if ($this->recent->isEmpty())
                     <p class="text-sm text-ink-subtle">{{ __('No workouts logged yet.') }}</p>
                 @else
-                    <x-kronofit.rows>
+                    <x-aco.rows>
                         @foreach ($this->recent as $session)
-                            <x-kronofit.row dense :href="route('students.show', $session->student).'#historico'" wire:key="recent-{{ $session->ulid }}">
-                                <x-slot:leading><x-kronofit.status-icon :status="$session->status" /></x-slot:leading>
+                            <x-aco.row dense :href="route('students.show', $session->student).'#historico'" wire:key="recent-{{ $session->ulid }}">
+                                <x-slot:leading><x-aco.status-icon :status="$session->status" /></x-slot:leading>
                                 {{ $session->student?->name }}
                                 <x-slot:meta>
-                                    <x-kronofit.meta :items="[$session->workout_label, $session->status->label(), $session->difficulty ? __('Effort :value/5', ['value' => $session->difficulty->value]) : null]" />
+                                    <x-aco.meta :items="[$session->workout_label, $session->status->label(), $session->difficulty ? __('Effort :value/5', ['value' => $session->difficulty->value]) : null]" />
                                 </x-slot:meta>
                                 <x-slot:trailing>
                                     <span class="text-xs tabular-nums text-ink-subtle">{{ $session->performed_on->isToday() ? __('today') : $session->performed_on->format('d/m') }}</span>
                                 </x-slot:trailing>
-                            </x-kronofit.row>
+                            </x-aco.row>
                         @endforeach
-                    </x-kronofit.rows>
+                    </x-aco.rows>
                 @endif
-            </x-kronofit.section>
+            </x-aco.section>
         </div>
     </div>
-</x-kronofit.page>
+</x-aco.page>

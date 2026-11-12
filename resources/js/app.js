@@ -1,10 +1,10 @@
-import registerConfirm from './kronofit/confirm';
-import kfReorderList from './kronofit/reorder-list';
-import kfStepper from './kronofit/stepper';
+import registerConfirm from './aco/confirm';
+import acoReorderList from './aco/reorder-list';
+import acoStepper from './aco/stepper';
 
 registerConfirm();
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('kfReorderList', kfReorderList);
-    window.Alpine.data('kfStepper', kfStepper);
+    window.Alpine.data('acoReorderList', acoReorderList);
+    window.Alpine.data('acoStepper', acoStepper);
 });

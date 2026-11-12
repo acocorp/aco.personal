@@ -10,7 +10,7 @@ use Livewire\Livewire;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    fakeKronofitGymApi();
+    fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create());
     CustomExercise::factory()->create(['team_id' => $this->owner->current_team_id, 'name' => 'Agachamento no banco']);
 });

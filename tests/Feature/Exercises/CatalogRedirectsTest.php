@@ -18,7 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    fakeKronofitGymApi();
+    fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create());
 });
 

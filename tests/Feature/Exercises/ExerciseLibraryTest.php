@@ -14,7 +14,7 @@ use Livewire\Livewire;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    fakeKronofitGymApi();
+    fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create());
 });
 

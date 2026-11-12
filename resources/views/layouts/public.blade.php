@@ -17,7 +17,7 @@
     <body class="min-h-dvh">
         <div class="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 pt-5 pb-10 sm:px-6 sm:pt-8">
             <header class="mb-8">
-                <x-kronofit.brand />
+                <x-aco.brand />
             </header>
 
             <main id="main" class="flex-1">
@@ -25,7 +25,7 @@
             </main>
 
             <footer class="mt-12 border-t border-line pt-4 text-xs text-ink-subtle">
-                {{ __('Shared with :app. Read only.', ['app' => config('app.name', 'KronoFit')]) }}
+                {{ __('Shared with :app. Read only.', ['app' => config('app.name', 'aço.personal')]) }}
             </footer>
         </div>
 

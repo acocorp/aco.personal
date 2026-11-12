@@ -9,7 +9,7 @@ use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
-beforeEach(fn () => fakeKronofitGymApi());
+beforeEach(fn () => fakeAcoApi());
 
 function personalIn(User $owner): User
 {

@@ -1,19 +1,19 @@
 {{--
     The one confirmation dialog of the app, rendered by the layout and driven by
-    resources/js/kronofit/confirm.js (wire:kf-confirm and $kfConfirm).
+    resources/js/aco/confirm.js (wire:aco-confirm and $acoConfirm).
 --}}
 <dialog
-    x-data="kfConfirmDialog"
-    x-on:kf-confirm.window="open($event.detail)"
+    x-data="acoConfirmDialog"
+    x-on:aco-confirm.window="open($event.detail)"
     x-on:close="settle(false)"
     x-on:click.self="settle(false)"
     data-label="{{ __('Confirm') }}"
-    aria-labelledby="kf-confirm-title"
+    aria-labelledby="aco-confirm-title"
     class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl bg-overlay p-0 text-ink shadow-float backdrop:bg-black/60"
     data-test="confirm-dialog"
 >
     <div class="px-5 pt-5">
-        <h2 id="kf-confirm-title" class="text-base font-semibold" x-text="title"></h2>
+        <h2 id="aco-confirm-title" class="text-base font-semibold" x-text="title"></h2>
         <p class="mt-1.5 text-sm text-ink-muted" x-show="body" x-text="body"></p>
     </div>
 

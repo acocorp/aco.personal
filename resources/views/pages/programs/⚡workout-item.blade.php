@@ -82,7 +82,7 @@ new class extends Component {
             <div class="flex flex-wrap items-center gap-2">
                 <span class="text-sm font-medium text-ink">{{ $exercise->name }}</span>
                 @if ($exercise->isCustom())
-                    <x-kronofit.badge tone="info">{{ __('Custom') }}</x-kronofit.badge>
+                    <x-aco.badge tone="info">{{ __('Custom') }}</x-aco.badge>
                 @endif
             </div>
             <p class="text-xs text-ink-subtle">{{ collect($exercise->primaryMuscles)->pluck('name')->implode(', ') }}</p>
@@ -90,9 +90,9 @@ new class extends Component {
             @if ($conflicts)
                 <div class="flex flex-wrap gap-1.5">
                     @foreach ($conflicts as $conflict)
-                        <x-kronofit.badge :tone="$conflict['severity'] === 'avoid' ? 'danger' : 'warning'" icon="exclamation-triangle" data-test="item-conflict">
+                        <x-aco.badge :tone="$conflict['severity'] === 'avoid' ? 'danger' : 'warning'" icon="exclamation-triangle" data-test="item-conflict">
                             {{ $conflict['label'] }}: {{ $conflict['name'] }}{{ $conflict['primary'] ? '' : ' · '.__('stabilizer') }}
-                        </x-kronofit.badge>
+                        </x-aco.badge>
                     @endforeach
                 </div>
             @endif
@@ -108,7 +108,7 @@ new class extends Component {
     <div class="grid grid-cols-2 items-end gap-x-3 gap-y-3 sm:flex sm:flex-wrap">
         <div class="space-y-1">
             <div class="{{ $field }}" aria-hidden="true">{{ __('Sets') }}</div>
-            <x-kronofit.stepper wire:model.live.debounce.600ms="sets" :label="__('Sets')" :min="1" :max="20" size="sm" />
+            <x-aco.stepper wire:model.live.debounce.600ms="sets" :label="__('Sets')" :min="1" :max="20" size="sm" />
         </div>
 
         <div class="space-y-1">
@@ -123,10 +123,10 @@ new class extends Component {
 
         <div class="space-y-1">
             <div class="{{ $field }}" aria-hidden="true">{{ __('Rest') }}</div>
-            <x-kronofit.stepper wire:model.live.debounce.600ms="restSeconds" :label="__('Rest in seconds')" :min="0" :max="600" :step="15" suffix="s" size="sm" />
+            <x-aco.stepper wire:model.live.debounce.600ms="restSeconds" :label="__('Rest in seconds')" :min="0" :max="600" :step="15" suffix="s" size="sm" />
         </div>
 
-        <x-kronofit.loading target="sets,reps,load,restSeconds,notes" class="col-span-2 pb-2 sm:col-span-1">{{ __('Saving…') }}</x-kronofit.loading>
+        <x-aco.loading target="sets,reps,load,restSeconds,notes" class="col-span-2 pb-2 sm:col-span-1">{{ __('Saving…') }}</x-aco.loading>
     </div>
 
     <flux:input wire:model.blur="notes" :aria-label="__('Notes')" :placeholder="__('Notes for this exercise, e.g., slow eccentric')" maxlength="500" size="sm" />

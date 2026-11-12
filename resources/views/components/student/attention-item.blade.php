@@ -85,7 +85,7 @@
                                 variant="primary"
                                 :class="$button"
                                 wire:click="renew('{{ $program->ulid }}')"
-                                wire:kf-confirm.safe="{{ __('Clone :name?', ['name' => $program->name]) }}"
+                                wire:aco-confirm.safe="{{ __('Clone :name?', ['name' => $program->name]) }}"
                                 data-confirm-body="{{ __('Same workouts, starting on :date.', ['date' => $renewsFrom->format('d/m/Y')]) }}"
                                 data-confirm-label="{{ __('Clone') }}"
                                 data-attention-primary
@@ -164,7 +164,7 @@
                             type="button"
                             class="{{ $link }}"
                             wire:click="renew('{{ $program->ulid }}')"
-                            wire:kf-confirm.safe="{{ __('Clone :name?', ['name' => $program->name]) }}"
+                            wire:aco-confirm.safe="{{ __('Clone :name?', ['name' => $program->name]) }}"
                             data-confirm-body="{{ __('Same workouts, starting on :date.', ['date' => $renewsFrom->format('d/m/Y')]) }}"
                             data-confirm-label="{{ __('Clone') }}"
                             data-test="attention-renew"

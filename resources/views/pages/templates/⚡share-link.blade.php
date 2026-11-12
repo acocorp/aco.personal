@@ -93,7 +93,7 @@ new class extends Component {
             @endif
         </flux:button>
 
-        <x-kronofit.dialog
+        <x-aco.dialog
             :name="$this->modalName()"
             :title="$isWorkout ? __('Share workout') : __('Share schedule')"
             :description="$isWorkout
@@ -114,17 +114,17 @@ new class extends Component {
                     </p>
                     <p class="text-sm text-ink-muted">{{ __('Anyone with the link sees it without logging in. Students and the team never show.') }}</p>
 
-                    <x-kronofit.form-actions>
+                    <x-aco.form-actions>
                         <flux:modal.close>
                             <flux:button variant="filled">{{ __('Close') }}</flux:button>
                         </flux:modal.close>
                         <flux:button variant="primary" icon="arrow-top-right-on-square" :href="$link->url()" target="_blank" rel="noopener noreferrer">{{ __('Open') }}</flux:button>
-                    </x-kronofit.form-actions>
+                    </x-aco.form-actions>
                 @else
                     @if ($link)
-                        <x-kronofit.alert tone="neutral" data-test="share-expired">
+                        <x-aco.alert tone="neutral" data-test="share-expired">
                             {{ __('The last link expired on :date at :time and no longer opens.', ['date' => $link->expires_at->format('d/m'), 'time' => $link->expires_at->format('H:i')]) }}
-                        </x-kronofit.alert>
+                        </x-aco.alert>
                     @else
                         <p class="text-sm text-ink-muted" data-test="share-none">{{ __('No link yet. Create one to send it to anyone, even without an account.') }}</p>
                     @endif
@@ -135,14 +135,14 @@ new class extends Component {
                         <li>{{ __('Opens for 24 hours, then stops working on its own.') }}</li>
                     </ul>
 
-                    <x-kronofit.form-actions>
+                    <x-aco.form-actions>
                         <flux:modal.close>
                             <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
                         </flux:modal.close>
                         <flux:button variant="primary" icon="link" wire:click="share" data-test="share-create">{{ $link ? __('Create new link') : __('Create link') }}</flux:button>
-                    </x-kronofit.form-actions>
+                    </x-aco.form-actions>
                 @endif
             </div>
-        </x-kronofit.dialog>
+        </x-aco.dialog>
     @endcan
 </div>

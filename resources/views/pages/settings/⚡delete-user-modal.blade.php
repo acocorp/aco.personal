@@ -25,7 +25,7 @@ new class extends Component {
     }
 }; ?>
 
-<x-kronofit.dialog
+<x-aco.dialog
     name="confirm-user-deletion"
     :title="__('Are you sure you want to delete your account?')"
     :description="__('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.')"
@@ -35,11 +35,11 @@ new class extends Component {
     <form method="POST" wire:submit="deleteUser">
         <flux:input wire:model="password" :label="__('Password')" type="password" viewable />
 
-        <x-kronofit.form-actions>
+        <x-aco.form-actions>
             <flux:modal.close>
                 <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
             </flux:modal.close>
             <flux:button variant="danger" type="submit" data-test="confirm-delete-user-button">{{ __('Delete account') }}</flux:button>
-        </x-kronofit.form-actions>
+        </x-aco.form-actions>
     </form>
-</x-kronofit.dialog>
+</x-aco.dialog>

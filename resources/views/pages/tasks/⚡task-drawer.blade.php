@@ -345,15 +345,15 @@ new class extends Component {
 }; ?>
 
 <div>
-    <x-kronofit.drawer name="task" size="lg">
+    <x-aco.drawer name="task" size="lg">
         <x-slot:heading>
             @if ($task = $this->task)
                 <div class="flex flex-wrap items-center gap-2">
                     <h2 class="text-base font-semibold text-ink" data-test="task-drawer-title">{{ $task->title }}</h2>
-                    <x-kronofit.badge :tone="$task->status->tone()">{{ $task->status->label() }}</x-kronofit.badge>
+                    <x-aco.badge :tone="$task->status->tone()">{{ $task->status->label() }}</x-aco.badge>
                 </div>
                 <p class="mt-0.5 text-xs text-ink-subtle">
-                    <x-kronofit.meta :items="[
+                    <x-aco.meta :items="[
                         match (true) {
                             $task->task_rule_id !== null => __('Opened by an automation on :date', ['date' => $task->created_at->format('d/m/Y')]),
                             $task->author !== null => __('Created by :name on :date', ['name' => $task->author->name, 'date' => $task->created_at->format('d/m/Y')]),
@@ -412,14 +412,14 @@ new class extends Component {
                     @else
                         {{-- The list opens on focus, with the first students before anything is typed. --}}
                         <div x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape.stop="open = false" x-on:focusin="open = true">
-                            <x-kronofit.search wire:model.live.debounce.250ms="studentSearch" size="sm" :placeholder="__('Search student')" data-test="task-link-search" />
+                            <x-aco.search wire:model.live.debounce.250ms="studentSearch" size="sm" :placeholder="__('Search student')" data-test="task-link-search" />
                             <div x-show="open" x-cloak class="mt-1" data-test="task-link-options">
                                 @if ($this->studentOptions->isNotEmpty())
-                                    <x-kronofit.rows>
+                                    <x-aco.rows>
                                         @foreach ($this->studentOptions as $option)
-                                            <x-kronofit.row dense :action="'pickStudent('.$option->id.')'" wire:key="task-link-{{ $option->ulid }}" data-test="task-link-option">{{ $option->name }}</x-kronofit.row>
+                                            <x-aco.row dense :action="'pickStudent('.$option->id.')'" wire:key="task-link-{{ $option->ulid }}" data-test="task-link-option">{{ $option->name }}</x-aco.row>
                                         @endforeach
-                                    </x-kronofit.rows>
+                                    </x-aco.rows>
                                 @else
                                     <p class="px-1 text-sm text-ink-subtle">{{ __('No student found.') }}</p>
                                 @endif
@@ -459,7 +459,7 @@ new class extends Component {
                             <flux:select.option value="months">{{ __('Every N months') }}</flux:select.option>
                         </flux:select>
                         @if ($recurrenceUnit !== '')
-                            <x-kronofit.stepper wire:model="recurrenceEvery" :label="__('Every')" :min="1" :max="365" />
+                            <x-aco.stepper wire:model="recurrenceEvery" :label="__('Every')" :min="1" :max="365" />
                         @endif
                     </div>
                     @if ($recurrenceUnit !== '')
@@ -471,20 +471,20 @@ new class extends Component {
             </form>
 
             @if ($task = $this->task)
-                <x-kronofit.section :title="__('Files')" :count="$task->attachments->count() ?: null">
+                <x-aco.section :title="__('Files')" :count="$task->attachments->count() ?: null">
                     @if ($task->attachments->isNotEmpty())
-                        <x-kronofit.rows data-test="task-attachments">
+                        <x-aco.rows data-test="task-attachments">
                             @foreach ($task->attachments as $attachment)
-                                <x-kronofit.row dense wire:key="attachment-{{ $attachment->ulid }}" data-test="task-attachment">
+                                <x-aco.row dense wire:key="attachment-{{ $attachment->ulid }}" data-test="task-attachment">
                                     <x-slot:leading><flux:icon.document variant="outline" class="size-5 text-ink-subtle" /></x-slot:leading>
                                     <a href="{{ route('tasks.attachments.show', ['task' => $task, 'attachment' => $attachment]) }}" class="truncate hover:underline focus-ring" download>{{ $attachment->name }}</a>
-                                    <x-slot:meta><x-kronofit.meta :items="[$attachment->sizeLabel(), $attachment->author?->name, $attachment->created_at->format('d/m/Y')]" /></x-slot:meta>
+                                    <x-slot:meta><x-aco.meta :items="[$attachment->sizeLabel(), $attachment->author?->name, $attachment->created_at->format('d/m/Y')]" /></x-slot:meta>
                                     <x-slot:trailing>
-                                        <flux:button size="xs" variant="ghost" icon="trash" wire:click="removeAttachment('{{ $attachment->ulid }}')" wire:kf-confirm="{{ __('Remove :name?', ['name' => $attachment->name]) }}" data-confirm-label="{{ __('Remove') }}" :aria-label="__('Remove :name', ['name' => $attachment->name])" data-test="task-attachment-remove" />
+                                        <flux:button size="xs" variant="ghost" icon="trash" wire:click="removeAttachment('{{ $attachment->ulid }}')" wire:aco-confirm="{{ __('Remove :name?', ['name' => $attachment->name]) }}" data-confirm-label="{{ __('Remove') }}" :aria-label="__('Remove :name', ['name' => $attachment->name])" data-test="task-attachment-remove" />
                                     </x-slot:trailing>
-                                </x-kronofit.row>
+                                </x-aco.row>
                             @endforeach
-                        </x-kronofit.rows>
+                        </x-aco.rows>
                     @endif
                     <label class="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-line px-3 py-3 text-sm text-ink-muted transition-colors hover:bg-hover focus-within:outline-2 focus-within:outline-focus" data-test="task-upload">
                         <flux:icon.paper-clip variant="micro" class="size-4" />
@@ -493,9 +493,9 @@ new class extends Component {
                         <input type="file" wire:model="uploads" multiple class="sr-only" accept="{{ collect(App\Models\TaskAttachment::EXTENSIONS)->map(fn ($extension) => '.'.$extension)->implode(',') }}" />
                     </label>
                     <flux:error name="uploads" />
-                </x-kronofit.section>
+                </x-aco.section>
 
-                <x-kronofit.section :title="__('Comments')" :count="$task->comments->count() ?: null">
+                <x-aco.section :title="__('Comments')" :count="$task->comments->count() ?: null">
                     @if ($task->comments->isNotEmpty())
                         <ol class="space-y-4" data-test="task-comments">
                             @foreach ($task->comments as $item)
@@ -515,10 +515,10 @@ new class extends Component {
                             <flux:button size="sm" type="submit" data-test="task-comment-send">{{ __('Comment') }}</flux:button>
                         </div>
                     </form>
-                </x-kronofit.section>
+                </x-aco.section>
 
                 @if ($this->history->isNotEmpty())
-                    <x-kronofit.section :title="__('History')">
+                    <x-aco.section :title="__('History')">
                         <ol class="space-y-2 text-sm" data-test="task-history">
                             @foreach ($this->history as $event)
                                 <li class="flex gap-2" wire:key="{{ $event['key'] }}">
@@ -527,14 +527,14 @@ new class extends Component {
                                 </li>
                             @endforeach
                         </ol>
-                    </x-kronofit.section>
+                    </x-aco.section>
                 @endif
             @endif
         </div>
 
         <x-slot:footer>
             @if ($task = $this->task)
-                <flux:button size="sm" variant="ghost" icon="trash" wire:click="delete" wire:kf-confirm="{{ __('Delete the task :name?', ['name' => $task->title]) }}" data-confirm-body="{{ __('Its comments and files go with it.') }}" data-confirm-label="{{ __('Delete') }}" data-test="task-delete">{{ __('Delete') }}</flux:button>
+                <flux:button size="sm" variant="ghost" icon="trash" wire:click="delete" wire:aco-confirm="{{ __('Delete the task :name?', ['name' => $task->title]) }}" data-confirm-body="{{ __('Its comments and files go with it.') }}" data-confirm-label="{{ __('Delete') }}" data-test="task-delete">{{ __('Delete') }}</flux:button>
                 <flux:spacer />
                 <flux:button size="sm" :icon="$task->isDone() ? 'arrow-uturn-left' : 'check'" wire:click="toggleDone" data-test="task-toggle">{{ $task->isDone() ? __('Reopen') : __('Mark task as done') }}</flux:button>
             @else
@@ -542,5 +542,5 @@ new class extends Component {
             @endif
             <flux:button size="sm" variant="primary" type="submit" form="task-form" data-test="task-save">{{ $this->task ? __('Save') : __('Create task') }}</flux:button>
         </x-slot:footer>
-    </x-kronofit.drawer>
+    </x-aco.drawer>
 </div>

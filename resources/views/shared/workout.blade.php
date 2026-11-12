@@ -11,24 +11,24 @@
             @endif
             <div class="eyebrow">{{ __('Workout :label', ['label' => $letter]) }}</div>
             <h1 class="text-xl font-semibold tracking-wide text-ink uppercase sm:text-[1.375rem]" data-test="shared-title">{{ $workout->title() }}</h1>
-            <x-kronofit.meta class="text-sm tabular-nums text-ink-muted" :items="[
+            <x-aco.meta class="text-sm tabular-nums text-ink-muted" :items="[
                 trans_choice(':count exercise|:count exercises', $items->count()),
                 $workout->weekday?->label(),
             ]" />
         </header>
 
-        <x-kronofit.section :title="__('Exercises')">
+        <x-aco.section :title="__('Exercises')">
             @if ($items->isEmpty())
-                <x-kronofit.empty-state icon="queue-list" :title="__('This workout has no exercises yet.')" />
+                <x-aco.empty-state icon="queue-list" :title="__('This workout has no exercises yet.')" />
             @else
                 <x-workout.exercise-list :items="$items" />
             @endif
-        </x-kronofit.section>
+        </x-aco.section>
 
         @if ($items->isNotEmpty())
-            <x-kronofit.section :title="__('Muscle activation')" :description="__('Areas this workout trains, by number of exercises.')">
+            <x-aco.section :title="__('Muscle activation')" :description="__('Areas this workout trains, by number of exercises.')">
                 <x-workout.activation-map :activation="$activation" />
-            </x-kronofit.section>
+            </x-aco.section>
         @endif
     </div>
 </x-layouts::public>

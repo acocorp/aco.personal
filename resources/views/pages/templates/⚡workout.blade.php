@@ -122,7 +122,7 @@ new class extends Component {
     $canEdit = auth()->user()->can('update', $template);
 @endphp
 
-<x-kronofit.page :title="$this->letter.' · '.$workout->title()">
+<x-aco.page :title="$this->letter.' · '.$workout->title()">
     <x-slot:context>
         <flux:link :href="route('templates.index')" wire:navigate variant="subtle" class="text-sm">{{ __('Schedules') }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
@@ -130,7 +130,7 @@ new class extends Component {
     </x-slot:context>
 
     <x-slot:meta>
-        <x-kronofit.meta class="tabular-nums" :items="[
+        <x-aco.meta class="tabular-nums" :items="[
             trans_choice(':count exercise|:count exercises', $this->items->count()),
             $workout->weekday?->label() ?? __('Any day'),
         ]" />
@@ -148,7 +148,7 @@ new class extends Component {
                         icon="trash"
                         variant="danger"
                         wire:click="deleteWorkout"
-                        wire:kf-confirm="{{ __('Delete :name and its exercises?', ['name' => $workout->title()]) }}"
+                        wire:aco-confirm="{{ __('Delete :name and its exercises?', ['name' => $workout->title()]) }}"
                         data-confirm-label="{{ __('Delete') }}"
                     >{{ __('Delete workout') }}</flux:menu.item>
                 </flux:menu>
@@ -158,7 +158,7 @@ new class extends Component {
 
     <div @class(['grid items-start gap-6', 'lg:grid-cols-[minmax(0,1fr)_20rem]' => $this->items->isNotEmpty()])>
         <div class="min-w-0 space-y-8">
-            <x-kronofit.section :title="__('Exercises')" :count="$this->items->count() ?: null">
+            <x-aco.section :title="__('Exercises')" :count="$this->items->count() ?: null">
                 @if ($canEdit && $this->items->isNotEmpty())
                     <x-slot:actions>
                         <flux:button size="sm" variant="primary" icon="plus" x-on:click="Livewire.dispatch('open-exercise-picker')" data-test="open-exercise-picker">{{ __('Add exercise') }}</flux:button>
@@ -168,7 +168,7 @@ new class extends Component {
                 @if ($this->items->isNotEmpty() && ! $canEdit)
                     <x-workout.exercise-list :items="$this->items" interactive />
                 @elseif ($this->items->isEmpty())
-                    <x-kronofit.empty-state
+                    <x-aco.empty-state
                         icon="queue-list"
                         :title="__('No exercises in :name yet.', ['name' => $workout->title()])"
                         :description="$canEdit ? __('Pick them in the catalog, with every filter of Exercises. The activation map fills in as you add them.') : null"
@@ -179,9 +179,9 @@ new class extends Component {
                                 <flux:button size="sm" variant="primary" icon="plus" x-on:click="Livewire.dispatch('open-exercise-picker')" data-test="open-exercise-picker">{{ __('Add exercise') }}</flux:button>
                             </x-slot:actions>
                         @endif
-                    </x-kronofit.empty-state>
+                    </x-aco.empty-state>
                 @else
-                    <x-kronofit.reorder-list handler="moveItem" :label="__('Exercises of :name', ['name' => $workout->title()])">
+                    <x-aco.reorder-list handler="moveItem" :label="__('Exercises of :name', ['name' => $workout->title()])">
                         @foreach ($this->items as $item)
                             <li
                                 wire:key="item-{{ $item->id }}"
@@ -194,7 +194,7 @@ new class extends Component {
                             >
                                 <div class="flex flex-col items-center gap-1 pt-0.5">
                                     @if ($canEdit)
-                                        <x-kronofit.reorder-handle :label="$item->exercise()->name" />
+                                        <x-aco.reorder-handle :label="$item->exercise()->name" />
                                     @endif
                                     <span class="text-2xs font-medium tabular-nums text-ink-subtle">{{ $loop->iteration }}</span>
                                 </div>
@@ -202,7 +202,7 @@ new class extends Component {
                                 <livewire:pages::programs.workout-item :item="$item" wire:key="item-body-{{ $item->id }}" />
 
                                 @if ($canEdit)
-                                    <x-kronofit.icon-button
+                                    <x-aco.icon-button
                                         icon="x-mark"
                                         :label="__('Remove :name', ['name' => $item->exercise()->name])"
                                         wire:click="removeItem({{ $item->id }})"
@@ -211,15 +211,15 @@ new class extends Component {
                                 @endif
                             </li>
                         @endforeach
-                    </x-kronofit.reorder-list>
+                    </x-aco.reorder-list>
                 @endif
-            </x-kronofit.section>
+            </x-aco.section>
         </div>
 
         @if ($this->items->isNotEmpty())
-            <x-kronofit.section :title="__('Muscle activation')" :description="__('Areas this workout trains, by number of exercises.')" class="lg:sticky lg:top-6">
+            <x-aco.section :title="__('Muscle activation')" :description="__('Areas this workout trains, by number of exercises.')" class="lg:sticky lg:top-6">
                 <x-workout.activation-map :activation="$this->activation" />
-            </x-kronofit.section>
+            </x-aco.section>
         @endif
     </div>
 
@@ -228,4 +228,4 @@ new class extends Component {
     @if ($canEdit)
         <livewire:exercise-picker :in-workout="$this->inWorkout" :workout-title="$this->letter.' · '.$workout->title()" wire:key="exercise-picker" />
     @endif
-</x-kronofit.page>
+</x-aco.page>

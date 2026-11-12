@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg">
-<!-- KronoFit body map, front and back, converted from the gainshot body map.
+<!-- aço.personal body map, front and back, converted from the gainshot body map.
      Each muscle region is filled with a custom property named after it (m-chest, m-lats...),
      falling back to bm-idle; the use element passes those properties into the symbol.
      See resources/views/components/exercise/body-map.blade.php. -->

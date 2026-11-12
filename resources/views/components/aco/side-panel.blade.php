@@ -1,7 +1,7 @@
 {{--
     Context that sits beside the main content: filters, the student's details.
     docked: a sticky column from lg up and a drawer below it; otherwise always a drawer.
-    Open the drawer from anywhere with $dispatch('kf-side-panel', name); Escape or the
+    Open the drawer from anywhere with $dispatch('aco-side-panel', name); Escape or the
     backdrop closes it. While it is a closed drawer, it is inert (out of the tab order).
 --}}
 @props([
@@ -18,7 +18,7 @@
     @if ($docked)
         x-init="window.matchMedia('(min-width: 64rem)').addEventListener('change', (event) => { drawer = ! event.matches; if (event.matches) open = false })"
     @endif
-    x-on:kf-side-panel.window="if ($event.detail === @js($name)) open = true"
+    x-on:aco-side-panel.window="if ($event.detail === @js($name)) open = true"
     x-on:keydown.escape.window="open = false"
     class="contents"
 >

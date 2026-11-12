@@ -1,4 +1,4 @@
-{{-- The public front door: what KronoFit is, and the way in. --}}
+{{-- The public front door: what aço.personal is, and the way in. --}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
     <head>
@@ -7,7 +7,7 @@
     <body class="min-h-dvh">
         <div class="mx-auto flex min-h-dvh max-w-5xl flex-col px-6 py-6 lg:px-8">
             <header class="flex items-center justify-between gap-4">
-                <x-kronofit.brand />
+                <x-aco.brand />
 
                 @if (Route::has('login'))
                     <nav class="flex items-center gap-2">
@@ -49,7 +49,7 @@
                 </dl>
             </main>
 
-            <footer class="text-xs text-ink-subtle">© {{ now()->year }} {{ config('app.name', 'KronoFit') }}</footer>
+            <footer class="text-xs text-ink-subtle">© {{ now()->year }} {{ config('app.name', 'aço.personal') }}</footer>
         </div>
 
         @fluxScripts

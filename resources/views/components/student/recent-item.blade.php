@@ -24,7 +24,7 @@
 
 <li {{ $attributes->only('wire:key')->class('min-w-0 text-sm') }} data-test="recent-{{ $item->kind }}">
     <div class="text-2xs font-medium tracking-wide text-ink-subtle uppercase">
-        <x-kronofit.meta :items="[$type, $item->author]" />
+        <x-aco.meta :items="[$type, $item->author]" />
     </div>
 
     @if ($item->title !== '')

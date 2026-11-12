@@ -18,9 +18,9 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
-    'kronofit_gym_api' => [
-        'url' => env('KRONOFIT_GYM_API_URL', 'http://kronofit-gym-api:3000'),
-        'cache_ttl' => (int) env('KRONOFIT_GYM_API_CACHE_TTL', 86400),
+    'aco_api' => [
+        'url' => env('ACO_API_URL', 'http://aco-api:3000'),
+        'cache_ttl' => (int) env('ACO_API_CACHE_TTL', 86400),
         'timeout' => 5,
     ],
 

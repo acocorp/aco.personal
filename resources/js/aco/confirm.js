@@ -1,17 +1,17 @@
-// KronoFit's confirmation dialog, in place of the browser's confirm().
+// aço.personal's confirmation dialog, in place of the browser's confirm().
 //
-// A Livewire action asks first with wire:kf-confirm, the way wire:confirm does:
+// A Livewire action asks first with wire:aco-confirm, the way wire:confirm does:
 //
-//   <flux:button wire:click="delete(3)" wire:kf-confirm="Delete Maria?" data-confirm-body="…" />
+//   <flux:button wire:click="delete(3)" wire:aco-confirm="Delete Maria?" data-confirm-body="…" />
 //
 // data-confirm-body adds a second line and data-confirm-label names the button;
 // the .safe modifier is for a confirmation that destroys nothing (neutral button).
-// Alpine code asks with $kfConfirm({ title, body, label, danger }), a promise of a boolean.
+// Alpine code asks with $acoConfirm({ title, body, label, danger }), a promise of a boolean.
 //
-// The dialog is components/kronofit/confirm-dialog, rendered once by the app layout.
+// The dialog is components/aco/confirm-dialog, rendered once by the app layout.
 
 const ask = (options) =>
-    new Promise((resolve) => window.dispatchEvent(new CustomEvent('kf-confirm', { detail: { ...options, resolve } })));
+    new Promise((resolve) => window.dispatchEvent(new CustomEvent('aco-confirm', { detail: { ...options, resolve } })));
 
 const dialog = () => ({
     title: '',
@@ -43,13 +43,13 @@ const dialog = () => ({
 
 export default function registerConfirm() {
     document.addEventListener('alpine:init', () => {
-        window.Alpine.data('kfConfirmDialog', dialog);
-        window.Alpine.magic('kfConfirm', () => ask);
+        window.Alpine.data('acoConfirmDialog', dialog);
+        window.Alpine.magic('acoConfirm', () => ask);
     });
 
     // Livewire calls el.__livewire_confirm(run) before any wire: action on the element.
     document.addEventListener('livewire:init', () => {
-        window.Livewire.directive('kf-confirm', ({ el, directive }) => {
+        window.Livewire.directive('aco-confirm', ({ el, directive }) => {
             el.__livewire_confirm = (run) => {
                 ask({
                     title: directive.expression,

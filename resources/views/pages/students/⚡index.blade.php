@@ -113,7 +113,7 @@ new #[Title('Students')] class extends Component {
     $showsPersonals = $this->managesTeam && $this->personals->count() > 1;
 @endphp
 
-<x-kronofit.page :title="__('Students')" :description="__('Everyone you train, with their context in one place.')">
+<x-aco.page :title="__('Students')" :description="__('Everyone you train, with their context in one place.')">
     <x-slot:actions>
         @can('create', App\Models\Student::class)
             <flux:button variant="primary" icon="plus" size="sm" :href="route('students.create')" wire:navigate data-test="new-student-button">
@@ -124,9 +124,9 @@ new #[Title('Students')] class extends Component {
 
     <div class="space-y-4">
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <x-kronofit.search wire:model.live.debounce.300ms="search" shortcut :placeholder="__('Search by name')" class="sm:max-w-xs sm:flex-1" data-test="student-search" />
+            <x-aco.search wire:model.live.debounce.300ms="search" shortcut :placeholder="__('Search by name')" class="sm:max-w-xs sm:flex-1" data-test="student-search" />
 
-            <x-kronofit.segmented wire:model.live="status" :label="__('Status')" :options="['active' => __('Active'), 'inactive' => __('Inactive'), 'all' => __('All')]" />
+            <x-aco.segmented wire:model.live="status" :label="__('Status')" :options="['active' => __('Active'), 'inactive' => __('Inactive'), 'all' => __('All')]" />
 
             @if ($showsPersonals)
                 <flux:select wire:model.live="personalFilter" size="sm" class="sm:max-w-48" :aria-label="__('Personal trainer')">
@@ -139,15 +139,15 @@ new #[Title('Students')] class extends Component {
         </div>
 
         <div class="-mx-4 flex gap-1.5 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="{{ __('Needs you') }}">
-            <x-kronofit.filter-chip :active="$attention === ''" wire:click="$set('attention', '')">{{ __('Everyone') }}</x-kronofit.filter-chip>
+            <x-aco.filter-chip :active="$attention === ''" wire:click="$set('attention', '')">{{ __('Everyone') }}</x-aco.filter-chip>
             @foreach (['renovar' => __('Phase to renew'), 'sem-fase' => __('No phase'), 'ausentes' => __('Absent')] as $value => $label)
-                <x-kronofit.filter-chip :active="$attention === $value" wire:click="$set('attention', '{{ $value }}')" :count="$this->attentionCounts[$value] ?: null" data-test="attention-{{ $value }}">{{ $label }}</x-kronofit.filter-chip>
+                <x-aco.filter-chip :active="$attention === $value" wire:click="$set('attention', '{{ $value }}')" :count="$this->attentionCounts[$value] ?: null" data-test="attention-{{ $value }}">{{ $label }}</x-aco.filter-chip>
             @endforeach
-            <x-kronofit.loading target="search,status,attention,personalFilter" class="ms-2" />
+            <x-aco.loading target="search,status,attention,personalFilter" class="ms-2" />
         </div>
 
         @if ($this->students->isEmpty())
-            <x-kronofit.empty-state
+            <x-aco.empty-state
                 :icon="$filtered ? 'magnifying-glass' : 'users'"
                 :title="$filtered ? __('No students match your search.') : __('No students yet.')"
                 :description="$filtered ? __('Try another name, or clear the filters.') : __('Add your first student to start tracking their context and workouts.')"
@@ -162,7 +162,7 @@ new #[Title('Students')] class extends Component {
                         @endcan
                     @endif
                 </x-slot:actions>
-            </x-kronofit.empty-state>
+            </x-aco.empty-state>
         @else
             <div class="overflow-hidden rounded-lg border border-line bg-surface">
                 <div aria-hidden="true" class="hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_7.5rem_8.5rem_auto] gap-x-4 border-b border-line bg-surface-2 px-4 py-2 lg:grid">
@@ -183,4 +183,4 @@ new #[Title('Students')] class extends Component {
             <flux:pagination :paginator="$this->students" />
         @endif
     </div>
-</x-kronofit.page>
+</x-aco.page>

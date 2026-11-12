@@ -8,7 +8,7 @@
     $adultAge = App\Models\Student::ADULT_AGE;
 @endphp
 
-<x-kronofit.form-section :title="__('Who they are')" :description="__('How to find and reach the student.')">
+<x-aco.form-section :title="__('Who they are')" :description="__('How to find and reach the student.')">
     <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="off" data-test="student-name" />
 
     <div class="grid gap-5 sm:grid-cols-2">
@@ -44,9 +44,9 @@
             />
         </div>
     </div>
-</x-kronofit.form-section>
+</x-aco.form-section>
 
-<x-kronofit.form-section :title="__('Initial context')" :description="__('What you already know. The rest comes as you train them.')">
+<x-aco.form-section :title="__('Initial context')" :description="__('What you already know. The rest comes as you train them.')">
     <flux:textarea wire:model="goal" :label="__('Goal')" :placeholder="__('e.g., lose weight, gain muscle, run a 10k')" rows="2" data-test="student-goal" />
 
     @if ($withTemplate && $this->templates->isNotEmpty())
@@ -56,9 +56,9 @@
 
             @if ($this->templates->count() <= 8)
                 <div role="radiogroup" aria-label="{{ __('Profile') }}" class="flex flex-wrap gap-1.5" data-test="student-templates">
-                    <x-kronofit.filter-chip as="radio" name="templateId" value="" wire:model="templateId">{{ __('None') }}</x-kronofit.filter-chip>
+                    <x-aco.filter-chip as="radio" name="templateId" value="" wire:model="templateId">{{ __('None') }}</x-aco.filter-chip>
                     @foreach ($this->templates as $template)
-                        <x-kronofit.filter-chip as="radio" name="templateId" value="{{ $template->id }}" wire:model="templateId" wire:key="template-{{ $template->id }}" data-test="student-template-{{ $template->id }}">{{ $template->name }}</x-kronofit.filter-chip>
+                        <x-aco.filter-chip as="radio" name="templateId" value="{{ $template->id }}" wire:model="templateId" wire:key="template-{{ $template->id }}" data-test="student-template-{{ $template->id }}">{{ $template->name }}</x-aco.filter-chip>
                     @endforeach
                 </div>
             @else
@@ -81,10 +81,10 @@
             <flux:error name="templateId" />
         </flux:field>
     @endif
-</x-kronofit.form-section>
+</x-aco.form-section>
 
 @if ($this->choosesPersonal || $withStatus)
-    <x-kronofit.form-section :title="__('Follow-up')" :description="$withStatus ? __('Who trains them, and whether they are active.') : __('Who trains them.')">
+    <x-aco.form-section :title="__('Follow-up')" :description="$withStatus ? __('Who trains them, and whether they are active.') : __('Who trains them.')">
         @if ($this->choosesPersonal)
             <flux:select wire:model="personalId" :label="__('Personal trainer')" data-test="student-personal">
                 @foreach ($this->personals as $personal)
@@ -96,9 +96,9 @@
         @if ($withStatus)
             <flux:field>
                 <flux:label>{{ __('Status') }}</flux:label>
-                <x-kronofit.segmented wire:model="status" size="base" :label="__('Status')" :options="collect(App\Enums\StudentStatus::cases())->mapWithKeys(fn ($case) => [$case->value => $case->label()])->all()" />
+                <x-aco.segmented wire:model="status" size="base" :label="__('Status')" :options="collect(App\Enums\StudentStatus::cases())->mapWithKeys(fn ($case) => [$case->value => $case->label()])->all()" />
                 <flux:description>{{ __('Inactive students leave the lists and the agenda, and keep their history.') }}</flux:description>
             </flux:field>
         @endif
-    </x-kronofit.form-section>
+    </x-aco.form-section>
 @endif

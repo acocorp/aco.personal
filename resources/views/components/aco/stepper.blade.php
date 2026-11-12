@@ -15,7 +15,7 @@
 @php($id = 'stepper-'.Str::random(8))
 
 <div
-    x-data="kfStepper({ min: {{ (int) $min }}, max: {{ (int) $max }}, step: {{ (int) $step }} })"
+    x-data="acoStepper({ min: {{ (int) $min }}, max: {{ (int) $max }}, step: {{ (int) $step }} })"
     x-modelable="value"
     {{ $attributes->whereStartsWith('wire:model') }}
     {{ $attributes->whereDoesntStartWith('wire:model')->class([

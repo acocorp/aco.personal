@@ -58,7 +58,7 @@ new class extends Component {
     }
 }; ?>
 
-<x-kronofit.dialog name="invite-member" :title="__('Invite a team member')" :description="__('Send an invitation to join this team.')" :show="$errors->isNotEmpty()" focusable>
+<x-aco.dialog name="invite-member" :title="__('Invite a team member')" :description="__('Send an invitation to join this team.')" :show="$errors->isNotEmpty()" focusable>
     <form wire:submit="createInvitation" class="space-y-5">
         <flux:input wire:model="inviteEmail" type="email" :label="__('Email address')" required data-test="invite-email" />
 
@@ -68,11 +68,11 @@ new class extends Component {
             @endforeach
         </flux:select>
 
-        <x-kronofit.form-actions>
+        <x-aco.form-actions>
             <flux:modal.close>
                 <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
             </flux:modal.close>
             <flux:button variant="primary" type="submit" data-test="invite-submit">{{ __('Send invitation') }}</flux:button>
-        </x-kronofit.form-actions>
+        </x-aco.form-actions>
     </form>
-</x-kronofit.dialog>
+</x-aco.dialog>

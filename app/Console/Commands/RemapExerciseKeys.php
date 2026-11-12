@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\KronofitGymApi;
+use App\Services\AcoApi;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 #[Description('Point stored exercise keys at the exercises the catalog kept')]
 class RemapExerciseKeys extends Command
 {
-    public function handle(KronofitGymApi $api): int
+    public function handle(AcoApi $api): int
     {
         $api->flush();
         $redirects = $api->redirects();

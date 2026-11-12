@@ -1,4 +1,4 @@
-{{-- One panel of kronofit.tabs. The first panel is visible before Alpine starts; the rest wait for it. --}}
+{{-- One panel of aco.tabs. The first panel is visible before Alpine starts; the rest wait for it. --}}
 @props(['name', 'first' => false])
 
 <div

@@ -6,13 +6,13 @@
 
 {{--
     Rows: <li data-reorder-id="{id}" data-reorder-label="{name}" wire:key wire:sort:item="{id}">
-    with an <x-kronofit.reorder-handle /> inside. The handler receives (id, zero-based position).
+    with an <x-aco.reorder-handle /> inside. The handler receives (id, zero-based position).
     Pointer dragging is wire:sort; the keyboard is Space to pick up, arrows to move, Space to drop.
 --}}
 @php($instructions = 'reorder-help-'.Str::random(8))
 
 <div
-    x-data="kfReorderList({
+    x-data="acoReorderList({
         handler: @js($handler),
         messages: @js([
             'picked' => __('Picked up :name, position :position of :total.'),

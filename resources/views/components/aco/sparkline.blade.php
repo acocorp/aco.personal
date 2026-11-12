@@ -44,6 +44,6 @@
         />
     @endif
     @if ($last)
-        <circle cx="{{ $last[0] }}" cy="{{ $last[1] }}" r="3" fill="currentColor" stroke="var(--kf-surface)" stroke-width="2" />
+        <circle cx="{{ $last[0] }}" cy="{{ $last[1] }}" r="3" fill="currentColor" stroke="var(--aco-surface)" stroke-width="2" />
     @endif
 </svg>

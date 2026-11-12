@@ -153,7 +153,7 @@ new class extends Component {
 @endphp
 
 <div class="space-y-8">
-    <x-kronofit.section :title="__('On now and next')" :description="__('The phase on now and the ones already planned.')">
+    <x-aco.section :title="__('On now and next')" :description="__('The phase on now and the ones already planned.')">
         @if ($canEdit)
             <x-slot:actions>
                 <flux:button size="sm" icon="plus" :href="route('programs.create', $student)" wire:navigate>{{ __('New program') }}</flux:button>
@@ -167,23 +167,23 @@ new class extends Component {
                 @endforeach
             </ul>
         @elseif ($this->past->isNotEmpty())
-            <x-kronofit.empty-state icon="clipboard-document-list" :title="__('No phase on now.')" :description="__('Clone a past phase below, or create a new one.')" data-test="programs-none-on" />
+            <x-aco.empty-state icon="clipboard-document-list" :title="__('No phase on now.')" :description="__('Clone a past phase below, or create a new one.')" data-test="programs-none-on" />
         @else
-            <x-kronofit.empty-state icon="clipboard-document-list" :title="__('No programs yet.')" :description="__('A phase groups the workouts of a period, each planned for a weekday.')" />
+            <x-aco.empty-state icon="clipboard-document-list" :title="__('No programs yet.')" :description="__('A phase groups the workouts of a period, each planned for a weekday.')" />
         @endif
-    </x-kronofit.section>
+    </x-aco.section>
 
     @if ($this->past->isNotEmpty())
-        <x-kronofit.section :title="__('Past phases')" :description="__('Open one to see its workouts, or clone it.')">
+        <x-aco.section :title="__('Past phases')" :description="__('Open one to see its workouts, or clone it.')">
             <ul role="list" class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-test="student-phases-past">
                 @foreach ($this->past as $phase)
                     @include('pages.students.phase-card', ['phase' => $phase, 'isCurrent' => false])
                 @endforeach
             </ul>
-        </x-kronofit.section>
+        </x-aco.section>
     @endif
 
-    <x-kronofit.drawer name="phase" size="md">
+    <x-aco.drawer name="phase" size="md">
         @if ($phase = $this->selected)
             <x-slot:heading>
                 <div class="flex flex-wrap items-center gap-2">
@@ -191,7 +191,7 @@ new class extends Component {
                     @include('pages.students.phase-badges', ['phase' => $phase, 'isCurrent' => $phase->is($this->onNow)])
                 </div>
                 <p class="mt-0.5 text-sm text-ink-muted tabular-nums">
-                    <x-kronofit.meta :items="[$phase->starts_on->format('d/m/Y').' – '.$phase->ends_on->format('d/m/Y'), $phase->lengthLabel(), $phase->source()]" />
+                    <x-aco.meta :items="[$phase->starts_on->format('d/m/Y').' – '.$phase->ends_on->format('d/m/Y'), $phase->lengthLabel(), $phase->source()]" />
                 </p>
                 <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-subtle">
                     @if ($phase->author)
@@ -236,18 +236,18 @@ new class extends Component {
                 @endcan
             </x-slot:footer>
         @endif
-    </x-kronofit.drawer>
+    </x-aco.drawer>
 
-    <x-kronofit.dialog name="renew-phase" :title="__('Clone phase')" :description="$this->selected ? __('Creates a new phase for the student with a copy of the workouts of :name.', ['name' => $this->selected->name]) : null">
+    <x-aco.dialog name="renew-phase" :title="__('Clone phase')" :description="$this->selected ? __('Creates a new phase for the student with a copy of the workouts of :name.', ['name' => $this->selected->name]) : null">
         <form wire:submit="renew" class="space-y-5" data-test="renew-form">
             @include('pages.programs.period-fields', ['startsHint' => $follow ? __('The phase :name runs until :date.', ['name' => $follow->name, 'date' => $follow->ends_on->format('d/m/Y')]) : null])
 
-            <x-kronofit.form-actions>
+            <x-aco.form-actions>
                 <flux:modal.close>
                     <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
                 </flux:modal.close>
                 <flux:button variant="primary" type="submit" data-test="renew-confirm">{{ __('Clone phase') }}</flux:button>
-            </x-kronofit.form-actions>
+            </x-aco.form-actions>
         </form>
-    </x-kronofit.dialog>
+    </x-aco.dialog>
 </div>

@@ -69,8 +69,8 @@ clear:
 logs:
     docker compose logs -f app queue
 
-# Restaurar o dump de exercícios na kronofit_gym_api (roda no host, contra o Postgres do compose)
+# Restaurar o dump de exercícios na aco_api (roda no host, contra o Postgres do compose)
 gym-api-restore:
-    cd ${KRONOFIT_GYM_API_PATH:-../kronofit-gym-api} && npm install && \
-    DATABASE_URL=postgres://${KRONOFIT_GYM_API_DB_USER:-kronofit_gym_api}:${KRONOFIT_GYM_API_DB_PASSWORD:-kronofit_gym_api}@127.0.0.1:${DB_FORWARD_PORT:-5440}/${KRONOFIT_GYM_API_DB_NAME:-kronofit_gym_api} \
+    cd ${ACO_API_PATH:-../aco.api} && npm install && \
+    DATABASE_URL=postgres://${ACO_API_DB_USER:-aco_api}:${ACO_API_DB_PASSWORD:-aco_api}@127.0.0.1:${DB_FORWARD_PORT:-5440}/${ACO_API_DB_NAME:-aco_api} \
     npm run db:restore

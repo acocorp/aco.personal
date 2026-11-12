@@ -2,5 +2,5 @@
 @props(['status'])
 
 @if ($status)
-    <x-kronofit.alert tone="success" {{ $attributes }}>{{ $status }}</x-kronofit.alert>
+    <x-aco.alert tone="success" {{ $attributes }}>{{ $status }}</x-aco.alert>
 @endif

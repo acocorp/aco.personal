@@ -229,7 +229,7 @@ new class extends Component {
     $empty = $this->open->isEmpty() && $this->done->isEmpty();
 @endphp
 
-<x-kronofit.page width="wide" :title="__('Tasks')" :description="__('What the team has to do, with who does it and until when.')">
+<x-aco.page width="wide" :title="__('Tasks')" :description="__('What the team has to do, with who does it and until when.')">
     <x-slot:actions>
         <flux:button size="sm" icon="bolt" :href="route('tasks.rules')" wire:navigate data-test="task-rules-link">{{ __('Automations') }}</flux:button>
         <flux:button size="sm" variant="primary" icon="plus" wire:click="$dispatch('new-task')" data-test="task-new">{{ __('New task') }}</flux:button>
@@ -237,7 +237,7 @@ new class extends Component {
 
     <div class="space-y-5">
         <div class="flex flex-wrap items-center gap-2">
-            <x-kronofit.search wire:model.live.debounce.250ms="search" :placeholder="__('Search tasks...')" shortcut class="w-full max-w-sm" data-test="task-search" />
+            <x-aco.search wire:model.live.debounce.250ms="search" :placeholder="__('Search tasks...')" shortcut class="w-full max-w-sm" data-test="task-search" />
 
             <flux:select wire:model.live="assignee" size="sm" class="w-auto! min-w-40" :aria-label="__('Assigned to')" data-test="task-assignee-filter">
                 <flux:select.option value="">{{ __('Everyone') }}</flux:select.option>
@@ -250,17 +250,17 @@ new class extends Component {
                 @endforeach
             </flux:select>
 
-            <x-kronofit.filter-chip :active="$overdueOnly" wire:click="$toggle('overdueOnly')" :count="$this->overdueCount ?: null" data-test="task-overdue-filter">{{ __('Overdue') }}</x-kronofit.filter-chip>
-            <x-kronofit.filter-chip :active="$automatedOnly" wire:click="$toggle('automatedOnly')" data-test="task-automated-filter">{{ __('Automated') }}</x-kronofit.filter-chip>
+            <x-aco.filter-chip :active="$overdueOnly" wire:click="$toggle('overdueOnly')" :count="$this->overdueCount ?: null" data-test="task-overdue-filter">{{ __('Overdue') }}</x-aco.filter-chip>
+            <x-aco.filter-chip :active="$automatedOnly" wire:click="$toggle('automatedOnly')" data-test="task-automated-filter">{{ __('Automated') }}</x-aco.filter-chip>
 
             @if ($this->student)
-                <x-kronofit.filter-chip active wire:click="clearStudent" data-test="task-student-filter">
+                <x-aco.filter-chip active wire:click="clearStudent" data-test="task-student-filter">
                     {{ $this->student->name }}
                     <flux:icon.x-mark variant="micro" class="size-3.5" />
-                </x-kronofit.filter-chip>
+                </x-aco.filter-chip>
             @endif
 
-            <x-kronofit.segmented
+            <x-aco.segmented
                 wire:model.live="view"
                 class="ms-auto"
                 :label="__('View')"
@@ -270,11 +270,11 @@ new class extends Component {
         </div>
 
         @if ($empty && ! $filtering)
-            <x-kronofit.empty-state icon="check-circle" :title="__('No tasks yet.')" :description="__('Create one for anything the team has to do: call a student, review a phase, buy equipment.')">
+            <x-aco.empty-state icon="check-circle" :title="__('No tasks yet.')" :description="__('Create one for anything the team has to do: call a student, review a phase, buy equipment.')">
                 <x-slot:actions>
                     <flux:button size="sm" variant="primary" icon="plus" wire:click="$dispatch('new-task')">{{ __('New task') }}</flux:button>
                 </x-slot:actions>
-            </x-kronofit.empty-state>
+            </x-aco.empty-state>
         @elseif ($view === 'quadro')
             {{-- On phones the columns scroll sideways, one at a time. --}}
             <div class="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0" data-test="task-board">
@@ -306,15 +306,15 @@ new class extends Component {
         @else
             <div class="space-y-6" data-test="task-list">
                 @forelse ($this->groups as $key => $group)
-                    <x-kronofit.section :title="$group['label']" :count="$group['tasks']->count()" wire:key="group-{{ $key }}">
-                        <x-kronofit.rows>
+                    <x-aco.section :title="$group['label']" :count="$group['tasks']->count()" wire:key="group-{{ $key }}">
+                        <x-aco.rows>
                             @foreach ($group['tasks'] as $task)
                                 @include('pages.tasks.list-row', ['task' => $task])
                             @endforeach
-                        </x-kronofit.rows>
-                    </x-kronofit.section>
+                        </x-aco.rows>
+                    </x-aco.section>
                 @empty
-                    <x-kronofit.empty-state icon="check-circle" :title="$filtering ? __('No open task matches.') : __('Nothing open.')" plain />
+                    <x-aco.empty-state icon="check-circle" :title="$filtering ? __('No open task matches.') : __('Nothing open.')" plain />
                 @endforelse
 
                 <div>
@@ -322,20 +322,20 @@ new class extends Component {
                 </div>
 
                 @if ($showDone && $this->done->isNotEmpty())
-                    <x-kronofit.section :title="__('Done')" wire:key="group-done">
-                        <x-kronofit.rows>
+                    <x-aco.section :title="__('Done')" wire:key="group-done">
+                        <x-aco.rows>
                             @foreach ($this->done->take($doneLimit) as $task)
                                 @include('pages.tasks.list-row', ['task' => $task])
                             @endforeach
-                        </x-kronofit.rows>
+                        </x-aco.rows>
                         @if ($this->done->count() > $doneLimit)
                             <flux:button size="sm" variant="ghost" class="mt-2" wire:click="showMoreDone">{{ __('Show more') }}</flux:button>
                         @endif
-                    </x-kronofit.section>
+                    </x-aco.section>
                 @endif
             </div>
         @endif
     </div>
 
     <livewire:pages::tasks.task-drawer />
-</x-kronofit.page>
+</x-aco.page>

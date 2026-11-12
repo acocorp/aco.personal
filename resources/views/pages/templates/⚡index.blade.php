@@ -143,7 +143,7 @@ new #[Title('Schedules')] class extends Component {
     }
 }; ?>
 
-<x-kronofit.page width="wide" :title="__('Schedules')" :description="__('Training phase templates')">
+<x-aco.page width="wide" :title="__('Schedules')" :description="__('Training phase templates')">
     <x-slot:actions>
         @can('create', App\Models\ProgramTemplate::class)
             <flux:button variant="primary" icon="plus" size="sm" wire:click="create" data-test="template-new">{{ __('New schedule') }}</flux:button>
@@ -151,7 +151,7 @@ new #[Title('Schedules')] class extends Component {
     </x-slot:actions>
 
     @if (! $this->hasAny)
-        <x-kronofit.empty-state
+        <x-aco.empty-state
             icon="rectangle-stack"
             :title="__('No schedules yet.')"
             :description="__('A schedule is a phase you reuse, like “Hypertrophy · Beginner” with workouts A, B and C. Build it once and apply it to any student.')"
@@ -162,27 +162,27 @@ new #[Title('Schedules')] class extends Component {
                     <flux:button size="sm" variant="primary" icon="plus" wire:click="create">{{ __('New schedule') }}</flux:button>
                 </x-slot:actions>
             @endcan
-        </x-kronofit.empty-state>
+        </x-aco.empty-state>
     @else
         <div class="space-y-4">
             <div class="space-y-3">
-                <x-kronofit.search wire:model.live.debounce.250ms="search" :placeholder="__('Search schedules...')" shortcut class="max-w-md" data-test="template-search" />
+                <x-aco.search wire:model.live.debounce.250ms="search" :placeholder="__('Search schedules...')" shortcut class="max-w-md" data-test="template-search" />
 
                 @if ($this->allTags)
                     <div class="flex flex-wrap gap-1.5" role="group" aria-label="{{ __('Tags') }}">
                         @foreach ($this->allTags as $name)
-                            <x-kronofit.filter-chip :active="$tag === $name" wire:click="toggleTag({{ $loop->index }})" wire:key="tag-{{ $name }}" data-test="template-tag-filter">{{ $name }}</x-kronofit.filter-chip>
+                            <x-aco.filter-chip :active="$tag === $name" wire:click="toggleTag({{ $loop->index }})" wire:key="tag-{{ $name }}" data-test="template-tag-filter">{{ $name }}</x-aco.filter-chip>
                         @endforeach
                     </div>
                 @endif
             </div>
 
             @if ($this->templates->isEmpty())
-                <x-kronofit.empty-state icon="magnifying-glass" :title="__('No schedule matches.')" data-test="templates-no-match">
+                <x-aco.empty-state icon="magnifying-glass" :title="__('No schedule matches.')" data-test="templates-no-match">
                     <x-slot:actions>
                         <flux:button size="sm" wire:click="clearFilters">{{ __('Clear filters') }}</flux:button>
                     </x-slot:actions>
-                </x-kronofit.empty-state>
+                </x-aco.empty-state>
             @else
                 <ul role="list" class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" wire:loading.class="opacity-60" wire:target="search,toggleTag,clearFilters" data-test="templates">
                     @foreach ($this->templates as $template)
@@ -225,7 +225,7 @@ new #[Title('Schedules')] class extends Component {
                                                     icon="trash"
                                                     variant="danger"
                                                     wire:click="delete({{ $template->id }})"
-                                                    wire:kf-confirm="{{ __('Delete the schedule :name?', ['name' => $template->name]) }}"
+                                                    wire:aco-confirm="{{ __('Delete the schedule :name?', ['name' => $template->name]) }}"
                                                     data-confirm-body="{{ __('Phases already created from it stay as they are. Its public links stop working.') }}"
                                                     data-confirm-label="{{ __('Delete') }}"
                                                     data-test="template-row-delete"
@@ -242,16 +242,16 @@ new #[Title('Schedules')] class extends Component {
         </div>
     @endif
 
-    <x-kronofit.dialog name="template-form" :title="$editingId ? __('Edit schedule') : __('New schedule')" :description="$editingId ? null : __('The basics now; the workouts come right after.')" focusable>
+    <x-aco.dialog name="template-form" :title="$editingId ? __('Edit schedule') : __('New schedule')" :description="$editingId ? null : __('The basics now; the workouts come right after.')" focusable>
         <form wire:submit="save" class="space-y-5">
             @include('pages.templates.details-fields')
 
-            <x-kronofit.form-actions>
+            <x-aco.form-actions>
                 <flux:modal.close>
                     <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
                 </flux:modal.close>
                 <flux:button variant="primary" type="submit" data-test="template-save">{{ $editingId ? __('Save') : __('Create schedule') }}</flux:button>
-            </x-kronofit.form-actions>
+            </x-aco.form-actions>
         </form>
-    </x-kronofit.dialog>
-</x-kronofit.page>
+    </x-aco.dialog>
+</x-aco.page>

@@ -3,8 +3,8 @@
     $status = $phase->status();
 @endphp
 @if ($isCurrent)
-    <x-kronofit.badge tone="success" icon="play" data-test="phase-current-badge">{{ __('Current phase') }}</x-kronofit.badge>
+    <x-aco.badge tone="success" icon="play" data-test="phase-current-badge">{{ __('Current phase') }}</x-aco.badge>
 @endif
 @unless ($isCurrent && $status === App\Enums\ProgramStatus::Active)
-    <x-kronofit.status :value="$status" />
+    <x-aco.status :value="$status" />
 @endunless

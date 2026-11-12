@@ -10,7 +10,7 @@
     <flux:label>{{ __('Duration') }}</flux:label>
     <flux:description>{{ __('In weeks. Applying it to a student suggests this length.') }}</flux:description>
     <div class="flex items-center gap-2">
-        <x-kronofit.stepper wire:model="weeks" :label="__('Weeks')" :min="1" :max="App\Models\ProgramTemplate::MAX_WEEKS" />
+        <x-aco.stepper wire:model="weeks" :label="__('Weeks')" :min="1" :max="App\Models\ProgramTemplate::MAX_WEEKS" />
         <span class="text-sm text-ink-muted">{{ __('weeks') }}</span>
     </div>
     <flux:error name="weeks" />

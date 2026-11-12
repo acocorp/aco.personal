@@ -152,7 +152,7 @@ new class extends Component {
     }
 }; ?>
 
-<x-kronofit.dialog name="two-factor-setup-modal" size="sm" :title="$this->modalConfig['title']" :description="$this->modalConfig['description']" @close="closeModal">
+<x-aco.dialog name="two-factor-setup-modal" size="sm" :title="$this->modalConfig['title']" :description="$this->modalConfig['description']" @close="closeModal">
     <div class="space-y-5">
         @if ($showVerificationStep)
             <div class="flex justify-center" x-data x-init="$nextTick(() => $el.querySelector('input')?.focus())">
@@ -165,7 +165,7 @@ new class extends Component {
             </div>
         @else
             @error('setupData')
-                <x-kronofit.alert tone="danger" icon="x-circle">{{ $message }}</x-kronofit.alert>
+                <x-aco.alert tone="danger" icon="x-circle">{{ $message }}</x-aco.alert>
             @enderror
 
             <div class="mx-auto grid aspect-square w-56 place-items-center overflow-hidden rounded-lg border border-line bg-white p-3">
@@ -195,4 +195,4 @@ new class extends Component {
             </div>
         @endif
     </div>
-</x-kronofit.dialog>
+</x-aco.dialog>

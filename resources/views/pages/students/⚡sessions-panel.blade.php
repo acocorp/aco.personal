@@ -61,7 +61,7 @@ new class extends Component {
     }
 }; ?>
 
-<x-kronofit.section :title="__('Logged workouts')">
+<x-aco.section :title="__('Logged workouts')">
     <x-slot:actions>
         <span class="text-xs text-ink-subtle" data-test="workout-sessions-recent">{{ trans_choice(':count workout in the last 30 days.|:count workouts in the last 30 days.', $this->recentCount) }}</span>
         @can('update', $student)
@@ -70,12 +70,12 @@ new class extends Component {
     </x-slot:actions>
 
     @if ($this->sessions->isEmpty())
-        <x-kronofit.empty-state icon="clipboard-document-check" :title="__('No workouts logged yet.')" :description="__('Log each session with the load lifted, and the history builds up here.')" />
+        <x-aco.empty-state icon="clipboard-document-check" :title="__('No workouts logged yet.')" :description="__('Log each session with the load lifted, and the history builds up here.')" />
     @else
-        <x-kronofit.rows data-test="student-workout-sessions">
+        <x-aco.rows data-test="student-workout-sessions">
             @foreach ($this->sessions->take($limit) as $session)
-                <x-kronofit.row dense :action="'$dispatch(\'open-workout-session\', { ulid: \''.$session->ulid.'\' })'" wire:key="workout-session-{{ $session->ulid }}" data-test="workout-session">
-                    <x-slot:leading><x-kronofit.status-icon :status="$session->status" /></x-slot:leading>
+                <x-aco.row dense :action="'$dispatch(\'open-workout-session\', { ulid: \''.$session->ulid.'\' })'" wire:key="workout-session-{{ $session->ulid }}" data-test="workout-session">
+                    <x-slot:leading><x-aco.status-icon :status="$session->status" /></x-slot:leading>
                     {{ $session->workout_label }}
                     <span class="sr-only">{{ $session->status->label() }}</span>
                     <x-slot:meta>
@@ -90,12 +90,12 @@ new class extends Component {
                     <x-slot:trailing>
                         <flux:icon.chevron-right variant="micro" class="size-4 text-ink-subtle" />
                     </x-slot:trailing>
-                </x-kronofit.row>
+                </x-aco.row>
             @endforeach
-        </x-kronofit.rows>
+        </x-aco.rows>
     @endif
 
     @if ($this->sessions->count() > $limit)
         <flux:button size="sm" variant="ghost" wire:click="showMore" data-test="workout-sessions-more">{{ __('Show more') }}</flux:button>
     @endif
-</x-kronofit.section>
+</x-aco.section>

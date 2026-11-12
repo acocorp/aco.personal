@@ -139,17 +139,17 @@ new class extends Component
 
 <x-pages::settings.layout :heading="$teamData['name']" :subheading="__('Manage your team settings')">
     @if ($this->permissions->canUpdateTeam)
-        <x-kronofit.panel :title="__('Team name')">
+        <x-aco.panel :title="__('Team name')">
             <form wire:submit="updateTeam" id="team-form">
                 <flux:input wire:model="teamName" :aria-label="__('Team name')" required data-test="team-name-input" />
             </form>
             <x-slot:footer>
                 <flux:button variant="primary" size="sm" type="submit" form="team-form" class="ms-auto" data-test="team-save-button">{{ __('Save') }}</flux:button>
             </x-slot:footer>
-        </x-kronofit.panel>
+        </x-aco.panel>
     @endif
 
-    <x-kronofit.panel
+    <x-aco.panel
         :padding="false"
         :title="__('Team members')"
         :description="$this->permissions->canAddMember || $this->permissions->canUpdateMember || $this->permissions->canRemoveMember ? __('Manage who belongs to this team') : null"
@@ -162,9 +162,9 @@ new class extends Component
             </x-slot:actions>
         @endif
 
-        <x-kronofit.rows flush>
+        <x-aco.rows flush>
             @foreach ($members as $member)
-                <x-kronofit.row wire:key="member-{{ $member['id'] }}" data-test="member-row">
+                <x-aco.row wire:key="member-{{ $member['id'] }}" data-test="member-row">
                     <x-slot:leading><flux:avatar :name="$member['name']" :initials="$member['initials']" size="sm" /></x-slot:leading>
                     {{ $member['name'] }}
                     <x-slot:meta>{{ $member['email'] }}</x-slot:meta>
@@ -179,19 +179,19 @@ new class extends Component
                                 </flux:menu>
                             </flux:dropdown>
                         @else
-                            <x-kronofit.badge size="md">{{ $member['role_label'] }}</x-kronofit.badge>
+                            <x-aco.badge size="md">{{ $member['role_label'] }}</x-aco.badge>
                         @endif
 
                         @if ($member['role'] !== 'owner' && $this->permissions->canRemoveMember)
                             <flux:modal.trigger name="remove-member-{{ $member['id'] }}">
-                                <x-kronofit.icon-button icon="x-mark" :label="__('Remove member')" data-test="member-remove-button" />
+                                <x-aco.icon-button icon="x-mark" :label="__('Remove member')" data-test="member-remove-button" />
                             </flux:modal.trigger>
                         @endif
                     </x-slot:trailing>
-                </x-kronofit.row>
+                </x-aco.row>
             @endforeach
-        </x-kronofit.rows>
-    </x-kronofit.panel>
+        </x-aco.rows>
+    </x-aco.panel>
 
     @foreach ($members as $member)
         @if ($member['role'] !== 'owner' && $this->permissions->canRemoveMember)
@@ -206,10 +206,10 @@ new class extends Component
     @endforeach
 
     @if (count($invitations) > 0)
-        <x-kronofit.panel :padding="false" :title="__('Pending invitations')" :description="__('Invitations that have not been accepted yet')">
-            <x-kronofit.rows flush>
+        <x-aco.panel :padding="false" :title="__('Pending invitations')" :description="__('Invitations that have not been accepted yet')">
+            <x-aco.rows flush>
                 @foreach ($invitations as $invitation)
-                    <x-kronofit.row wire:key="invitation-{{ $invitation['code'] }}" data-test="invitation-row">
+                    <x-aco.row wire:key="invitation-{{ $invitation['code'] }}" data-test="invitation-row">
                         <x-slot:leading>
                             <div class="grid size-8 place-items-center rounded-full bg-selected text-ink-subtle"><flux:icon.envelope variant="micro" class="size-4" /></div>
                         </x-slot:leading>
@@ -218,14 +218,14 @@ new class extends Component
                         @if ($this->permissions->canCancelInvitation)
                             <x-slot:trailing>
                                 <flux:modal.trigger name="cancel-invitation-{{ $invitation['code'] }}">
-                                    <x-kronofit.icon-button icon="x-mark" :label="__('Cancel invitation')" data-test="invitation-cancel-button" />
+                                    <x-aco.icon-button icon="x-mark" :label="__('Cancel invitation')" data-test="invitation-cancel-button" />
                                 </flux:modal.trigger>
                             </x-slot:trailing>
                         @endif
-                    </x-kronofit.row>
+                    </x-aco.row>
                 @endforeach
-            </x-kronofit.rows>
-        </x-kronofit.panel>
+            </x-aco.rows>
+        </x-aco.panel>
 
         @if ($this->permissions->canCancelInvitation)
             @foreach ($invitations as $invitation)
@@ -241,14 +241,14 @@ new class extends Component
     @endif
 
     @if ($this->permissions->canDeleteTeam && ! $teamData['is_personal'])
-        <x-kronofit.alert tone="danger" :title="__('Delete team')">
+        <x-aco.alert tone="danger" :title="__('Delete team')">
             {{ __('Permanently delete your team') }}. {{ __('Please proceed with caution, this cannot be undone.') }}
             <x-slot:actions>
                 <flux:modal.trigger name="delete-team">
                     <flux:button variant="danger" size="sm" data-test="delete-team-button">{{ __('Delete team') }}</flux:button>
                 </flux:modal.trigger>
             </x-slot:actions>
-        </x-kronofit.alert>
+        </x-aco.alert>
     @endif
 
     @if ($this->permissions->canCreateInvitation)

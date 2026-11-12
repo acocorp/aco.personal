@@ -77,7 +77,7 @@ new #[Title('Profile settings')] class extends Component {
 }; ?>
 
 <x-pages::settings.layout :heading="__('Profile')" :subheading="__('Update your name and email address')">
-    <x-kronofit.panel :title="__('Your details')">
+    <x-aco.panel :title="__('Your details')">
         <form wire:submit="updateProfileInformation" id="profile-form" class="space-y-5">
             <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="name" />
 
@@ -85,23 +85,23 @@ new #[Title('Profile settings')] class extends Component {
                 <flux:input wire:model="email" :label="__('Email')" type="email" required autocomplete="email" />
 
                 @if ($this->hasUnverifiedEmail)
-                    <x-kronofit.alert tone="warning" :title="__('Your email address is unverified.')">
+                    <x-aco.alert tone="warning" :title="__('Your email address is unverified.')">
                         <flux:link class="cursor-pointer text-sm" wire:click.prevent="resendVerificationNotification">
                             {{ __('Click here to re-send the verification email.') }}
                         </flux:link>
                         @if (session('status') === 'verification-link-sent')
                             <p class="mt-1 font-medium text-success">{{ __('A new verification link has been sent to your email address.') }}</p>
                         @endif
-                    </x-kronofit.alert>
+                    </x-aco.alert>
                 @endif
             </div>
         </form>
 
         <x-slot:footer>
-            <x-kronofit.loading target="updateProfileInformation">{{ __('Saving…') }}</x-kronofit.loading>
+            <x-aco.loading target="updateProfileInformation">{{ __('Saving…') }}</x-aco.loading>
             <flux:button variant="primary" size="sm" type="submit" form="profile-form" class="ms-auto" data-test="update-profile-button">{{ __('Save') }}</flux:button>
         </x-slot:footer>
-    </x-kronofit.panel>
+    </x-aco.panel>
 
     @if ($this->showDeleteUser)
         <livewire:pages::settings.delete-user-form />

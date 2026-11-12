@@ -16,7 +16,7 @@ use Livewire\Livewire;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    fakeKronofitGymApi();
+    fakeAcoApi();
     $this->travelTo(Carbon::parse('2026-10-15 09:00'));
     $this->actingAs($this->owner = User::factory()->create(['name' => 'Ana Personal']));
     $this->student = Student::factory()->ownedBy($this->owner)->create(['name' => 'João Silva']);

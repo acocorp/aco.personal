@@ -82,7 +82,7 @@ new class extends Component {
     }
 }; ?>
 
-<x-kronofit.section :title="__('Profile and tags')" :description="__('A profile fills in common tags. Adjust them as you get to know the student.')">
+<x-aco.section :title="__('Profile and tags')" :description="__('A profile fills in common tags. Adjust them as you get to know the student.')">
     @can('update', $student)
         <form wire:submit="applyTemplate" class="flex items-end gap-2">
             <flux:select wire:model="templateId" :label="__('Profile')" :placeholder="__('Choose a profile')" class="min-w-0 flex-1" data-test="profile-select">
@@ -96,7 +96,7 @@ new class extends Component {
 
     <div class="flex flex-wrap gap-1.5" data-test="student-tags">
         @forelse ($this->tags as $tag)
-            <x-kronofit.chip :remove="auth()->user()->can('update', $student) ? 'removeTag('.$tag->id.')' : null" :label="$tag->name" wire:key="tag-{{ $tag->id }}">{{ $tag->name }}</x-kronofit.chip>
+            <x-aco.chip :remove="auth()->user()->can('update', $student) ? 'removeTag('.$tag->id.')' : null" :label="$tag->name" wire:key="tag-{{ $tag->id }}">{{ $tag->name }}</x-aco.chip>
         @empty
             <p class="text-sm text-ink-subtle">{{ __('No tags yet.') }}</p>
         @endforelse
@@ -109,4 +109,4 @@ new class extends Component {
         </form>
         <flux:error name="newTag" />
     @endcan
-</x-kronofit.section>
+</x-aco.section>

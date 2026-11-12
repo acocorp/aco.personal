@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    fakeKronofitGymApi();
+    fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create());
     $this->student = Student::factory()->ownedBy($this->owner)->create();
 });

@@ -46,7 +46,7 @@ new class extends Component {
         $this->reset('body');
         unset($this->context);
 
-        $this->dispatch('kf-note-added');
+        $this->dispatch('aco-note-added');
         $this->dispatch('student-history-changed');
     }
 
@@ -132,8 +132,8 @@ new class extends Component {
         <div
             class="py-3"
             x-data="{ open: false, write() { this.open = true; setTimeout(() => this.$refs.composer?.querySelector('textarea')?.focus(), 60); } }"
-            x-on:kf-new-note.window="write()"
-            x-on:kf-note-added.window="open = false"
+            x-on:aco-new-note.window="write()"
+            x-on:aco-note-added.window="open = false"
             data-test="memory-notes"
         >
             <h3 class="eyebrow">{{ __('Latest notes') }}</h3>
@@ -146,7 +146,7 @@ new class extends Component {
                         <li wire:key="memory-note-{{ $note->id }}">
                             <p class="line-clamp-3 whitespace-pre-line text-ink">“{{ $note->body }}”</p>
                             <p class="mt-0.5 text-xs text-ink-subtle">
-                                <x-kronofit.meta :items="[$note->author?->name, $note->created_at?->diffForHumans()]" />
+                                <x-aco.meta :items="[$note->author?->name, $note->created_at?->diffForHumans()]" />
                             </p>
                         </li>
                     @endforeach

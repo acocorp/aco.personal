@@ -74,12 +74,12 @@ new class extends Component {
 }; ?>
 
 <div>
-    <x-kronofit.drawer name="workout-session" size="sm">
+    <x-aco.drawer name="workout-session" size="sm">
         @if ($session = $this->selected)
             <x-slot:heading>
                 <h2 class="text-base font-semibold text-ink">{{ $session->workout_label }}</h2>
                 <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
-                    <x-kronofit.status-icon :status="$session->status" />
+                    <x-aco.status-icon :status="$session->status" />
                     {{ $session->status->label() }} ·
                     <span class="first-letter:uppercase">{{ $session->performed_on->translatedFormat('l, d/m/Y') }}</span>
                     @if ($session->appointment)
@@ -90,17 +90,17 @@ new class extends Component {
 
             <div class="space-y-6">
                 @if ($session->items->isNotEmpty())
-                    <x-kronofit.rows data-test="workout-session-items">
+                    <x-aco.rows data-test="workout-session-items">
                         @foreach ($session->items as $item)
-                            <x-kronofit.row dense wire:key="item-log-{{ $item->id }}">
+                            <x-aco.row dense wire:key="item-log-{{ $item->id }}">
                                 <x-slot:leading><x-exercise.thumb :exercise="app(App\Services\ExerciseCatalog::class)->find($item->exercise_key)" size="sm" /></x-slot:leading>
                                 <span @class(['text-ink-subtle line-through' => ! $item->done])>{{ $item->exercise_name }}</span>
                                 <x-slot:trailing>
                                     <span class="text-xs tabular-nums text-ink-muted">{{ $item->done ? ($item->summary() ?: '—') : __('Not done') }}</span>
                                 </x-slot:trailing>
-                            </x-kronofit.row>
+                            </x-aco.row>
                         @endforeach
-                    </x-kronofit.rows>
+                    </x-aco.rows>
                 @endif
 
                 <dl class="grid grid-cols-2 gap-4 text-sm">
@@ -124,9 +124,9 @@ new class extends Component {
 
             @can('update', $student)
                 <x-slot:footer>
-                    <flux:button size="sm" variant="ghost" icon="trash" wire:click="delete" wire:kf-confirm="{{ __('Remove this logged workout?') }}" data-confirm-label="{{ __('Remove') }}" data-test="workout-session-delete">{{ __('Remove') }}</flux:button>
+                    <flux:button size="sm" variant="ghost" icon="trash" wire:click="delete" wire:aco-confirm="{{ __('Remove this logged workout?') }}" data-confirm-label="{{ __('Remove') }}" data-test="workout-session-delete">{{ __('Remove') }}</flux:button>
                 </x-slot:footer>
             @endcan
         @endif
-    </x-kronofit.drawer>
+    </x-aco.drawer>
 </div>

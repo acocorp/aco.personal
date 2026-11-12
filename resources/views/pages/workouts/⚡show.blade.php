@@ -173,7 +173,7 @@ new class extends Component {
     }
 }; ?>
 
-<x-kronofit.page :title="$workout->title()">
+<x-aco.page :title="$workout->title()">
     <x-slot:context>
         <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="shrink-0 text-sm">{{ __('Students') }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
@@ -185,7 +185,7 @@ new class extends Component {
     </x-slot:context>
 
     <x-slot:badges>
-        <x-kronofit.badge :tone="$workout->weekday ? 'solid' : 'neutral'" data-test="workout-day">{{ $workout->weekday?->label() ?? __('Any day') }}</x-kronofit.badge>
+        <x-aco.badge :tone="$workout->weekday ? 'solid' : 'neutral'" data-test="workout-day">{{ $workout->weekday?->label() ?? __('Any day') }}</x-aco.badge>
     </x-slot:badges>
 
     <x-slot:meta>
@@ -193,7 +193,7 @@ new class extends Component {
     </x-slot:meta>
 
     <x-slot:actions>
-        <flux:button size="sm" icon="user" x-on:click="$dispatch('kf-side-panel', 'student-summary')" data-test="open-student-summary">{{ __('Student details') }}</flux:button>
+        <flux:button size="sm" icon="user" x-on:click="$dispatch('aco-side-panel', 'student-summary')" data-test="open-student-summary">{{ __('Student details') }}</flux:button>
         @can('update', $program)
             <flux:button size="sm" icon="clipboard-document-check" :href="route('sessions.create', ['student' => $student, 'treino' => $workout->id])" wire:navigate data-test="workout-log">{{ __('Log workout') }}</flux:button>
             <flux:dropdown align="end">
@@ -205,7 +205,7 @@ new class extends Component {
                         icon="trash"
                         variant="danger"
                         wire:click="deleteWorkout"
-                        wire:kf-confirm="{{ __('Delete :name and its exercises?', ['name' => $workout->title()]) }}"
+                        wire:aco-confirm="{{ __('Delete :name and its exercises?', ['name' => $workout->title()]) }}"
                         data-confirm-label="{{ __('Delete') }}"
                     >{{ __('Delete workout') }}</flux:menu.item>
                 </flux:menu>
@@ -216,7 +216,7 @@ new class extends Component {
     <x-student.with-summary :student="$student" :program="$program" :docked="false">
         <div @class(['grid items-start gap-6', 'lg:grid-cols-[minmax(0,1fr)_20rem]' => $this->items->isNotEmpty()])>
             <div class="min-w-0 space-y-8">
-                <x-kronofit.section :title="__('Exercises')" :count="$this->items->count() ?: null">
+                <x-aco.section :title="__('Exercises')" :count="$this->items->count() ?: null">
                     @can('update', $program)
                         @if ($this->items->isNotEmpty())
                             <x-slot:actions>
@@ -226,15 +226,15 @@ new class extends Component {
                     @endcan
 
                     @if ($this->items->isEmpty())
-                        <x-kronofit.empty-state icon="queue-list" :title="__('No exercises in :name yet.', ['name' => $workout->title()])" :description="__('Search the catalog with every filter. Exercises that hit a restriction of :name are flagged.', ['name' => $student->name])" data-test="workout-empty">
+                        <x-aco.empty-state icon="queue-list" :title="__('No exercises in :name yet.', ['name' => $workout->title()])" :description="__('Search the catalog with every filter. Exercises that hit a restriction of :name are flagged.', ['name' => $student->name])" data-test="workout-empty">
                             @can('update', $program)
                                 <x-slot:actions>
                                     <flux:button size="sm" variant="primary" icon="plus" x-on:click="Livewire.dispatch('open-exercise-picker')" data-test="open-exercise-picker">{{ __('Add exercise') }}</flux:button>
                                 </x-slot:actions>
                             @endcan
-                        </x-kronofit.empty-state>
+                        </x-aco.empty-state>
                     @else
-                        <x-kronofit.reorder-list handler="moveItem" :label="__('Exercises of :name', ['name' => $workout->title()])">
+                        <x-aco.reorder-list handler="moveItem" :label="__('Exercises of :name', ['name' => $workout->title()])">
                             @foreach ($this->items as $item)
                                 @php
                                     $conflicts = $this->conflictsFor($item);
@@ -254,7 +254,7 @@ new class extends Component {
                                 >
                                     <div class="flex flex-col items-center gap-1 pt-0.5">
                                         @can('update', $program)
-                                            <x-kronofit.reorder-handle :label="$item->exercise()->name" />
+                                            <x-aco.reorder-handle :label="$item->exercise()->name" />
                                         @endcan
                                         <span class="text-2xs font-medium tabular-nums text-ink-subtle">{{ $loop->iteration }}</span>
                                     </div>
@@ -262,7 +262,7 @@ new class extends Component {
                                     <livewire:pages::programs.workout-item :item="$item" :conflicts="$conflicts" wire:key="item-body-{{ $item->id }}-{{ md5(json_encode($conflicts)) }}" />
 
                                     @can('update', $program)
-                                        <x-kronofit.icon-button
+                                        <x-aco.icon-button
                                             icon="x-mark"
                                             :label="__('Remove :name', ['name' => $item->exercise()->name])"
                                             wire:click="removeItem({{ $item->id }})"
@@ -271,15 +271,15 @@ new class extends Component {
                                     @endcan
                                 </li>
                             @endforeach
-                        </x-kronofit.reorder-list>
+                        </x-aco.reorder-list>
                     @endif
-                </x-kronofit.section>
+                </x-aco.section>
             </div>
 
             @if ($this->items->isNotEmpty())
-                <x-kronofit.section :title="__('Muscle activation')" :description="__('Areas this workout trains, by number of exercises.')" class="lg:sticky lg:top-6">
+                <x-aco.section :title="__('Muscle activation')" :description="__('Areas this workout trains, by number of exercises.')" class="lg:sticky lg:top-6">
                     <x-workout.activation-map :activation="$this->activation" />
-                </x-kronofit.section>
+                </x-aco.section>
             @endif
         </div>
     </x-student.with-summary>
@@ -290,7 +290,7 @@ new class extends Component {
 
     @include('pages.workouts.form-modal')
 
-    <x-kronofit.dialog name="confirm-conflict" :title="__(':name has a restriction', ['name' => $student->name])" size="sm">
+    <x-aco.dialog name="confirm-conflict" :title="__(':name has a restriction', ['name' => $student->name])" size="sm">
         @if ($this->pendingExercise)
             <p class="text-sm text-ink-muted">
                 {{ __(':exercise works :targets, marked as "avoid". Add it anyway?', [
@@ -300,11 +300,11 @@ new class extends Component {
             </p>
         @endif
 
-        <x-kronofit.form-actions>
+        <x-aco.form-actions>
             <flux:modal.close>
                 <flux:button variant="filled" wire:click="$set('pendingKey', null)">{{ __('Cancel') }}</flux:button>
             </flux:modal.close>
             <flux:button variant="danger" wire:click="confirmPending" data-test="confirm-conflict">{{ __('Add anyway') }}</flux:button>
-        </x-kronofit.form-actions>
-    </x-kronofit.dialog>
-</x-kronofit.page>
+        </x-aco.form-actions>
+    </x-aco.dialog>
+</x-aco.page>
