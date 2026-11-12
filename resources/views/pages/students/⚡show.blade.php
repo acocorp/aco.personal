@@ -129,6 +129,10 @@ new class extends Component {
         </x-slot:actions>
     @endif
 
+    @if ($student->status === StudentStatus::Invited && $canEdit)
+        <livewire:pages::students.signup-link :student="$student" :key="'signup-link-'.$student->ulid" />
+    @endif
+
     <x-aco.tabs
         :label="__('Student')"
         :live="['acompanhamento']"
@@ -202,7 +206,7 @@ new class extends Component {
                             <dl class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
                                 <div class="sm:col-span-2">
                                     <dt class="eyebrow">{{ __('Goal') }}</dt>
-                                    <dd class="mt-1 text-ink">{{ $student->goal ?: '—' }}</dd>
+                                    <dd class="mt-1 text-ink">{{ $student->goalSummary() ?? '—' }}</dd>
                                 </div>
                                 <div>
                                     <dt class="eyebrow">{{ __('Phone') }}</dt>

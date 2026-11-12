@@ -47,7 +47,15 @@
 </x-aco.form-section>
 
 <x-aco.form-section :title="__('Initial context')" :description="__('What you already know. The rest comes as you train them.')">
-    <flux:textarea wire:model="goal" :label="__('Goal')" :placeholder="__('e.g., lose weight, gain muscle, run a 10k')" rows="2" data-test="student-goal" />
+    <x-student.goal-picker />
+
+    <flux:textarea
+        wire:model="goal"
+        :label="in_array(App\Enums\StudentGoal::Other->value, $this->goals, true) ? __('What is the other goal? And any details') : __('Goal details')"
+        :placeholder="__('e.g., lose 10 kg by summer, run a 10k')"
+        rows="2"
+        data-test="student-goal"
+    />
 
     @if ($withTemplate && $this->templates->isNotEmpty())
         <flux:field>
@@ -96,7 +104,7 @@
         @if ($withStatus)
             <flux:field>
                 <flux:label>{{ __('Status') }}</flux:label>
-                <x-aco.segmented wire:model="status" size="base" :label="__('Status')" :options="collect(App\Enums\StudentStatus::cases())->mapWithKeys(fn ($case) => [$case->value => $case->label()])->all()" />
+                <x-aco.segmented wire:model="status" size="base" :label="__('Status')" :options="collect(App\Enums\StudentStatus::editable())->mapWithKeys(fn ($case) => [$case->value => $case->label()])->all()" />
                 <flux:description>{{ __('Inactive students leave the lists and the agenda, and keep their history.') }}</flux:description>
             </flux:field>
         @endif

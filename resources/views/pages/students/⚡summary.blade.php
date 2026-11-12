@@ -109,8 +109,8 @@ new class extends Component {
         </div>
     </div>
 
-    @if ($student->goal)
-        <p class="pb-3 text-xs text-ink-muted"><span class="font-medium text-ink">{{ __('Goal') }}:</span> {{ $student->goal }}</p>
+    @if ($goalSummary = $student->goalSummary())
+        <p class="pb-3 text-xs text-ink-muted"><span class="font-medium text-ink">{{ __('Goal') }}:</span> {{ $goalSummary }}</p>
     @endif
 
     <x-student.summary-section :title="__('Contacts')">

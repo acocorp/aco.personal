@@ -57,6 +57,7 @@ class AppServiceProvider extends ServiceProvider
         Relation::morphMap([
             'program_template' => ProgramTemplate::class,
             'workout' => Workout::class,
+            'student' => Student::class,
         ]);
     }
 

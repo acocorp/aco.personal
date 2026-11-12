@@ -2,9 +2,9 @@
     Public pages behind a share link: the brand and one readable column. No
     navigation, no account, nothing about the team. The token is in the URL, so the
     page sends no referrer (exercise pictures load from another host) and asks
-    search engines to stay away.
+    search engines to stay away. footer replaces the read-only note (the sign-up form is not read only).
 --}}
-@props(['title' => null])
+@props(['title' => null, 'footer' => null])
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
@@ -25,7 +25,7 @@
             </main>
 
             <footer class="mt-12 border-t border-line pt-4 text-xs text-ink-subtle">
-                {{ __('Shared with :app. Read only.', ['app' => config('app.name', 'aço.personal')]) }}
+                {{ $footer ?? __('Shared with :app. Read only.', ['app' => config('app.name', 'aço.personal')]) }}
             </footer>
         </div>
 

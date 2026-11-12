@@ -21,12 +21,20 @@ class DescribeActivity
         $severity = RestrictionSeverity::tryFrom((string) $activity->getProperty('severity'))?->label();
 
         return match ($activity->event) {
-            'created' => __('Student registered'),
+            'created' => ($activity->attribute_changes?->get('attributes')['status'] ?? null) === StudentStatus::Invited->value
+                ? __('Sign-up link sent to the student')
+                : __('Student registered'),
+            'signup_completed' => __('Sign-up completed by the student'),
             'updated' => $this->describeChanges($activity),
             'restriction_added' => __('Restriction added: :target (:severity)', ['target' => $target, 'severity' => $severity]),
             'restriction_updated' => __('Restriction updated: :target (:severity)', ['target' => $target, 'severity' => $severity]),
             'restriction_removed' => __('Restriction removed: :target', ['target' => $target]),
-            'consent_recorded' => $activity->getProperty('by_guardian') ? __('Health consent recorded, given by the legal guardian') : __('Health consent recorded'),
+            'consent_recorded' => match (true) {
+                $activity->getProperty('at_signup') && $activity->getProperty('by_guardian') => __('Health consent given at sign-up by the legal guardian, :name', ['name' => (string) $activity->getProperty('guardian_name')]),
+                (bool) $activity->getProperty('at_signup') => __('Health consent given by the student at sign-up'),
+                (bool) $activity->getProperty('by_guardian') => __('Health consent recorded, given by the legal guardian'),
+                default => __('Health consent recorded'),
+            },
             'consent_revoked' => __('Health consent withdrawn'),
             'session_logged' => __('Workout logged: :workout (:status)', [
                 'workout' => (string) $activity->getProperty('workout'),
@@ -44,11 +52,15 @@ class DescribeActivity
     {
         /** @var array<string, mixed> $changes */
         $changes = $activity->attribute_changes?->get('attributes', []) ?? [];
+        /** @var array<string, mixed> $old */
+        $old = $activity->attribute_changes?->get('old', []) ?? [];
 
         return collect($changes)
-            ->map(fn ($value, string $field) => match ($field) {
-                'status' => __('Status changed to :status', ['status' => StudentStatus::tryFrom((string) $value)?->label()]),
-                'personal_id' => __('Moved to :name', ['name' => User::query()->whereKey($value)->value('name') ?? __('another personal')]),
+            ->map(fn ($value, string $field) => match (true) {
+                // Leaving Invited is the student completing the sign-up, its own line (signup_completed).
+                $field === 'status' && ($old['status'] ?? null) === StudentStatus::Invited->value => null,
+                $field === 'status' => __('Status changed to :status', ['status' => StudentStatus::tryFrom((string) $value)?->label()]),
+                $field === 'personal_id' => __('Moved to :name', ['name' => User::query()->whereKey($value)->value('name') ?? __('another personal')]),
                 default => null,
             })
             ->filter()

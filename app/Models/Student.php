@@ -3,19 +3,23 @@
 namespace App\Models;
 
 use App\Concerns\BelongsToTeam;
+use App\Enums\StudentGoal;
 use App\Enums\StudentStatus;
 use App\Enums\TeamRole;
 use Carbon\CarbonInterface;
 use Database\Factories\StudentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -29,10 +33,11 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string|null $phone
  * @property Carbon|null $birth_date
  * @property string|null $goal
+ * @property Collection<int, StudentGoal> $goals
  * @property StudentStatus $status
  * @property Carbon|null $consent_at
  */
-#[Fillable(['personal_id', 'profile_template_id', 'name', 'phone', 'birth_date', 'goal', 'status', 'consent_at'])]
+#[Fillable(['personal_id', 'profile_template_id', 'name', 'phone', 'birth_date', 'goal', 'goals', 'status', 'consent_at'])]
 class Student extends Model
 {
     /** @use HasFactory<StudentFactory> */
@@ -43,6 +48,11 @@ class Student extends Model
 
     /** Below this age, consent for health information comes from a legal guardian. */
     public const ADULT_AGE = 18;
+
+    /** No goal ticked, as the column defaults, so a new model has the list before it is reloaded. */
+    protected $attributes = [
+        'goals' => '[]',
+    ];
 
     /**
      * Only non-sensitive fields reach the activity log; goal and notes stay out of it.
@@ -169,6 +179,16 @@ class Student extends Model
     }
 
     /**
+     * Sign-up links sent to the student while Invited (ShareLink, single use).
+     *
+     * @return MorphMany<ShareLink, $this>
+     */
+    public function shareLinks(): MorphMany
+    {
+        return $this->morphMany(ShareLink::class, 'shareable');
+    }
+
+    /**
      * Owners and admins see every student of the team; personals see only their own.
      *
      * @param  Builder<Student>  $query
@@ -231,6 +251,20 @@ class Student extends Model
     }
 
     /**
+     * The ticked goals and the free-text one in a line ("Lose weight · Health. Run a 10k"),
+     * or null when there is neither.
+     */
+    public function goalSummary(): ?string
+    {
+        $parts = array_filter([
+            $this->goals->map(fn (StudentGoal $goal) => $goal->label())->implode(' · '),
+            (string) $this->goal,
+        ], fn (string $part) => $part !== '');
+
+        return $parts === [] ? null : implode('. ', $parts);
+    }
+
+    /**
      * Age in full years, or null when the birth date is unknown.
      */
     public function age(): ?int
@@ -250,6 +284,7 @@ class Student extends Model
     {
         return [
             'birth_date' => 'date',
+            'goals' => AsEnumCollection::of(StudentGoal::class),
             'status' => StudentStatus::class,
             'consent_at' => 'datetime',
         ];
