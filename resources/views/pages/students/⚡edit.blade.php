@@ -72,7 +72,7 @@ new class extends Component {
     }
 }; ?>
 
-<x-kronofit.page width="form" :title="__('Edit :name', ['name' => $student->name])">
+<x-aco.page width="form" :title="__('Edit :name', ['name' => $student->name])">
     <x-slot:context>
         <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="text-sm">{{ __('Students') }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5" />
@@ -82,23 +82,23 @@ new class extends Component {
     <form wire:submit="save">
         @include('pages.students.form-fields', ['withStatus' => true])
 
-        <x-kronofit.form-actions divided>
+        <x-aco.form-actions divided>
             <flux:button variant="ghost" :href="route('students.show', $student)" wire:navigate>{{ __('Cancel') }}</flux:button>
             <flux:button variant="primary" type="submit" data-test="student-save">{{ __('Save changes') }}</flux:button>
-        </x-kronofit.form-actions>
+        </x-aco.form-actions>
     </form>
 
-    <x-kronofit.form-section :title="__('Remove student')" :description="__('The student disappears from your lists. Their history is kept.')" class="mt-10">
+    <x-aco.form-section :title="__('Remove student')" :description="__('The student disappears from your lists. Their history is kept.')" class="mt-10">
         <div>
             <flux:button
                 variant="danger"
                 size="sm"
                 wire:click="delete"
-                wire:kf-confirm="{{ __('Remove :name?', ['name' => $student->name]) }}"
+                wire:aco-confirm="{{ __('Remove :name?', ['name' => $student->name]) }}"
                 data-confirm-body="{{ __('The student disappears from your lists. Their history is kept.') }}"
                 data-confirm-label="{{ __('Remove') }}"
                 data-test="student-delete"
             >{{ __('Remove') }}</flux:button>
         </div>
-    </x-kronofit.form-section>
-</x-kronofit.page>
+    </x-aco.form-section>
+</x-aco.page>

@@ -224,7 +224,7 @@ new class extends Component {
     }
 }; ?>
 
-<x-kronofit.page width="form" :title="__('Log workout')" :description="$program ? __('Program :name', ['name' => $program->name]) : __('No program yet: log a free workout with how it went.')">
+<x-aco.page width="form" :title="__('Log workout')" :description="$program ? __('Program :name', ['name' => $program->name]) : __('No program yet: log a free workout with how it went.')">
     <x-slot:context>
         <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="text-sm">{{ __('Students') }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5" />
@@ -233,12 +233,12 @@ new class extends Component {
 
     <form wire:submit="save" class="space-y-8">
         @if ($this->appointment)
-            <x-kronofit.alert tone="info" icon="calendar" data-test="session-appointment">
+            <x-aco.alert tone="info" icon="calendar" data-test="session-appointment">
                 {{ __('Session of :date at :time. It will be marked as done.', [
                     'date' => $this->appointment->starts_at->translatedFormat('D d/m'),
                     'time' => $this->appointment->starts_at->format('H:i'),
                 ]) }}
-            </x-kronofit.alert>
+            </x-aco.alert>
         @endif
 
         <div class="flex flex-wrap items-end gap-x-6 gap-y-4">
@@ -247,7 +247,7 @@ new class extends Component {
             @if ($this->workouts->isNotEmpty())
                 <flux:field class="min-w-0">
                     <flux:label>{{ __('Workout') }}</flux:label>
-                    <x-kronofit.segmented
+                    <x-aco.segmented
                         wire:model.live="workoutId"
                         size="base"
                         :label="__('Workout')"
@@ -259,10 +259,10 @@ new class extends Component {
         </div>
 
         @if ($this->workout)
-            <x-kronofit.section :title="__('Exercises')" :count="count($items) ?: null">
+            <x-aco.section :title="__('Exercises')" :count="count($items) ?: null">
                 <x-slot:actions>
                     <span class="flex items-center gap-1.5 text-sm text-ink-muted" data-test="session-status">
-                        <x-kronofit.status-icon :status="$this->status" /> {{ $this->status->label() }}
+                        <x-aco.status-icon :status="$this->status" /> {{ $this->status->label() }}
                     </span>
                 </x-slot:actions>
 
@@ -301,7 +301,7 @@ new class extends Component {
                                     <div class="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
                                         <flux:field class="col-span-2 sm:col-span-1">
                                             <flux:label>{{ __('Sets') }}</flux:label>
-                                            <x-kronofit.stepper wire:model="items.{{ $index }}.sets" :label="__('Sets')" :min="1" :max="20" />
+                                            <x-aco.stepper wire:model="items.{{ $index }}.sets" :label="__('Sets')" :min="1" :max="20" />
                                         </flux:field>
                                         <flux:input wire:model="items.{{ $index }}.reps" :label="__('Reps')" placeholder="10, 8-12" class="w-full sm:w-28" maxlength="20" />
                                         <flux:input wire:model="items.{{ $index }}.load" :label="__('Load (kg)')" placeholder="22,5" inputmode="decimal" class="w-full sm:w-28" maxlength="10" />
@@ -311,15 +311,15 @@ new class extends Component {
                         @endforeach
                     </ul>
                 @endif
-            </x-kronofit.section>
+            </x-aco.section>
         @endif
 
-        <x-kronofit.section :title="__('How it went')">
+        <x-aco.section :title="__('How it went')">
             <flux:field>
                 <flux:label>{{ __('Effort') }}</flux:label>
                 <flux:description>{{ __('How hard the session felt to the student.') }}</flux:description>
                 <div class="flex flex-wrap items-center gap-3">
-                    <x-kronofit.segmented
+                    <x-aco.segmented
                         wire:model.live="difficulty"
                         size="base"
                         :label="__('Effort')"
@@ -340,11 +340,11 @@ new class extends Component {
                 maxlength="2000"
                 data-test="session-feedback"
             />
-        </x-kronofit.section>
+        </x-aco.section>
 
-        <x-kronofit.form-actions divided>
+        <x-aco.form-actions divided>
             <flux:button variant="ghost" :href="route('students.show', $student)" wire:navigate>{{ __('Cancel') }}</flux:button>
             <flux:button variant="primary" type="submit" data-test="session-save">{{ __('Save workout') }}</flux:button>
-        </x-kronofit.form-actions>
+        </x-aco.form-actions>
     </form>
-</x-kronofit.page>
+</x-aco.page>

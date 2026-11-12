@@ -1,13 +1,13 @@
 {{--
     The badge of a status enum (ProgramStatus, StudentStatus, AppointmentStatus,
     SessionStatus, RestrictionSeverity): its label in its tone. icon adds the
-    shape of kronofit.status-icon, for statuses that also have one.
+    shape of aco.status-icon, for statuses that also have one.
 --}}
 @props(['value', 'icon' => false])
 
-<x-kronofit.badge :tone="$value->tone()" {{ $attributes }}>
+<x-aco.badge :tone="$value->tone()" {{ $attributes }}>
     @if ($icon)
-        <x-kronofit.status-icon :status="$value" class="-ms-0.5 size-2.5" />
+        <x-aco.status-icon :status="$value" class="-ms-0.5 size-2.5" />
     @endif
     {{ $value->label() }}
-</x-kronofit.badge>
+</x-aco.badge>

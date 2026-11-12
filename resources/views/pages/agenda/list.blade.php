@@ -24,7 +24,7 @@
                 ])>{{ $date->translatedFormat('D, d/m') }}@if ($key === $todayKey) · {{ __('Today') }}@endif</button>
             </h3>
 
-            <x-kronofit.rows>
+            <x-aco.rows>
                 @foreach ($dayEvents as $event)
                     @php
                         $description = match ($event->layer) {
@@ -35,7 +35,7 @@
                         };
                     @endphp
 
-                    <x-kronofit.row
+                    <x-aco.row
                         dense
                         :action="$event->appointment ? 'open(\''.$event->appointment->ulid.'\')' : null"
                         :href="$event->appointment ? null : ($event->program ? route('programs.show', ['student' => $event->student, 'program' => $event->program]) : route('students.show', $event->student))"
@@ -46,7 +46,7 @@
                         <x-slot:leading>
                             <div class="flex w-28 items-center gap-2.5">
                                 @if ($event->appointment)
-                                    <x-kronofit.status-icon :status="$event->appointment->status" />
+                                    <x-aco.status-icon :status="$event->appointment->status" />
                                 @else
                                     <x-agenda.dot :layer="$event->layer" :attention="$event->attention" class="mx-0.5" />
                                 @endif
@@ -65,15 +65,15 @@
                         @if ($event->attention)
                             @can('update', $event->program)
                                 <x-slot:trailing>
-                                    <flux:button size="xs" icon="document-duplicate" wire:click="renewPhase('{{ $event->program->ulid }}')" wire:kf-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $event->title]) }}" data-confirm-label="{{ __('Clone') }}">{{ __('Clone') }}</flux:button>
+                                    <flux:button size="xs" icon="document-duplicate" wire:click="renewPhase('{{ $event->program->ulid }}')" wire:aco-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $event->title]) }}" data-confirm-label="{{ __('Clone') }}">{{ __('Clone') }}</flux:button>
                                 </x-slot:trailing>
                             @endcan
                         @endif
-                    </x-kronofit.row>
+                    </x-aco.row>
                 @endforeach
-            </x-kronofit.rows>
+            </x-aco.rows>
         </section>
     @empty
-        <x-kronofit.empty-state icon="calendar" :title="__('Nothing in this period.')" :description="__('Change the dates or turn on more of what to show above.')" data-test="agenda-empty" />
+        <x-aco.empty-state icon="calendar" :title="__('Nothing in this period.')" :description="__('Change the dates or turn on more of what to show above.')" data-test="agenda-empty" />
     @endforelse
 </div>

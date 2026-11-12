@@ -158,7 +158,7 @@ new class extends Component {
     $record = $student->consent_at ? $this->consentRecord : null;
 @endphp
 
-<x-kronofit.section :title="__('Health and restrictions')" :description="__('Muscles or regions to avoid or train with caution. They are checked when you build a workout.')">
+<x-aco.section :title="__('Health and restrictions')" :description="__('Muscles or regions to avoid or train with caution. They are checked when you build a workout.')">
     @if ($student->consent_at)
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-ink-subtle" data-test="health-consent">
             <p class="flex items-start gap-1.5">
@@ -175,7 +175,7 @@ new class extends Component {
                     size="xs"
                     variant="ghost"
                     wire:click="revokeConsent"
-                    wire:kf-confirm="{{ __('Withdraw the health consent?') }}"
+                    wire:aco-confirm="{{ __('Withdraw the health consent?') }}"
                     data-confirm-body="{{ __('You will not be able to record new health information. What is already recorded stays until you remove it.') }}"
                     data-confirm-label="{{ __('Withdraw') }}"
                     data-test="consent-revoke"
@@ -183,7 +183,7 @@ new class extends Component {
             @endif
         </div>
     @else
-        <x-kronofit.alert tone="neutral" icon="shield-check" :title="__('No consent for health information yet')" data-test="health-consent">
+        <x-aco.alert tone="neutral" icon="shield-check" :title="__('No consent for health information yet')" data-test="health-consent">
             {{ $minor ? __('This student is under :age. Brazilian law (LGPD) requires the consent of a parent or legal guardian before recording injuries and restrictions.', ['age' => App\Models\Student::ADULT_AGE]) : __('Brazilian law (LGPD) requires the student\'s consent before recording injuries and restrictions.') }}
             @if ($canEdit)
                 <x-slot:actions>
@@ -192,41 +192,41 @@ new class extends Component {
                     </flux:modal.trigger>
                 </x-slot:actions>
             @endif
-        </x-kronofit.alert>
+        </x-aco.alert>
     @endif
 
     @if ($this->restrictions->isEmpty())
         <p class="text-sm text-ink-subtle" data-test="student-restrictions">{{ __('No restrictions recorded.') }}</p>
     @else
-        <x-kronofit.rows data-test="student-restrictions">
+        <x-aco.rows data-test="student-restrictions">
             @foreach ($this->restrictions as $restriction)
-                <x-kronofit.row dense wire:key="restriction-{{ $restriction->id }}">
-                    <x-slot:leading><x-kronofit.status :value="$restriction->severity" /></x-slot:leading>
+                <x-aco.row dense wire:key="restriction-{{ $restriction->id }}">
+                    <x-slot:leading><x-aco.status :value="$restriction->severity" /></x-slot:leading>
                     {{ $restriction->target_name }}@if ($restriction->target_type === App\Enums\RestrictionTarget::MuscleGroup) <span class="font-normal text-ink-subtle">· {{ __('whole region') }}</span>@endif
                     @if ($restriction->note)
                         <x-slot:meta><span class="whitespace-normal">{{ $restriction->note }}</span></x-slot:meta>
                     @endif
                     @can('update', $student)
                         <x-slot:trailing>
-                            <x-kronofit.icon-button
+                            <x-aco.icon-button
                                 icon="x-mark"
                                 :label="__('Remove :name', ['name' => $restriction->target_name])"
                                 wire:click="remove({{ $restriction->id }})"
-                                wire:kf-confirm="{{ __('Remove the restriction on :name?', ['name' => $restriction->target_name]) }}"
+                                wire:aco-confirm="{{ __('Remove the restriction on :name?', ['name' => $restriction->target_name]) }}"
                                 data-confirm-label="{{ __('Remove') }}"
                             />
                         </x-slot:trailing>
                     @endcan
-                </x-kronofit.row>
+                </x-aco.row>
             @endforeach
-        </x-kronofit.rows>
+        </x-aco.rows>
     @endif
 
     @can('recordHealth', $student)
         @if ($this->targets->isEmpty())
-            <x-kronofit.alert tone="warning">{{ __('The muscle list is unavailable right now. Try again in a few minutes.') }}</x-kronofit.alert>
+            <x-aco.alert tone="warning">{{ __('The muscle list is unavailable right now. Try again in a few minutes.') }}</x-aco.alert>
         @else
-            <x-kronofit.panel>
+            <x-aco.panel>
                 <form wire:submit="add" class="space-y-4">
                     <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
                         <flux:select wire:model="target" :label="__('Muscle or region')" :placeholder="__('Choose')" data-test="restriction-target">
@@ -237,7 +237,7 @@ new class extends Component {
 
                         <flux:field>
                             <flux:label>{{ __('Severity') }}</flux:label>
-                            <x-kronofit.segmented wire:model="severity" size="base" :label="__('Severity')" :options="collect(App\Enums\RestrictionSeverity::cases())->mapWithKeys(fn ($case) => [$case->value => $case->label()])->all()" />
+                            <x-aco.segmented wire:model="severity" size="base" :label="__('Severity')" :options="collect(App\Enums\RestrictionSeverity::cases())->mapWithKeys(fn ($case) => [$case->value => $case->label()])->all()" />
                         </flux:field>
                     </div>
 
@@ -247,7 +247,7 @@ new class extends Component {
                         <flux:button type="submit" icon="plus" size="sm" data-test="restriction-add">{{ __('Add restriction') }}</flux:button>
                     </div>
                 </form>
-            </x-kronofit.panel>
+            </x-aco.panel>
         @endif
     @endcan
-</x-kronofit.section>
+</x-aco.section>

@@ -18,8 +18,8 @@
 {{-- KronoFit is dark first: a first visit starts dark; after that, the choice in Appearance (system included) holds. --}}
 <script>
     try {
-        if (localStorage.getItem('kronofit.appearance') === null) {
-            localStorage.setItem('kronofit.appearance', 'seeded');
+        if (localStorage.getItem('aco.appearance') === null) {
+            localStorage.setItem('aco.appearance', 'seeded');
             localStorage.getItem('flux.appearance') ?? localStorage.setItem('flux.appearance', 'dark');
         }
     } catch (error) {}

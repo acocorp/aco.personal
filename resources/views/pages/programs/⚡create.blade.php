@@ -55,7 +55,7 @@ new class extends Component {
     }
 }; ?>
 
-<x-kronofit.page width="form" :title="__('New program')" :description="__('For :name. You add its workouts, and the day of each one, right after.', ['name' => $student->name])">
+<x-aco.page width="form" :title="__('New program')" :description="__('For :name. You add its workouts, and the day of each one, right after.', ['name' => $student->name])">
     <x-slot:context>
         <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="shrink-0 text-sm">{{ __('Students') }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
@@ -65,13 +65,13 @@ new class extends Component {
     </x-slot:context>
 
     <form wire:submit="save">
-        <x-kronofit.form-section :title="__('Phase')" :description="__('A period of training with its own goal.')">
+        <x-aco.form-section :title="__('Phase')" :description="__('A period of training with its own goal.')">
             <flux:input wire:model="name" :label="__('Name')" :placeholder="__('e.g., Hypertrophy, Adaptation, Return from injury')" required autofocus data-test="program-name" />
             <flux:input wire:model="startsOn" :label="__('Starts on')" type="date" required class="max-w-48" />
-        </x-kronofit.form-section>
+        </x-aco.form-section>
 
-        <x-kronofit.form-section :title="__('Valid')" :description="__('When it ends, the agenda and the dashboard remind you to renew it.')">
-            <x-kronofit.segmented
+        <x-aco.form-section :title="__('Valid')" :description="__('When it ends, the agenda and the dashboard remind you to renew it.')">
+            <x-aco.segmented
                 wire:model.live="validity"
                 size="base"
                 :label="__('Valid')"
@@ -81,17 +81,17 @@ new class extends Component {
             @if ($validity === 'days')
                 <flux:field>
                     <flux:label>{{ __('Days') }}</flux:label>
-                    <x-kronofit.stepper wire:model="days" :label="__('Days')" :min="1" :max="365" />
+                    <x-aco.stepper wire:model="days" :label="__('Days')" :min="1" :max="365" />
                     <flux:error name="days" />
                 </flux:field>
             @else
                 <flux:input wire:model="endsOn" :label="__('Ends on')" type="date" required class="max-w-48" />
             @endif
-        </x-kronofit.form-section>
+        </x-aco.form-section>
 
-        <x-kronofit.form-actions divided>
+        <x-aco.form-actions divided>
             <flux:button variant="ghost" :href="route('students.show', $student)" wire:navigate>{{ __('Cancel') }}</flux:button>
             <flux:button variant="primary" type="submit" data-test="program-save">{{ __('Create program') }}</flux:button>
-        </x-kronofit.form-actions>
+        </x-aco.form-actions>
     </form>
-</x-kronofit.page>
+</x-aco.page>

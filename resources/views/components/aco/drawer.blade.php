@@ -24,7 +24,7 @@
     ]);
 @endphp
 
-<flux:modal :name="$name" variant="flyout" :position="$position === 'bottom' ? 'bottom' : null" :closable="false" data-kf-drawer :attributes="$modalAttributes">
+<flux:modal :name="$name" variant="flyout" :position="$position === 'bottom' ? 'bottom' : null" :closable="false" data-aco-drawer :attributes="$modalAttributes">
     <div @class(['flex flex-col', 'min-h-dvh' => $position !== 'bottom'])>
         <header class="sticky top-0 z-10 flex items-start gap-3 border-b border-line bg-overlay px-5 py-4">
             <div class="min-w-0 flex-1">

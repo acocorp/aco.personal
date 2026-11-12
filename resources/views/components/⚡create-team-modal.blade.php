@@ -27,15 +27,15 @@ new class extends Component {
     }
 }; ?>
 
-<x-kronofit.dialog name="create-team-switcher" :title="__('Create a new team')" :description="__('Give your team a name to get started.')" :show="$errors->isNotEmpty()" focusable>
+<x-aco.dialog name="create-team-switcher" :title="__('Create a new team')" :description="__('Give your team a name to get started.')" :show="$errors->isNotEmpty()" focusable>
     <form wire:submit="createTeam">
         <flux:input wire:model="teamName" :label="__('Team name')" type="text" required autofocus data-test="switcher-create-team-name" />
 
-        <x-kronofit.form-actions>
+        <x-aco.form-actions>
             <flux:modal.close>
                 <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
             </flux:modal.close>
             <flux:button variant="primary" type="submit" data-test="switcher-create-team-submit">{{ __('Create team') }}</flux:button>
-        </x-kronofit.form-actions>
+        </x-aco.form-actions>
     </form>
-</x-kronofit.dialog>
+</x-aco.dialog>

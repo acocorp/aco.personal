@@ -26,11 +26,11 @@
             <div class="flex items-center gap-2">
                 <a href="{{ route('students.show', $student) }}" wire:navigate class="truncate text-sm font-medium text-ink after:absolute after:inset-0 focus-visible:outline-none" data-row-target>{{ $student->name }}</a>
                 @if ($student->status !== App\Enums\StudentStatus::Active)
-                    <x-kronofit.status :value="$student->status" />
+                    <x-aco.status :value="$student->status" />
                 @endif
             </div>
             <div class="truncate text-xs text-ink-subtle">
-                <x-kronofit.meta :items="[
+                <x-aco.meta :items="[
                     $student->age() !== null ? trans_choice(':count year|:count years', $student->age()) : null,
                     $personal ? $student->personal?->name : null,
                 ]" />
@@ -47,7 +47,7 @@
         @if ($phase)
             <div class="flex items-center gap-2">
                 <span class="truncate text-[13px] text-ink">{{ $phase->name }}</span>
-                <x-kronofit.status :value="$phaseStatus" />
+                <x-aco.status :value="$phaseStatus" />
             </div>
             <div class="text-xs tabular-nums text-ink-subtle">
                 {{ $phase->starts_on->format('d/m') }} – {{ $phase->ends_on->format('d/m') }}
@@ -82,8 +82,8 @@
 
     <div class="relative z-10 flex items-center gap-0.5">
         @can('update', $student)
-            <x-kronofit.icon-button icon="clipboard-document-check" :label="__('Log workout')" :href="route('sessions.create', $student)" wire:navigate data-test="student-row-log" />
-            <x-kronofit.icon-button icon="calendar" :label="__('Schedule')" :href="route('agenda.index', ['aluno' => $student->ulid])" wire:navigate class="max-sm:hidden" />
+            <x-aco.icon-button icon="clipboard-document-check" :label="__('Log workout')" :href="route('sessions.create', $student)" wire:navigate data-test="student-row-log" />
+            <x-aco.icon-button icon="calendar" :label="__('Schedule')" :href="route('agenda.index', ['aluno' => $student->ulid])" wire:navigate class="max-sm:hidden" />
             <flux:dropdown align="end">
                 <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" :aria-label="__('Options for :name', ['name' => $student->name])" />
                 <flux:menu>

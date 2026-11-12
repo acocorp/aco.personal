@@ -22,7 +22,7 @@
 
 <div {{ $attributes->class('flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-subtle') }}>
     @if (in_array($task->priority, [App\Enums\TaskPriority::High, App\Enums\TaskPriority::Urgent], true))
-        <x-kronofit.badge :tone="$task->priority->tone()" :icon="$task->priority->icon()" data-test="task-priority">{{ $task->priority->label() }}</x-kronofit.badge>
+        <x-aco.badge :tone="$task->priority->tone()" :icon="$task->priority->icon()" data-test="task-priority">{{ $task->priority->label() }}</x-aco.badge>
     @endif
     @if ($dueLabel)
         <span @class(['inline-flex items-center gap-1 tabular-nums', 'font-medium text-danger' => $task->isOverdue()]) data-test="task-due">

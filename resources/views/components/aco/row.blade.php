@@ -1,5 +1,5 @@
 {{--
-    One line of a kronofit.rows list: leading visual, title and meta, trailing content.
+    One line of a aco.rows list: leading visual, title and meta, trailing content.
     With href (a link) or action (a Livewire call), the whole row is clickable through
     the title, and buttons in the trailing slot still work on their own.
     dense: less padding, for rows inside panels and drawers.

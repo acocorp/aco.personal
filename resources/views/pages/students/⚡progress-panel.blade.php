@@ -64,9 +64,9 @@ new class extends Component {
 
 <div class="space-y-8" data-test="student-progress">
     <div class="grid grid-cols-1 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <x-kronofit.stat :label="__('Last 30 days')" :value="$frequency['last30']" :hint="trans_choice('workout logged|workouts logged', $frequency['last30'])" />
-        <x-kronofit.stat :label="__('Weekly average')" :value="Illuminate\Support\Number::format($average, maxPrecision: 1)" :hint="trans_choice('over the last :count week|over the last :count weeks', $this::WEEKS)" />
-        <x-kronofit.stat
+        <x-aco.stat :label="__('Last 30 days')" :value="$frequency['last30']" :hint="trans_choice('workout logged|workouts logged', $frequency['last30'])" />
+        <x-aco.stat :label="__('Weekly average')" :value="Illuminate\Support\Number::format($average, maxPrecision: 1)" :hint="trans_choice('over the last :count week|over the last :count weeks', $this::WEEKS)" />
+        <x-aco.stat
             :label="__('Attendance')"
             :value="$sessionsTotal ? (int) round($frequency['attended'] / $sessionsTotal * 100).'%' : '—'"
             :tone="$sessionsTotal && $frequency['attended'] / $sessionsTotal < 0.7 ? 'warning' : null"
@@ -74,21 +74,21 @@ new class extends Component {
         />
     </div>
 
-    <x-kronofit.section :title="__('Workouts per week')">
-        <x-kronofit.panel>
-            <x-kronofit.bars
+    <x-aco.section :title="__('Workouts per week')">
+        <x-aco.panel>
+            <x-aco.bars
                 class="h-32"
                 :label="__('Workouts per week in the last :count weeks: :values', ['count' => $this::WEEKS, 'values' => $weeks->pluck('count')->implode(', ')])"
                 :bars="$weeks->map(fn ($week) => [__('Week of :date', ['date' => $week['start']->format('d/m')]), $week['count']])->all()"
                 :from="$weeks->first()['start']->format('d/m')"
                 :to="__('This week')"
             />
-        </x-kronofit.panel>
-    </x-kronofit.section>
+        </x-aco.panel>
+    </x-aco.section>
 
-    <x-kronofit.section :title="__('Load by exercise')" :description="__('From the loads logged in each workout, in kilograms.')">
+    <x-aco.section :title="__('Load by exercise')" :description="__('From the loads logged in each workout, in kilograms.')">
         @if ($this->loads->isEmpty())
-            <x-kronofit.empty-state icon="chart-bar" :title="__('No loads logged yet.')" :description="__('Log workouts with the load lifted to follow its progress here.')" />
+            <x-aco.empty-state icon="chart-bar" :title="__('No loads logged yet.')" :description="__('Log workouts with the load lifted to follow its progress here.')" />
         @else
             <div class="overflow-x-auto rounded-lg border border-line bg-surface">
                 <table class="w-full min-w-144 text-sm">
@@ -122,7 +122,7 @@ new class extends Component {
                                     'text-ink-subtle' => $change == 0,
                                 ])>{{ $change > 0 ? '+' : ($change < 0 ? '−' : '') }}{{ $change == 0 ? '0' : $kg(abs($change)) }}</td>
                                 <td class="px-4 py-2.5">
-                                    <x-kronofit.sparkline :values="$load['series']" :label="__('Latest loads of :name: :values', ['name' => $load['name'], 'values' => collect($load['series'])->map($kg)->implode(', ')])" />
+                                    <x-aco.sparkline :values="$load['series']" :label="__('Latest loads of :name: :values', ['name' => $load['name'], 'values' => collect($load['series'])->map($kg)->implode(', ')])" />
                                 </td>
                             </tr>
                         @endforeach
@@ -130,5 +130,5 @@ new class extends Component {
                 </table>
             </div>
         @endif
-    </x-kronofit.section>
+    </x-aco.section>
 </div>

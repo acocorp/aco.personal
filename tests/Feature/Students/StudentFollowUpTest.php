@@ -147,7 +147,7 @@ describe('what needs you', function () {
         Livewire::test('pages::students.follow-up', ['student' => $this->student])
             ->assertSee('Phase Hipertrofia ended 29 days ago')
             ->call('renew', $phase->ulid)
-            ->assertDispatched('kf-tab-count', tab: 'acompanhamento', count: 0)
+            ->assertDispatched('aco-tab-count', tab: 'acompanhamento', count: 0)
             ->assertDontSee('ended 29 days ago');
 
         expect($this->student->programs()->count())->toBe(2);
@@ -224,7 +224,7 @@ describe('what needs you', function () {
             ->call('markAttendance', $appointment->ulid, 'done')
             ->assertSee('Attendance marked')
             ->assertSeeHtml('data-test="attendance-undo"')
-            ->assertDispatched('kf-attention-resolved');
+            ->assertDispatched('aco-attention-resolved');
 
         expect($appointment->fresh()->status)->toBe(AppointmentStatus::Done);
 

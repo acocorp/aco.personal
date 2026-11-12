@@ -49,7 +49,7 @@ new class extends Component {
     }
 }; ?>
 
-<x-kronofit.section :title="__('Tasks')" :count="$this->tasks->count() ?: null" data-test="student-tasks">
+<x-aco.section :title="__('Tasks')" :count="$this->tasks->count() ?: null" data-test="student-tasks">
     <x-slot:actions>
         @if ($this->tasks->count() > self::SHOWN)
             <flux:link :href="route('tasks.index', ['aluno' => $student->ulid, 'visao' => 'lista'])" wire:navigate class="text-xs">{{ __('See all') }}</flux:link>
@@ -62,16 +62,16 @@ new class extends Component {
     @if ($this->tasks->isEmpty())
         <p class="text-sm text-ink-subtle">{{ __('No open task about :name.', ['name' => $student->name]) }}</p>
     @else
-        <x-kronofit.rows>
+        <x-aco.rows>
             @foreach ($this->tasks->take(self::SHOWN) as $task)
-                <x-kronofit.row dense :action="'$dispatch(\'open-task\', { ulid: \''.$task->ulid.'\' })'" wire:key="student-task-{{ $task->ulid }}" data-test="student-task">
+                <x-aco.row dense :action="'$dispatch(\'open-task\', { ulid: \''.$task->ulid.'\' })'" wire:key="student-task-{{ $task->ulid }}" data-test="student-task">
                     {{ $task->title }}
                     <x-slot:meta><x-task.meta :task="$task" class="mt-0.5" /></x-slot:meta>
                     @if ($task->status === App\Enums\TaskStatus::Doing)
-                        <x-slot:trailing><x-kronofit.badge :tone="$task->status->tone()">{{ $task->status->label() }}</x-kronofit.badge></x-slot:trailing>
+                        <x-slot:trailing><x-aco.badge :tone="$task->status->tone()">{{ $task->status->label() }}</x-aco.badge></x-slot:trailing>
                     @endif
-                </x-kronofit.row>
+                </x-aco.row>
             @endforeach
-        </x-kronofit.rows>
+        </x-aco.rows>
     @endif
-</x-kronofit.section>
+</x-aco.section>

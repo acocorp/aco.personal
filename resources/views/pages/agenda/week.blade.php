@@ -85,7 +85,7 @@
                                 data-test="appointment"
                             >
                                 <span class="flex min-w-0 items-center gap-1 font-medium">
-                                    <x-kronofit.status-icon :status="$appointment->status" class="size-2.5" />
+                                    <x-aco.status-icon :status="$appointment->status" class="size-2.5" />
                                     <span @class(['truncate', 'line-through' => $canceled])>{{ $event->title }}</span>
                                 </span>
                                 <span class="truncate tabular-nums text-ink-muted">{{ $event->startsAt->format('H:i') }}–{{ $event->endsAt->format('H:i') }}</span>

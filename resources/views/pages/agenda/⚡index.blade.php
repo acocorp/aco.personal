@@ -492,7 +492,7 @@ new #[Title('Agenda')] class extends Component {
     $phoneDefault = $modeChosen ? '' : "if (window.matchMedia('(max-width: 639px)').matches) \$wire.set('mode', 'dia')";
 @endphp
 
-<x-kronofit.page :title="__('Agenda')" x-data :x-init="$phoneDefault">
+<x-aco.page :title="__('Agenda')" x-data :x-init="$phoneDefault">
     <x-slot:meta>
         <span class="first-letter:uppercase" data-test="agenda-period">{{ $this->periodLabel() }}</span>
     </x-slot:meta>
@@ -512,7 +512,7 @@ new #[Title('Agenda')] class extends Component {
 
     <div class="space-y-4">
         @if ($this->renewals->isNotEmpty())
-            <x-kronofit.alert tone="warning" :title="trans_choice(':count phase to renew|:count phases to renew', $this->renewals->count())" data-test="agenda-renewals">
+            <x-aco.alert tone="warning" :title="trans_choice(':count phase to renew|:count phases to renew', $this->renewals->count())" data-test="agenda-renewals">
                 <ul class="mt-2 divide-y divide-amber-500/15">
                     @foreach ($this->renewals->take(5) as $program)
                         @php
@@ -533,7 +533,7 @@ new #[Title('Agenda')] class extends Component {
                             <span class="flex gap-1">
                                 <flux:button size="xs" variant="ghost" :href="route('programs.show', ['student' => $program->student, 'program' => $program])" wire:navigate>{{ __('See phase') }}</flux:button>
                                 @can('update', $program)
-                                    <flux:button size="xs" icon="document-duplicate" wire:click="renewPhase('{{ $program->ulid }}')" wire:kf-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $program->student?->name]) }}" data-confirm-label="{{ __('Clone') }}" data-test="agenda-renew">{{ __('Clone') }}</flux:button>
+                                    <flux:button size="xs" icon="document-duplicate" wire:click="renewPhase('{{ $program->ulid }}')" wire:aco-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $program->student?->name]) }}" data-confirm-label="{{ __('Clone') }}" data-test="agenda-renew">{{ __('Clone') }}</flux:button>
                                 @endcan
                             </span>
                         </li>
@@ -545,7 +545,7 @@ new #[Title('Agenda')] class extends Component {
                         <flux:button size="xs" variant="ghost" wire:click="showRenewals">{{ __('See all') }}</flux:button>
                     </x-slot:actions>
                 @endif
-            </x-kronofit.alert>
+            </x-aco.alert>
         @endif
 
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -556,21 +556,21 @@ new #[Title('Agenda')] class extends Component {
                     <flux:button size="sm" icon="chevron-right" wire:click="next" :aria-label="__('Next period')" data-test="agenda-next" />
                 </flux:button.group>
 
-                <x-kronofit.segmented
+                <x-aco.segmented
                     wire:model.live="mode"
                     :label="__('View')"
                     :options="['dia' => __('Day'), 'semana' => __('Week'), 'mes' => __('Month'), 'lista' => __('List')]"
                 />
 
-                <x-kronofit.loading target="previous,next,today,mode,layers,personalFilter,from,to,showDay" />
+                <x-aco.loading target="previous,next,today,mode,layers,personalFilter,from,to,showDay" />
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="{{ __('Show on the agenda') }}">
                 @foreach (App\Enums\AgendaLayer::cases() as $layer)
-                    <x-kronofit.filter-chip as="checkbox" wire:model.live="layers" value="{{ $layer->value }}" wire:key="layer-{{ $layer->value }}" data-test="layer-{{ $layer->value }}">
+                    <x-aco.filter-chip as="checkbox" wire:model.live="layers" value="{{ $layer->value }}" wire:key="layer-{{ $layer->value }}" data-test="layer-{{ $layer->value }}">
                         <x-agenda.dot :layer="$layer" />
                         {{ $layer->label() }}
-                    </x-kronofit.filter-chip>
+                    </x-aco.filter-chip>
                 @endforeach
             </div>
         </div>
@@ -593,12 +593,12 @@ new #[Title('Agenda')] class extends Component {
 
         <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-subtle" aria-hidden="true">
             @foreach (App\Enums\AppointmentStatus::cases() as $case)
-                <span class="flex items-center gap-1.5"><x-kronofit.status-icon :status="$case" /> {{ $case->label() }}</span>
+                <span class="flex items-center gap-1.5"><x-aco.status-icon :status="$case" /> {{ $case->label() }}</span>
             @endforeach
         </div>
     </div>
 
-    <x-kronofit.dialog name="new-appointment" :title="__('New session')" focusable>
+    <x-aco.dialog name="new-appointment" :title="__('New session')" focusable>
         <form wire:submit="schedule" class="space-y-5">
             <flux:select wire:model="studentId" :label="__('Student')" :placeholder="__('Choose a student')" data-test="appointment-student">
                 @foreach ($this->students as $student)
@@ -613,7 +613,7 @@ new #[Title('Agenda')] class extends Component {
 
             <flux:field>
                 <flux:label>{{ __('Duration') }}</flux:label>
-                <x-kronofit.stepper wire:model="minutes" :label="__('Duration in minutes')" :min="15" :max="240" :step="15" suffix="min" />
+                <x-aco.stepper wire:model="minutes" :label="__('Duration in minutes')" :min="15" :max="240" :step="15" suffix="min" />
             </flux:field>
 
             <flux:switch wire:model.live="repeat" :label="__('Repeat every week')" :description="__('Same weekday and time.')" align="left" />
@@ -621,14 +621,14 @@ new #[Title('Agenda')] class extends Component {
             @if ($repeat)
                 <flux:field>
                     <flux:label>{{ __('For how many weeks') }}</flux:label>
-                    <x-kronofit.stepper wire:model="weeks" :label="__('Weeks')" :min="2" :max="App\Actions\Appointments\ScheduleAppointments::MAX_WEEKS" />
+                    <x-aco.stepper wire:model="weeks" :label="__('Weeks')" :min="2" :max="App\Actions\Appointments\ScheduleAppointments::MAX_WEEKS" />
                 </flux:field>
             @endif
 
             <flux:input wire:model="newNotes" :label="__('Note')" :placeholder="__('Optional')" maxlength="500" />
 
             @if ($overlaps)
-                <x-kronofit.alert tone="warning" :title="__('This time clashes with other sessions')" data-test="appointment-overlaps">
+                <x-aco.alert tone="warning" :title="__('This time clashes with other sessions')" data-test="appointment-overlaps">
                     <ul class="list-disc ps-4">
                         @foreach (array_slice($overlaps, 0, 5) as $overlap)
                             <li>{{ $overlap['when'] }} · {{ $overlap['student'] }}</li>
@@ -637,10 +637,10 @@ new #[Title('Agenda')] class extends Component {
                     @if (count($overlaps) > 5)
                         {{ __('and :count more.', ['count' => count($overlaps) - 5]) }}
                     @endif
-                </x-kronofit.alert>
+                </x-aco.alert>
             @endif
 
-            <x-kronofit.form-actions>
+            <x-aco.form-actions>
                 <flux:modal.close>
                     <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
                 </flux:modal.close>
@@ -649,11 +649,11 @@ new #[Title('Agenda')] class extends Component {
                 @else
                     <flux:button variant="primary" type="submit" data-test="appointment-save">{{ __('Schedule') }}</flux:button>
                 @endif
-            </x-kronofit.form-actions>
+            </x-aco.form-actions>
         </form>
-    </x-kronofit.dialog>
+    </x-aco.dialog>
 
-    <x-kronofit.drawer name="appointment" size="sm">
+    <x-aco.drawer name="appointment" size="sm">
         @if ($appointment = $this->selected)
             <x-slot:heading>
                 <h2 class="text-base font-semibold text-ink">{{ $appointment->student?->name }}</h2>
@@ -679,7 +679,7 @@ new #[Title('Agenda')] class extends Component {
                                 ])
                                 data-test="status-{{ $case->value }}"
                             >
-                                <x-kronofit.status-icon :status="$case" /> {{ $case->label() }}
+                                <x-aco.status-icon :status="$case" /> {{ $case->label() }}
                             </button>
                         @endforeach
                     </div>
@@ -687,7 +687,7 @@ new #[Title('Agenda')] class extends Component {
 
                 @if ($appointment->session)
                     <div class="flex items-center gap-2 rounded-md border border-line bg-surface-2 px-3 py-2.5 text-sm" data-test="appointment-workout">
-                        <x-kronofit.status-icon :status="$appointment->session->status" />
+                        <x-aco.status-icon :status="$appointment->session->status" />
                         <span class="min-w-0 flex-1 truncate text-ink">{{ __('Workout logged: :workout', ['workout' => $appointment->session->workout_label]) }}</span>
                     </div>
                 @elseif ($appointment->status !== App\Enums\AppointmentStatus::Canceled && $appointment->starts_at->lte(now()->endOfDay()))
@@ -716,7 +716,7 @@ new #[Title('Agenda')] class extends Component {
                     variant="ghost"
                     icon="trash"
                     wire:click="deleteSelected"
-                    wire:kf-confirm="{{ __('Remove this session?') }}"
+                    wire:aco-confirm="{{ __('Remove this session?') }}"
                     data-confirm-label="{{ __('Remove') }}"
                 >{{ __('Remove') }}</flux:button>
                 @if ($appointment->series_id)
@@ -724,12 +724,12 @@ new #[Title('Agenda')] class extends Component {
                         size="sm"
                         variant="ghost"
                         wire:click="deleteSelected(true)"
-                        wire:kf-confirm="{{ __('Remove this and every later session of the series?') }}"
+                        wire:aco-confirm="{{ __('Remove this and every later session of the series?') }}"
                         data-confirm-label="{{ __('Remove') }}"
                         data-test="appointment-delete-following"
                     >{{ __('Remove this and following') }}</flux:button>
                 @endif
             </x-slot:footer>
         @endif
-    </x-kronofit.drawer>
-</x-kronofit.page>
+    </x-aco.drawer>
+</x-aco.page>

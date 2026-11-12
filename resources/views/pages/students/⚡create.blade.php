@@ -81,7 +81,7 @@ new #[Title('New student')] class extends Component {
     }
 }; ?>
 
-<x-kronofit.page width="form" :title="__('New student')" :description="__('Just the basics. You fill in the rest on the student\'s profile.')">
+<x-aco.page width="form" :title="__('New student')" :description="__('Just the basics. You fill in the rest on the student\'s profile.')">
     <x-slot:context>
         <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="text-sm">{{ __('Students') }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5" />
@@ -96,9 +96,9 @@ new #[Title('New student')] class extends Component {
             {{ __('Health information, such as injuries and restrictions, is recorded later on the profile, with the student\'s consent.') }}
         </p>
 
-        <x-kronofit.form-actions divided>
+        <x-aco.form-actions divided>
             <flux:button variant="ghost" :href="$backUrl" wire:navigate>{{ __('Cancel') }}</flux:button>
             <flux:button variant="primary" type="submit" data-test="student-save">{{ __('Add student') }}</flux:button>
-        </x-kronofit.form-actions>
+        </x-aco.form-actions>
     </form>
-</x-kronofit.page>
+</x-aco.page>

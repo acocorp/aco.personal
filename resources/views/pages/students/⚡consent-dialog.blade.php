@@ -56,7 +56,7 @@ new class extends Component {
 
 <div>
     @if (! $student->consent_at && auth()->user()->can('update', $student))
-        <x-kronofit.dialog name="health-consent" :title="__('Record consent')" focusable>
+        <x-aco.dialog name="health-consent" :title="__('Record consent')" focusable>
             <form wire:submit="recordConsent" class="space-y-4">
                 <p class="text-sm text-ink-muted">
                     {{ $minor ? __('This student is under :age. Brazilian law (LGPD) requires the consent of a parent or legal guardian.', ['age' => App\Models\Student::ADULT_AGE]) : __('KronoFit will store health information about this student, such as injuries and restrictions. Brazilian law (LGPD) requires their consent.') }}
@@ -68,13 +68,13 @@ new class extends Component {
                     data-test="student-consent"
                 />
 
-                <x-kronofit.form-actions>
+                <x-aco.form-actions>
                     <flux:modal.close>
                         <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
                     </flux:modal.close>
                     <flux:button variant="primary" type="submit" data-test="consent-save">{{ __('Record consent') }}</flux:button>
-                </x-kronofit.form-actions>
+                </x-aco.form-actions>
             </form>
-        </x-kronofit.dialog>
+        </x-aco.dialog>
     @endif
 </div>

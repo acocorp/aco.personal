@@ -1,7 +1,7 @@
 {{--
     A centered modal for short forms and decisions. A Flux modal: open it with
     Flux::modal($name)->show() or flux:modal.trigger. End the content with
-    kronofit.form-actions (the main action last), inside the <form> when it submits.
+    aco.form-actions (the main action last), inside the <form> when it submits.
     size xl: a wide working modal (the exercise picker), full screen on phones.
 --}}
 @props([
@@ -23,7 +23,7 @@
     ]);
 @endphp
 
-<flux:modal :name="$name" :closable="false" data-kf-dialog :attributes="$modalAttributes">
+<flux:modal :name="$name" :closable="false" data-aco-dialog :attributes="$modalAttributes">
     <div class="flex items-start gap-3 px-5 pt-5">
         <div class="min-w-0 flex-1">
             <h2 class="text-base font-semibold text-ink">{{ $title }}</h2>

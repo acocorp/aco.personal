@@ -56,7 +56,7 @@
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span class="text-sm font-medium text-ink">{{ $exercise->name }}</span>
             @if ($exercise->isCustom())
-                <x-kronofit.badge tone="info">{{ __('Custom') }}</x-kronofit.badge>
+                <x-aco.badge tone="info">{{ __('Custom') }}</x-aco.badge>
             @endif
             @if ($exercise->nameEn && $exercise->nameEn !== $exercise->name)
                 <span class="text-xs text-ink-subtle">{{ $exercise->nameEn }}</span>
@@ -70,7 +70,7 @@
         @if ($tags || $aliases)
             <div class="flex flex-wrap items-center gap-1">
                 @foreach ($tags as $tag)
-                    <x-kronofit.badge>{{ $tag }}</x-kronofit.badge>
+                    <x-aco.badge>{{ $tag }}</x-aco.badge>
                 @endforeach
                 @if ($aliases)
                     <span class="ms-1 inline-flex min-w-0 items-center gap-1 text-xs text-ink-subtle">
@@ -121,7 +121,7 @@
                 </button>
             </flux:tooltip>
 
-            <x-kronofit.icon-button
+            <x-aco.icon-button
                 icon="plus"
                 :label="__('Add to a workout')"
                 x-on:click="Livewire.dispatch('add-to-workout', { keys: [{{ Js::from($key) }}] })"
@@ -143,7 +143,7 @@
                             icon="trash"
                             variant="danger"
                             wire:click="delete({{ $exercise->ref }})"
-                            wire:kf-confirm="{{ __('Delete :name?', ['name' => $exercise->name]) }}"
+                            wire:aco-confirm="{{ __('Delete :name?', ['name' => $exercise->name]) }}"
                             data-confirm-body="{{ __('Workouts that use it keep a copy.') }}"
                             data-confirm-label="{{ __('Delete') }}"
                         >{{ __('Delete') }}</flux:menu.item>

@@ -3,9 +3,9 @@
         <x-auth.header :title="__('Email verification')" :description="__('Please verify your email address by clicking on the link we just emailed to you.')" />
 
         @if (session('status') == 'verification-link-sent')
-            <x-kronofit.alert tone="success">
+            <x-aco.alert tone="success">
                 {{ __('A new verification link has been sent to the email address you provided during registration.') }}
-            </x-kronofit.alert>
+            </x-aco.alert>
         @endif
 
         <div class="flex flex-col gap-2">

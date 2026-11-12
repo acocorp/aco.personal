@@ -101,19 +101,19 @@ new class extends Component {
 
 <div>
     @if ($this->pendingInvitations->isNotEmpty())
-        <x-kronofit.dialog name="pending-invitations" wire:model="showPendingInvitationsModal" :title="__('Pending team invitations')" :description="__('Accept or decline the teams you have been invited to join.')" focusable>
-            <x-kronofit.rows data-test="pending-invitations-modal">
+        <x-aco.dialog name="pending-invitations" wire:model="showPendingInvitationsModal" :title="__('Pending team invitations')" :description="__('Accept or decline the teams you have been invited to join.')" focusable>
+            <x-aco.rows data-test="pending-invitations-modal">
                 @foreach ($this->pendingInvitations as $invitation)
-                    <x-kronofit.row wire:key="pending-{{ $invitation['code'] }}" data-test="pending-invitation-row">
+                    <x-aco.row wire:key="pending-{{ $invitation['code'] }}" data-test="pending-invitation-row">
                         {{ $invitation['team_name'] }}
                         <x-slot:meta>{{ __(':inviter invited you to join this team.', ['inviter' => $invitation['inviter_name']]) }}</x-slot:meta>
                         <x-slot:trailing>
                             <flux:button size="sm" variant="ghost" wire:click="declineInvitation('{{ $invitation['code'] }}')" wire:loading.attr="disabled" data-test="pending-invitation-decline">{{ __('Decline') }}</flux:button>
                             <flux:button size="sm" variant="primary" wire:click="acceptInvitation('{{ $invitation['code'] }}')" wire:loading.attr="disabled" data-test="pending-invitation-accept">{{ __('Accept') }}</flux:button>
                         </x-slot:trailing>
-                    </x-kronofit.row>
+                    </x-aco.row>
                 @endforeach
-            </x-kronofit.rows>
-        </x-kronofit.dialog>
+            </x-aco.rows>
+        </x-aco.dialog>
     @endif
 </div>

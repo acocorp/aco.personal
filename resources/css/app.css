@@ -55,24 +55,24 @@
 }
 
 @theme inline {
-    --color-canvas: var(--kf-canvas);
-    --color-surface: var(--kf-surface);
-    --color-surface-2: var(--kf-surface-2);
-    --color-overlay: var(--kf-overlay);
-    --color-line: var(--kf-line);
-    --color-line-strong: var(--kf-line-strong);
-    --color-ink: var(--kf-ink);
-    --color-ink-muted: var(--kf-ink-muted);
-    --color-ink-subtle: var(--kf-ink-subtle);
-    --color-hover: var(--kf-hover);
-    --color-selected: var(--kf-selected);
-    --color-focus: var(--kf-focus);
+    --color-canvas: var(--aco-canvas);
+    --color-surface: var(--aco-surface);
+    --color-surface-2: var(--aco-surface-2);
+    --color-overlay: var(--aco-overlay);
+    --color-line: var(--aco-line);
+    --color-line-strong: var(--aco-line-strong);
+    --color-ink: var(--aco-ink);
+    --color-ink-muted: var(--aco-ink-muted);
+    --color-ink-subtle: var(--aco-ink-subtle);
+    --color-hover: var(--aco-hover);
+    --color-selected: var(--aco-selected);
+    --color-focus: var(--aco-focus);
 
     /* Status text: one step per mode, legible on every surface. */
-    --color-success: var(--kf-success);
-    --color-warning: var(--kf-warning);
-    --color-danger: var(--kf-danger);
-    --color-info: var(--kf-info);
+    --color-success: var(--aco-success);
+    --color-warning: var(--aco-warning);
+    --color-danger: var(--aco-danger);
+    --color-info: var(--aco-info);
 }
 
 @layer theme {
@@ -80,23 +80,23 @@
         color-scheme: light;
 
         /* Page, panels, and what sits on panels (row hovers, table heads, insets). */
-        --kf-canvas: #f6f6f6;
-        --kf-surface: #ffffff;
-        --kf-surface-2: #f4f4f4;
+        --aco-canvas: #f6f6f6;
+        --aco-surface: #ffffff;
+        --aco-surface-2: #f4f4f4;
         /* Layers above the page: drawers, dialogs, the side panel as a drawer. */
-        --kf-overlay: #ffffff;
-        --kf-line: oklch(0 0 0 / 0.085);
-        --kf-line-strong: oklch(0 0 0 / 0.15);
-        --kf-ink: #171717;
-        --kf-ink-muted: #525252;
-        --kf-ink-subtle: #7a7a7a;
-        --kf-hover: oklch(0 0 0 / 0.035);
-        --kf-selected: oklch(0 0 0 / 0.06);
-        --kf-focus: oklch(0.2 0 0 / 0.7);
-        --kf-success: var(--color-lime-700);
-        --kf-warning: var(--color-amber-700);
-        --kf-danger: var(--color-red-600);
-        --kf-info: var(--color-sky-700);
+        --aco-overlay: #ffffff;
+        --aco-line: oklch(0 0 0 / 0.085);
+        --aco-line-strong: oklch(0 0 0 / 0.15);
+        --aco-ink: #171717;
+        --aco-ink-muted: #525252;
+        --aco-ink-subtle: #7a7a7a;
+        --aco-hover: oklch(0 0 0 / 0.035);
+        --aco-selected: oklch(0 0 0 / 0.06);
+        --aco-focus: oklch(0.2 0 0 / 0.7);
+        --aco-success: var(--color-lime-700);
+        --aco-warning: var(--color-amber-700);
+        --aco-danger: var(--color-red-600);
+        --aco-info: var(--color-sky-700);
 
         /*
          * Body map (components/exercise/body-map): translucent so it reads on any surface.
@@ -124,22 +124,22 @@
     .dark {
         color-scheme: dark;
 
-        --kf-canvas: #0b0b0b;
-        --kf-surface: #131313;
-        --kf-surface-2: #1a1a1a;
-        --kf-overlay: #151515;
-        --kf-line: oklch(1 0 0 / 0.075);
-        --kf-line-strong: oklch(1 0 0 / 0.13);
-        --kf-ink: #ededed;
-        --kf-ink-muted: #a3a3a3;
-        --kf-ink-subtle: #767676;
-        --kf-hover: oklch(1 0 0 / 0.04);
-        --kf-selected: oklch(1 0 0 / 0.075);
-        --kf-focus: oklch(1 0 0 / 0.7);
-        --kf-success: var(--color-lime-400);
-        --kf-warning: var(--color-amber-300);
-        --kf-danger: var(--color-red-400);
-        --kf-info: var(--color-sky-300);
+        --aco-canvas: #0b0b0b;
+        --aco-surface: #131313;
+        --aco-surface-2: #1a1a1a;
+        --aco-overlay: #151515;
+        --aco-line: oklch(1 0 0 / 0.075);
+        --aco-line-strong: oklch(1 0 0 / 0.13);
+        --aco-ink: #ededed;
+        --aco-ink-muted: #a3a3a3;
+        --aco-ink-subtle: #767676;
+        --aco-hover: oklch(1 0 0 / 0.04);
+        --aco-selected: oklch(1 0 0 / 0.075);
+        --aco-focus: oklch(1 0 0 / 0.7);
+        --aco-success: var(--color-lime-400);
+        --aco-warning: var(--color-amber-300);
+        --aco-danger: var(--color-red-400);
+        --aco-info: var(--color-sky-300);
 
         --bm-idle: oklch(1 0 0 / 0.08);
         --bm-stroke: oklch(1 0 0 / 0.3);
@@ -177,16 +177,16 @@
     }
 
     html {
-        scrollbar-color: var(--kf-line-strong) transparent;
+        scrollbar-color: var(--aco-line-strong) transparent;
     }
 
     body {
-        background-color: var(--kf-canvas);
-        color: var(--kf-ink);
+        background-color: var(--aco-canvas);
+        color: var(--aco-ink);
         -webkit-font-smoothing: antialiased;
     }
 
-    /* Search fields clear with their own button (kronofit/search). */
+    /* Search fields clear with their own button (aco/search). */
     input[type='search']::-webkit-search-cancel-button {
         appearance: none;
     }
@@ -195,7 +195,7 @@
 /* Keyboard focus for KronoFit's own controls; Flux controls bring theirs. */
 @utility focus-ring {
     &:focus-visible {
-        outline: 2px solid var(--kf-focus);
+        outline: 2px solid var(--aco-focus);
         outline-offset: 2px;
     }
 }
@@ -207,7 +207,7 @@
     font-weight: 500;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--kf-ink-subtle);
+    color: var(--aco-ink-subtle);
 }
 
 /*
@@ -226,7 +226,7 @@
 }
 
 :is(input, textarea, select)[data-flux-control]:focus-visible {
-    outline: 2px solid var(--kf-focus);
+    outline: 2px solid var(--aco-focus);
     outline-offset: 1px;
 }
 
@@ -235,9 +235,9 @@
     margin-bottom: 0;
 }
 
-/* kronofit/drawer and kronofit/dialog lay out their own header, body and footer. */
-ui-modal:is([data-kf-drawer], [data-kf-dialog]) > dialog {
+/* aco/drawer and aco/dialog lay out their own header, body and footer. */
+ui-modal:is([data-aco-drawer], [data-aco-dialog]) > dialog {
     padding: 0;
-    background-color: var(--kf-overlay);
-    border-color: var(--kf-line);
+    background-color: var(--aco-overlay);
+    border-color: var(--aco-line);
 }

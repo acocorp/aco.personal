@@ -65,7 +65,7 @@ new class extends Component {
 
     <div x-show="showRecoveryCodes" x-cloak x-transition id="recovery-codes-section" class="space-y-3" x-bind:aria-hidden="!showRecoveryCodes">
         @error('recoveryCodes')
-            <x-kronofit.alert tone="danger" icon="x-circle">{{ $message }}</x-kronofit.alert>
+            <x-aco.alert tone="danger" icon="x-circle">{{ $message }}</x-aco.alert>
         @enderror
 
         @if (filled($recoveryCodes))

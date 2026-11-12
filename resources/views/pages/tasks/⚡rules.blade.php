@@ -212,7 +212,7 @@ new class extends Component {
     $current = App\Tasks\Triggers\Triggers::find($trigger);
 @endphp
 
-<x-kronofit.page width="wide" :title="__('Automations')" :description="__('Tasks the system opens on its own, and closes once the matter is resolved.')">
+<x-aco.page width="wide" :title="__('Automations')" :description="__('Tasks the system opens on its own, and closes once the matter is resolved.')">
     <x-slot:context>
         <flux:link :href="route('tasks.index')" wire:navigate variant="subtle" class="inline-flex items-center gap-1 text-sm">
             <flux:icon.arrow-left variant="micro" class="size-3.5" />{{ __('Tasks') }}
@@ -228,27 +228,27 @@ new class extends Component {
 
     <div class="space-y-4">
         @unless ($this->canManage)
-            <x-kronofit.alert tone="info" icon="information-circle" data-test="rules-read-only">{{ __('Only owners and admins of the team change the automations.') }}</x-kronofit.alert>
+            <x-aco.alert tone="info" icon="information-circle" data-test="rules-read-only">{{ __('Only owners and admins of the team change the automations.') }}</x-aco.alert>
         @endunless
 
-        <x-kronofit.rows data-test="rules">
+        <x-aco.rows data-test="rules">
             @foreach ($this->rules as $rule)
                 @php
                     $ruleTrigger = $rule->trigger();
                 @endphp
-                <x-kronofit.row wire:key="rule-{{ $rule->ulid }}" :action="$this->canManage ? 'edit(\''.$rule->ulid.'\')' : null" data-test="rule">
+                <x-aco.row wire:key="rule-{{ $rule->ulid }}" :action="$this->canManage ? 'edit(\''.$rule->ulid.'\')' : null" data-test="rule">
                     <x-slot:leading>
                         @if ($this->canManage)
                             <span class="relative z-10">
                                 <flux:switch :checked="$rule->enabled" wire:click="toggle('{{ $rule->ulid }}')" :aria-label="$rule->enabled ? __('Turn off :name', ['name' => $ruleTrigger?->label()]) : __('Turn on :name', ['name' => $ruleTrigger?->label()])" data-test="rule-toggle" />
                             </span>
                         @else
-                            <x-kronofit.badge :tone="$rule->enabled ? 'success' : 'neutral'">{{ $rule->enabled ? __('On') : __('Off') }}</x-kronofit.badge>
+                            <x-aco.badge :tone="$rule->enabled ? 'success' : 'neutral'">{{ $rule->enabled ? __('On') : __('Off') }}</x-aco.badge>
                         @endif
                     </x-slot:leading>
                     <span @class(['text-ink-subtle' => ! $rule->enabled])>{{ $ruleTrigger?->summary($rule->params ?? []) ?? $rule->trigger }}</span>
                     <x-slot:meta>
-                        <x-kronofit.meta :items="[
+                        <x-aco.meta :items="[
                             __('Opens: :title', ['title' => $rule->title]),
                             $rule->priority->label(),
                             $rule->assign_to === App\Enums\TaskAssignTo::Member ? $rule->assignee?->name : $rule->assign_to->label(),
@@ -257,16 +257,16 @@ new class extends Component {
                     </x-slot:meta>
                     <x-slot:trailing>
                         @if ($rule->open_tasks_count)
-                            <x-kronofit.badge tone="info">{{ trans_choice(':count open|:count open', $rule->open_tasks_count) }}</x-kronofit.badge>
+                            <x-aco.badge tone="info">{{ trans_choice(':count open|:count open', $rule->open_tasks_count) }}</x-aco.badge>
                         @endif
                     </x-slot:trailing>
-                </x-kronofit.row>
+                </x-aco.row>
             @endforeach
-        </x-kronofit.rows>
+        </x-aco.rows>
     </div>
 
     @if ($this->canManage)
-        <x-kronofit.drawer name="rule-form" size="md" :title="$editingUlid ? __('Edit automation') : __('New automation')">
+        <x-aco.drawer name="rule-form" size="md" :title="$editingUlid ? __('Edit automation') : __('New automation')">
             <form id="rule-form" wire:submit="save" class="space-y-5" data-test="rule-form">
                 <flux:field>
                     <flux:label>{{ __('When') }}</flux:label>
@@ -283,7 +283,7 @@ new class extends Component {
                 @foreach ($current?->params() ?? [] as $name => $spec)
                     <flux:field wire:key="param-{{ $trigger }}-{{ $name }}">
                         <flux:label>{{ $spec['label'] }}</flux:label>
-                        <x-kronofit.stepper wire:model.live.debounce.300ms="params.{{ $name }}" :label="$spec['label']" :min="$spec['min']" :max="$spec['max']" />
+                        <x-aco.stepper wire:model.live.debounce.300ms="params.{{ $name }}" :label="$spec['label']" :min="$spec['min']" :max="$spec['max']" />
                     </flux:field>
                 @endforeach
 
@@ -324,7 +324,7 @@ new class extends Component {
                     <flux:checkbox wire:model.live="hasDue" :label="__('With a due date')" data-test="rule-has-due" />
                     @if ($hasDue)
                         <div class="mt-2 flex items-center gap-2">
-                            <x-kronofit.stepper wire:model="dueInDays" :label="__('Days after it opens')" :min="0" :max="60" />
+                            <x-aco.stepper wire:model="dueInDays" :label="__('Days after it opens')" :min="0" :max="60" />
                             <span class="text-sm text-ink-muted">{{ __('days after it opens') }}</span>
                         </div>
                     @endif
@@ -335,7 +335,7 @@ new class extends Component {
 
             <x-slot:footer>
                 @if ($editingUlid)
-                    <flux:button size="sm" variant="ghost" icon="trash" wire:click="delete" wire:kf-confirm="{{ __('Delete this automation?') }}" data-confirm-body="{{ __('Tasks it opened stay as they are.') }}" data-confirm-label="{{ __('Delete') }}" data-test="rule-delete">{{ __('Delete') }}</flux:button>
+                    <flux:button size="sm" variant="ghost" icon="trash" wire:click="delete" wire:aco-confirm="{{ __('Delete this automation?') }}" data-confirm-body="{{ __('Tasks it opened stay as they are.') }}" data-confirm-label="{{ __('Delete') }}" data-test="rule-delete">{{ __('Delete') }}</flux:button>
                 @endif
                 <flux:spacer />
                 <flux:modal.close>
@@ -343,6 +343,6 @@ new class extends Component {
                 </flux:modal.close>
                 <flux:button size="sm" variant="primary" type="submit" form="rule-form" data-test="rule-save">{{ __('Save') }}</flux:button>
             </x-slot:footer>
-        </x-kronofit.drawer>
+        </x-aco.drawer>
     @endif
-</x-kronofit.page>
+</x-aco.page>

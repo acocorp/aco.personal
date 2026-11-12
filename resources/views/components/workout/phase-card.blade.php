@@ -55,7 +55,7 @@
             {{ $description ?? '' }}
         </div>
 
-        <x-kronofit.meta class="text-xs tabular-nums text-ink-subtle" :items="$meta" />
+        <x-aco.meta class="text-xs tabular-nums text-ink-subtle" :items="$meta" />
 
         @if ($shown->isNotEmpty())
             <ul class="space-y-1 text-[13px] text-ink-muted">

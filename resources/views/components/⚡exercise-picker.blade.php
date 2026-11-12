@@ -109,14 +109,14 @@ new class extends Component {
 @endphp
 
 <div>
-    <x-kronofit.dialog
+    <x-aco.dialog
         name="exercise-picker"
         size="xl"
         :title="__('Add exercise')"
         :description="$workoutTitle ? __('To :name. Each exercise goes in at the end; the list stays open for the next one.', ['name' => $workoutTitle]) : null"
     >
         <div x-data="{ tab: 'results' }" class="space-y-4" data-test="exercise-picker">
-            <x-kronofit.segmented x-model="tab" :label="__('Panel')" :options="['results' => __('Exercises'), 'filters' => $chips ? __('Filters').' · '.count($chips) : __('Filters')]" class="w-full *:flex-1 lg:hidden" />
+            <x-aco.segmented x-model="tab" :label="__('Panel')" :options="['results' => __('Exercises'), 'filters' => $chips ? __('Filters').' · '.count($chips) : __('Filters')]" class="w-full *:flex-1 lg:hidden" />
 
             <div class="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
                 {{-- Filters: the same ones as the Exercises page. --}}
@@ -158,7 +158,7 @@ new class extends Component {
 
                 {{-- Search and results. --}}
                 <div class="min-w-0 space-y-3" :class="tab === 'results' || 'max-lg:hidden'">
-                    <x-kronofit.search
+                    <x-aco.search
                         wire:model.live.debounce.250ms="search"
                         :placeholder="__('e.g., puxada, cadeira extensora, stiff')"
                         autofocus
@@ -166,22 +166,22 @@ new class extends Component {
                     />
 
                     <div class="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-0.5 scrollbar-none sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="{{ __('Muscle group') }}">
-                        <x-kronofit.filter-chip :active="$onlyFavorites" wire:click="$toggle('onlyFavorites')" :count="count($favorites) ?: null" data-test="picker-favorites">
+                        <x-aco.filter-chip :active="$onlyFavorites" wire:click="$toggle('onlyFavorites')" :count="count($favorites) ?: null" data-test="picker-favorites">
                             <flux:icon.star variant="micro" class="size-3.5" />
                             {{ __('Favorites') }}
-                        </x-kronofit.filter-chip>
+                        </x-aco.filter-chip>
 
                         <span aria-hidden="true" class="mx-1 w-px shrink-0 self-stretch bg-line"></span>
 
                         @foreach (['' => __('All')] + ($ready ? $this->groups->all() : []) as $slug => $label)
-                            <x-kronofit.filter-chip :active="$group === (string) $slug" wire:click="$set('group', '{{ $slug }}')" data-test="picker-group-{{ $slug ?: 'all' }}">{{ $label }}</x-kronofit.filter-chip>
+                            <x-aco.filter-chip :active="$group === (string) $slug" wire:click="$set('group', '{{ $slug }}')" data-test="picker-group-{{ $slug ?: 'all' }}">{{ $label }}</x-aco.filter-chip>
                         @endforeach
                     </div>
 
                     @if ($chips)
                         <div class="flex flex-wrap items-center gap-1.5" data-test="picker-active-filters">
                             @foreach ($chips as [$filter, $value, $label])
-                                <x-kronofit.chip :remove="'removeFilter(\''.$filter.'\', \''.$value.'\')'" :label="$label" wire:key="picker-chip-{{ $filter }}-{{ $value }}">{{ $label }}</x-kronofit.chip>
+                                <x-aco.chip :remove="'removeFilter(\''.$filter.'\', \''.$value.'\')'" :label="$label" wire:key="picker-chip-{{ $filter }}-{{ $value }}">{{ $label }}</x-aco.chip>
                             @endforeach
                             <flux:button size="xs" variant="subtle" wire:click="clearFilters">{{ __('Clear filters') }}</flux:button>
                         </div>
@@ -190,7 +190,7 @@ new class extends Component {
                     <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
                         <div class="flex items-center gap-3">
                             <span class="text-sm font-medium tabular-nums text-ink" data-test="picker-count">{{ trans_choice(':count result|:count results', $total) }}</span>
-                            <x-kronofit.loading :target="$loadingTargets.',pick'" />
+                            <x-aco.loading :target="$loadingTargets.',pick'" />
                         </div>
 
                         <flux:select wire:model.live="sort" size="sm" class="w-44" :aria-label="__('Sort by')">
@@ -204,13 +204,13 @@ new class extends Component {
                         @if (! $ready)
                             <div class="flex justify-center py-10 text-ink-subtle"><flux:icon.loading variant="mini" /></div>
                         @elseif ($total === 0)
-                            <x-kronofit.empty-state icon="magnifying-glass" :title="__('No exercise found. Try another name or create it in Exercises.')" data-test="picker-empty">
+                            <x-aco.empty-state icon="magnifying-glass" :title="__('No exercise found. Try another name or create it in Exercises.')" data-test="picker-empty">
                                 @if ($chips || $group !== '' || $onlyFavorites)
                                     <x-slot:actions>
                                         <flux:button size="sm" wire:click="clearFilters">{{ __('Clear filters') }}</flux:button>
                                     </x-slot:actions>
                                 @endif
-                            </x-kronofit.empty-state>
+                            </x-aco.empty-state>
                         @else
                             <ul class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" aria-label="{{ __('Exercises') }}">
                                 @foreach ($results->take($limit) as $exercise)
@@ -233,10 +233,10 @@ new class extends Component {
                                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                                 <span class="text-sm font-medium text-ink">{{ $exercise->name }}</span>
                                                 @if ($exercise->isCustom())
-                                                    <x-kronofit.badge tone="info">{{ __('Custom') }}</x-kronofit.badge>
+                                                    <x-aco.badge tone="info">{{ __('Custom') }}</x-aco.badge>
                                                 @endif
                                                 @if ($times)
-                                                    <x-kronofit.badge tone="success" icon="check" data-test="picker-in-workout">{{ $times > 1 ? __('In the workout · :count×', ['count' => $times]) : __('In the workout') }}</x-kronofit.badge>
+                                                    <x-aco.badge tone="success" icon="check" data-test="picker-in-workout">{{ $times > 1 ? __('In the workout · :count×', ['count' => $times]) : __('In the workout') }}</x-aco.badge>
                                                 @endif
                                             </div>
                                             <p class="text-[13px] text-ink-muted">
@@ -245,10 +245,10 @@ new class extends Component {
                                             @if ($tags || $conflicts->isNotEmpty())
                                                 <div class="flex flex-wrap items-center gap-1">
                                                     @foreach ($conflicts as $conflict)
-                                                        <x-kronofit.badge :tone="$conflict->severity === App\Enums\RestrictionSeverity::Avoid ? 'danger' : 'warning'" icon="exclamation-triangle" data-test="picker-conflict">{{ $conflict->severity->label() }}: {{ $conflict->target_name }}</x-kronofit.badge>
+                                                        <x-aco.badge :tone="$conflict->severity === App\Enums\RestrictionSeverity::Avoid ? 'danger' : 'warning'" icon="exclamation-triangle" data-test="picker-conflict">{{ $conflict->severity->label() }}: {{ $conflict->target_name }}</x-aco.badge>
                                                     @endforeach
                                                     @foreach ($tags as $tag)
-                                                        <x-kronofit.badge>{{ $tag }}</x-kronofit.badge>
+                                                        <x-aco.badge>{{ $tag }}</x-aco.badge>
                                                     @endforeach
                                                 </div>
                                             @endif
@@ -288,5 +288,5 @@ new class extends Component {
                 </div>
             </div>
         </div>
-    </x-kronofit.dialog>
+    </x-aco.dialog>
 </div>

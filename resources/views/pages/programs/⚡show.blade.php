@@ -161,7 +161,7 @@ new class extends Component {
     $emptyHint = __('Add one workout for each training day, like "Upper body" on Monday and "Legs" on Wednesday.');
 @endphp
 
-<x-kronofit.page :title="$program->name">
+<x-aco.page :title="$program->name">
     <x-slot:context>
         <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="shrink-0 text-sm">{{ __('Students') }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
@@ -171,7 +171,7 @@ new class extends Component {
     </x-slot:context>
 
     <x-slot:badges>
-        <x-kronofit.status :value="$status" data-test="program-status" />
+        <x-aco.status :value="$status" data-test="program-status" />
     </x-slot:badges>
 
     <x-slot:meta>
@@ -183,12 +183,12 @@ new class extends Component {
     </x-slot:meta>
 
     <x-slot:actions>
-        <flux:button size="sm" icon="user" class="lg:hidden" x-on:click="$dispatch('kf-side-panel', 'student-summary')" data-test="open-student-summary">{{ __('Student details') }}</flux:button>
+        <flux:button size="sm" icon="user" class="lg:hidden" x-on:click="$dispatch('aco-side-panel', 'student-summary')" data-test="open-student-summary">{{ __('Student details') }}</flux:button>
         @can('update', $program)
             @if ($this->workouts->isNotEmpty())
                 <flux:button size="sm" icon="clipboard-document-check" :href="route('sessions.create', $student)" wire:navigate>{{ __('Log workout') }}</flux:button>
             @endif
-            <flux:button size="sm" icon="document-duplicate" wire:click="renew" wire:kf-confirm.safe="{{ __('Create a copy of this program for the next period?') }}" data-confirm-label="{{ __('Clone') }}" data-test="program-renew">{{ __('Clone') }}</flux:button>
+            <flux:button size="sm" icon="document-duplicate" wire:click="renew" wire:aco-confirm.safe="{{ __('Create a copy of this program for the next period?') }}" data-confirm-label="{{ __('Clone') }}" data-test="program-renew">{{ __('Clone') }}</flux:button>
             <flux:dropdown align="end">
                 <flux:button size="sm" icon="ellipsis-horizontal" :aria-label="__('More actions')" />
                 <flux:menu>
@@ -198,7 +198,7 @@ new class extends Component {
                         icon="trash"
                         variant="danger"
                         wire:click="deleteProgram"
-                        wire:kf-confirm="{{ __('Delete this program and its workouts?') }}"
+                        wire:aco-confirm="{{ __('Delete this program and its workouts?') }}"
                         data-confirm-label="{{ __('Delete') }}"
                     >{{ __('Delete program') }}</flux:menu.item>
                 </flux:menu>
@@ -209,12 +209,12 @@ new class extends Component {
     <x-student.with-summary :student="$student" :program="$program">
         <div class="space-y-8">
             @if ($this->workouts->isNotEmpty())
-                <x-kronofit.section :title="__('Week')">
+                <x-aco.section :title="__('Week')">
                     <x-workout.week :workouts="$this->workouts" :student="$student" :program="$program" />
-                </x-kronofit.section>
+                </x-aco.section>
             @endif
 
-            <x-kronofit.section :title="__('Workouts')" :description="__('Open a workout to add its exercises.')">
+            <x-aco.section :title="__('Workouts')" :description="__('Open a workout to add its exercises.')">
                 @if ($this->workouts->isNotEmpty())
                     @can('update', $program)
                         <x-slot:actions>
@@ -224,7 +224,7 @@ new class extends Component {
                 @endif
 
                 @if ($this->workouts->isEmpty())
-                    <x-kronofit.empty-state
+                    <x-aco.empty-state
                         icon="queue-list"
                         :title="__('This phase has no workouts yet.')"
                         :description="$emptyHint"
@@ -235,11 +235,11 @@ new class extends Component {
                                 <flux:button size="sm" variant="primary" icon="plus" wire:click="createWorkout" data-test="workout-add-first">{{ __('Add workout') }}</flux:button>
                             </x-slot:actions>
                         @endcan
-                    </x-kronofit.empty-state>
+                    </x-aco.empty-state>
                 @else
-                    <x-kronofit.rows data-test="phase-workouts">
+                    <x-aco.rows data-test="phase-workouts">
                         @foreach ($this->workouts as $workout)
-                            <x-kronofit.row :href="route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout])" wire:key="workout-{{ $workout->id }}" data-test="phase-workout">
+                            <x-aco.row :href="route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout])" wire:key="workout-{{ $workout->id }}" data-test="phase-workout">
                                 <x-slot:leading><x-workout.day :weekday="$workout->weekday" /></x-slot:leading>
                                 {{ $workout->title() }}
                                 <x-slot:meta>{{ $workout->weekday?->label() ?? __('Any day') }} · {{ trans_choice(':count exercise|:count exercises', $workout->items_count) }}</x-slot:meta>
@@ -260,36 +260,36 @@ new class extends Component {
                                                     icon="trash"
                                                     variant="danger"
                                                     wire:click="deleteWorkout({{ $workout->id }})"
-                                                    wire:kf-confirm="{{ __('Delete :name and its exercises?', ['name' => $workout->title()]) }}"
+                                                    wire:aco-confirm="{{ __('Delete :name and its exercises?', ['name' => $workout->title()]) }}"
                                                     data-confirm-label="{{ __('Delete') }}"
                                                 >{{ __('Delete workout') }}</flux:menu.item>
                                             </flux:menu>
                                         </flux:dropdown>
                                     @endcan
                                 </x-slot:trailing>
-                            </x-kronofit.row>
+                            </x-aco.row>
                         @endforeach
-                    </x-kronofit.rows>
+                    </x-aco.rows>
                 @endif
-            </x-kronofit.section>
+            </x-aco.section>
         </div>
     </x-student.with-summary>
 
     @include('pages.workouts.form-modal')
 
-    <x-kronofit.dialog name="edit-program" :title="__('Edit program')" focusable>
+    <x-aco.dialog name="edit-program" :title="__('Edit program')" focusable>
         <form wire:submit="saveProgram" class="space-y-5">
             <flux:input wire:model="name" :label="__('Name')" required />
             <div class="grid gap-4 sm:grid-cols-2">
                 <flux:input wire:model="startsOn" :label="__('Starts on')" type="date" required />
                 <flux:input wire:model="endsOn" :label="__('Ends on')" type="date" required />
             </div>
-            <x-kronofit.form-actions>
+            <x-aco.form-actions>
                 <flux:modal.close>
                     <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
                 </flux:modal.close>
                 <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
-            </x-kronofit.form-actions>
+            </x-aco.form-actions>
         </form>
-    </x-kronofit.dialog>
-</x-kronofit.page>
+    </x-aco.dialog>
+</x-aco.page>

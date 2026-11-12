@@ -23,7 +23,7 @@
         {{ $attributes->class([$base, 'hover:bg-selected hover:text-ink']) }}
         data-test="appointment"
     >
-        <x-kronofit.status-icon :status="$event->appointment->status" class="size-2.5" />
+        <x-aco.status-icon :status="$event->appointment->status" class="size-2.5" />
         <span @class(['truncate', 'line-through opacity-60' => $canceled])>{{ $text }}</span>
         <span class="sr-only">{{ $event->appointment->status->label() }}</span>
     </button>

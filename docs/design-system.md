@@ -6,7 +6,7 @@ card, espaçamento ou cabeçalho próprio: se falta uma peça, ela entra aqui.
 ```
 Flux UI (primitivas: button, input, select, checkbox, radio, switch, modal, dropdown, tooltip, toast)
   ↓ tema só pelos pontos oficiais: escala zinc + cores accent (resources/css/app.css)
-KronoFit (resources/views/components/kronofit/*)
+KronoFit (resources/views/components/aco/*)
   ↓
 Componentes de domínio (components/exercise, student, agenda, workout, auth)
   ↓
@@ -45,7 +45,7 @@ vale a escolha em Aparência, "Sistema" incluso).
 A ação primária é monocromática (branco no escuro, quase preto no claro). Cor só com
 significado, sempre a mesma: lima = ativo, feito, em dia · âmbar = atenção em breve ·
 vermelho = evitar, faltou, vencido · azul-céu = agendado, futuro · violeta = aluno novo.
-Status nunca é só cor: vem com rótulo (`kronofit.status`) ou forma (`kronofit.status-icon`).
+Status nunca é só cor: vem com rótulo (`aco.status`) ou forma (`aco.status-icon`).
 
 Única exceção ao vermelho: o **mapa de ativação** (`workout.activation-map`) usa uma escala
 de calor própria, `--am-secondary`, `--am-1`, `--am-2`, `--am-3` (só auxiliar, 1, 2 e 3+
@@ -56,13 +56,13 @@ em texto, então não se confunde com "evitar". O boneco das listas (`--bm-*`) c
 
 | O quê | Regra |
 |---|---|
-| Página | `kronofit.page`: `px-4 sm:px-6 lg:px-8`, larguras `full` (ferramentas), `wide` (painel, perfis), `form` (formulários) |
-| Cabeçalho → conteúdo | `mb-6` (dentro do `kronofit.page`) |
+| Página | `aco.page`: `px-4 sm:px-6 lg:px-8`, larguras `full` (ferramentas), `wide` (painel, perfis), `form` (formulários) |
+| Cabeçalho → conteúdo | `mb-6` (dentro do `aco.page`) |
 | Entre seções | `space-y-8` / `gap-8` |
 | Dentro da seção | título → conteúdo `space-y-3` |
 | Título da página | `text-xl`/`22px` semibold, `tracking-tight` |
 | Título de seção | `text-sm font-semibold` + contagem em `text-ink-subtle` |
-| Metadado | `text-xs text-ink-subtle`, fatos separados por `·` (`kronofit.meta`) |
+| Metadado | `text-xs text-ink-subtle`, fatos separados por `·` (`aco.meta`) |
 | Linha de lista | `px-4 py-2.5` (`dense`: `px-3 py-2`), altura mínima de toque ~44px |
 | Raio | `rounded-lg` em superfícies, `rounded-md` em controles e chips |
 | Números | sempre `tabular-nums` (horários, cargas, contagens) |
@@ -89,7 +89,7 @@ aparece quando o conteúdo precisa dela.
 | `search` | campo de busca da lista, atalho `/` opcional |
 | `segmented` | uma escolha entre poucas (Flux radio segmented) |
 | `icon-button` | botão só de ícone, com rótulo e tooltip obrigatórios |
-| `tabs` + `tab-panel` | abas de um contexto (perfil do aluno), estado no `#hash`; `live` deixa a contagem de uma aba seguir o evento `kf-tab-count` (some no zero) |
+| `tabs` + `tab-panel` | abas de um contexto (perfil do aluno), estado no `#hash`; `live` deixa a contagem de uma aba seguir o evento `aco-tab-count` (some no zero) |
 | `drawer` | detalhes, edição rápida, formulários longos (Flux flyout) |
 | `dialog` | confirmações e formulários curtos (Flux modal); `size="xl"` é o modal de trabalho largo (tela cheia no celular), usado pelo seletor de exercícios |
 | `side-panel` | contexto ao lado (filtros, dados do aluno): coluna fixa ≥lg, gaveta abaixo |
@@ -125,13 +125,13 @@ Ação destrutiva ou que cria algo em lote pede confirmação no diálogo do Kro
 
 ```blade
 <flux:button wire:click="delete({{ $id }})"
-    wire:kf-confirm="{{ __('Delete :name?', ['name' => $name]) }}"
+    wire:aco-confirm="{{ __('Delete :name?', ['name' => $name]) }}"
     data-confirm-body="{{ __('Workouts that use it keep a copy.') }}"
     data-confirm-label="{{ __('Delete') }}" />
 ```
 
-`.safe` (`wire:kf-confirm.safe`) troca o botão vermelho pelo primário, para o que não destrói
-nada (renovar fase). Em Alpine: `$kfConfirm({ title, body, label, danger })` devolve uma promise.
+`.safe` (`wire:aco-confirm.safe`) troca o botão vermelho pelo primário, para o que não destrói
+nada (renovar fase). Em Alpine: `$acoConfirm({ title, body, label, danger })` devolve uma promise.
 A diretiva usa o gancho do próprio Livewire (`el.__livewire_confirm`), o mesmo do `wire:confirm`.
 
 ## Casca
@@ -147,7 +147,7 @@ A diretiva usa o gancho do próprio Livewire (`el.__livewire_confirm`), o mesmo 
 
 ## Estados
 
-Toda lista trata: carregando (`wire:loading.class="opacity-60"` na lista + `kronofit.loading`
+Toda lista trata: carregando (`wire:loading.class="opacity-60"` na lista + `aco.loading`
 perto dos controles), vazio (`empty-state` com a ação que resolve), busca/filtro sem
 resultado (empty-state com "Limpar filtros"), erro de API (`alert` warning), sucesso
 (toast do Flux), seleção (`bg-selected` + barra de seleção), foco (`focus-ring`).
@@ -155,7 +155,7 @@ resultado (empty-state com "Limpar filtros"), erro de API (`alert` warning), suc
 ## Regras para uma tela nova
 
 1. Comece do que o personal veio fazer ali; a ação principal é a primária, no cabeçalho.
-2. Use `kronofit.page` e monte com os componentes acima. Faltou algo repetível? Crie aqui.
+2. Use `aco.page` e monte com os componentes acima. Faltou algo repetível? Crie aqui.
 3. Toda string passa por `__()` com tradução em `lang/pt_BR.json` (`TranslationsTest`).
 4. Mantenha `data-test` nos elementos que os testes usam.
 5. Blade: dentro de atributos de componentes (`<x-…>`, `<flux:…>`) `@js()` não compila;
@@ -176,10 +176,10 @@ a peça, preservando teclado, ARIA e `prefers-reduced-motion`, com o cabeçalho 
 
 | Componente | Arquivo | Usado em | Diferenças do original |
 |---|---|---|---|
-| `number-stepper` | `kronofit/stepper` + `js/kronofit/stepper.js` | séries e descanso, dias da fase, duração e semanas do atendimento | número rola inteiro; tamanho `sm` para linhas densas |
-| `reorder-list` | `kronofit/reorder-list`, `reorder-handle` + `js/kronofit/reorder-list.js` | exercícios do treino, treinos do cronograma | arraste é o `wire:sort` do Livewire; teclado e anúncios portados |
-| `status-picker` (só o badge) | `kronofit/status-icon` | status de atendimentos e treinos registrados | forma + cor por status |
+| `number-stepper` | `aco/stepper` + `js/aco/stepper.js` | séries e descanso, dias da fase, duração e semanas do atendimento | número rola inteiro; tamanho `sm` para linhas densas |
+| `reorder-list` | `aco/reorder-list`, `reorder-handle` + `js/aco/reorder-list.js` | exercícios do treino, treinos do cronograma | arraste é o `wire:sort` do Livewire; teclado e anúncios portados |
+| `status-picker` (só o badge) | `aco/status-icon` | status de atendimentos e treinos registrados | forma + cor por status |
 
-Substituídos por primitivas do Flux na migração: `segmented-control` → `kronofit.segmented`
+Substituídos por primitivas do Flux na migração: `segmented-control` → `aco.segmented`
 (`flux:radio.group variant="segmented"`), `toggle-switch` → `flux:switch`, `combobox` →
 biblioteca do montador de treino (resultados sempre visíveis).

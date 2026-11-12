@@ -80,7 +80,7 @@ new class extends Component {
 }; ?>
 
 <div>
-    <x-kronofit.drawer name="exercise-preview" size="lg">
+    <x-aco.drawer name="exercise-preview" size="lg">
         @if ($exercise = $this->exercise)
             @php
                 $catalog = app(App\Services\ExerciseCatalog::class);
@@ -94,7 +94,7 @@ new class extends Component {
                 <div class="flex flex-wrap items-center gap-2">
                     <h2 class="text-base font-semibold text-ink">{{ $exercise->name }}</h2>
                     @if ($exercise->isCustom())
-                        <x-kronofit.badge tone="info">{{ __('Custom') }}</x-kronofit.badge>
+                        <x-aco.badge tone="info">{{ __('Custom') }}</x-aco.badge>
                     @endif
                 </div>
                 @if ($exercise->nameEn && $exercise->nameEn !== $exercise->name)
@@ -169,7 +169,7 @@ new class extends Component {
                             <dt class="eyebrow">{{ __('Aliases') }}</dt>
                             <dd class="mt-1.5 flex flex-wrap gap-1.5">
                                 @foreach ($aliases as $alias)
-                                    <x-kronofit.chip wire:key="preview-alias-{{ $loop->index }}">{{ $alias }}</x-kronofit.chip>
+                                    <x-aco.chip wire:key="preview-alias-{{ $loop->index }}">{{ $alias }}</x-aco.chip>
                                 @endforeach
                             </dd>
                         </div>
@@ -177,19 +177,19 @@ new class extends Component {
                 </dl>
 
                 @if ($this->alternatives->isNotEmpty())
-                    <x-kronofit.section :title="__('Alternatives')" :description="__('Same main muscles, to swap in when the equipment is taken.')">
-                        <x-kronofit.rows>
+                    <x-aco.section :title="__('Alternatives')" :description="__('Same main muscles, to swap in when the equipment is taken.')">
+                        <x-aco.rows>
                             @foreach ($this->alternatives as $alternative)
-                                <x-kronofit.row dense :action="'show(\''.$alternative->key().'\')'" wire:key="alternative-{{ $alternative->key() }}" data-test="exercise-alternative">
+                                <x-aco.row dense :action="'show(\''.$alternative->key().'\')'" wire:key="alternative-{{ $alternative->key() }}" data-test="exercise-alternative">
                                     <x-slot:leading><x-exercise.thumb :exercise="$alternative" size="sm" :interactive="false" /></x-slot:leading>
                                     {{ $alternative->name }}
                                     <x-slot:meta>{{ collect($alternative->primaryMuscles)->pluck('name')->implode(' · ') }}</x-slot:meta>
-                                </x-kronofit.row>
+                                </x-aco.row>
                             @endforeach
-                        </x-kronofit.rows>
-                    </x-kronofit.section>
+                        </x-aco.rows>
+                    </x-aco.section>
                 @endif
             </div>
         @endif
-    </x-kronofit.drawer>
+    </x-aco.drawer>
 </div>

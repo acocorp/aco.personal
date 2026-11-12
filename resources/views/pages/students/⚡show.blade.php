@@ -79,7 +79,7 @@ new class extends Component {
     ]));
 @endphp
 
-<x-kronofit.page width="wide" :title="$student->name">
+<x-aco.page width="wide" :title="$student->name">
     <x-slot:context>
         <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="text-sm">{{ __('Students') }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5" />
@@ -92,13 +92,13 @@ new class extends Component {
 
     @if ($student->status !== StudentStatus::Active)
         <x-slot:badges>
-            <x-kronofit.status :value="$student->status" data-test="student-status" />
+            <x-aco.status :value="$student->status" data-test="student-status" />
         </x-slot:badges>
     @endif
 
     <x-slot:meta>
         <span data-test="student-meta">
-            <x-kronofit.meta :items="$facts" />
+            <x-aco.meta :items="$facts" />
             @if ($student->phone)
                 @if ($facts !== [])
                     <span aria-hidden="true" class="mx-1.5 text-ink-subtle/70">·</span>
@@ -121,7 +121,7 @@ new class extends Component {
                 <flux:button size="sm" icon="ellipsis-horizontal" :aria-label="__('More actions')" data-test="student-more" />
                 <flux:menu>
                     <flux:menu.item icon="plus" :href="route('programs.create', $student)" wire:navigate data-test="program-new">{{ __('New program') }}</flux:menu.item>
-                    <flux:menu.item icon="chat-bubble-bottom-center-text" x-on:click="window.location.hash = 'acompanhamento'; $dispatch('kf-new-note')" data-test="student-new-note">{{ __('New note') }}</flux:menu.item>
+                    <flux:menu.item icon="chat-bubble-bottom-center-text" x-on:click="window.location.hash = 'acompanhamento'; $dispatch('aco-new-note')" data-test="student-new-note">{{ __('New note') }}</flux:menu.item>
                     <flux:menu.item icon="pencil" :href="route('students.edit', $student)" wire:navigate data-test="student-edit">{{ __('Edit details') }}</flux:menu.item>
                     <flux:menu.item icon="calendar-days" :href="route('agenda.index')" wire:navigate>{{ __('Open agenda') }}</flux:menu.item>
                 </flux:menu>
@@ -129,7 +129,7 @@ new class extends Component {
         </x-slot:actions>
     @endif
 
-    <x-kronofit.tabs
+    <x-aco.tabs
         :label="__('Student')"
         :live="['acompanhamento']"
         :tabs="[
@@ -140,7 +140,7 @@ new class extends Component {
             'dados' => __('Data'),
         ]"
     >
-        <x-kronofit.tab-panel name="acompanhamento" first>
+        <x-aco.tab-panel name="acompanhamento" first>
             {{-- On phones "What I need to know" follows Recent: the columns stack in this order. --}}
             <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
                 <div class="min-w-0 space-y-8">
@@ -149,13 +149,13 @@ new class extends Component {
                 </div>
                 <livewire:pages::students.memory :student="$student" :key="'memory-'.$student->ulid" />
             </div>
-        </x-kronofit.tab-panel>
+        </x-aco.tab-panel>
 
-        <x-kronofit.tab-panel name="fases">
+        <x-aco.tab-panel name="fases">
             <livewire:pages::students.phases-panel :student="$student" :key="'phases-'.$student->ulid" />
-        </x-kronofit.tab-panel>
+        </x-aco.tab-panel>
 
-        <x-kronofit.tab-panel name="historico">
+        <x-aco.tab-panel name="historico">
             <div class="space-y-8">
                 <div class="grid items-start gap-8 xl:grid-cols-2">
                     <livewire:pages::students.sessions-panel :student="$student" />
@@ -163,42 +163,42 @@ new class extends Component {
                 </div>
 
                 {{-- Moved from the former Agenda tab until the History tab gets its single timeline. --}}
-                <x-kronofit.section :title="__('Last 30 days')" :description="$this->past->isNotEmpty() ? __(':attended attended, :missed missed', ['attended' => $this->past->where('status', AppointmentStatus::Done)->count(), 'missed' => $this->past->where('status', AppointmentStatus::Missed)->count()]) : null">
+                <x-aco.section :title="__('Last 30 days')" :description="$this->past->isNotEmpty() ? __(':attended attended, :missed missed', ['attended' => $this->past->where('status', AppointmentStatus::Done)->count(), 'missed' => $this->past->where('status', AppointmentStatus::Missed)->count()]) : null">
                     @if ($this->past->isEmpty())
                         <p class="text-sm text-ink-subtle">{{ __('No sessions in the last 30 days.') }}</p>
                     @else
-                        <x-kronofit.rows>
+                        <x-aco.rows>
                             @foreach ($this->past as $appointment)
-                                <x-kronofit.row dense wire:key="past-{{ $appointment->ulid }}">
-                                    <x-slot:leading><x-kronofit.status-icon :status="$appointment->status" /></x-slot:leading>
+                                <x-aco.row dense wire:key="past-{{ $appointment->ulid }}">
+                                    <x-slot:leading><x-aco.status-icon :status="$appointment->status" /></x-slot:leading>
                                     <span class="first-letter:uppercase">{{ $appointment->starts_at->translatedFormat('D d/m') }}</span>
                                     <x-slot:meta>
-                                        <x-kronofit.meta :items="[$appointment->status->label(), $appointment->session ? __('Workout logged: :workout', ['workout' => $appointment->session->workout_label]) : null]" />
+                                        <x-aco.meta :items="[$appointment->status->label(), $appointment->session ? __('Workout logged: :workout', ['workout' => $appointment->session->workout_label]) : null]" />
                                     </x-slot:meta>
                                     <x-slot:trailing><span class="text-xs tabular-nums text-ink-subtle">{{ $appointment->starts_at->format('H:i') }}</span></x-slot:trailing>
-                                </x-kronofit.row>
+                                </x-aco.row>
                             @endforeach
-                        </x-kronofit.rows>
+                        </x-aco.rows>
                     @endif
-                </x-kronofit.section>
+                </x-aco.section>
             </div>
-        </x-kronofit.tab-panel>
+        </x-aco.tab-panel>
 
-        <x-kronofit.tab-panel name="evolucao">
+        <x-aco.tab-panel name="evolucao">
             <livewire:pages::students.progress-panel :student="$student" lazy />
-        </x-kronofit.tab-panel>
+        </x-aco.tab-panel>
 
-        <x-kronofit.tab-panel name="dados">
+        <x-aco.tab-panel name="dados">
             <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <div class="space-y-8">
-                    <x-kronofit.section :title="__('Details')">
+                    <x-aco.section :title="__('Details')">
                         @if ($canEdit)
                             <x-slot:actions>
                                 <flux:button size="sm" icon="pencil" :href="route('students.edit', $student)" wire:navigate>{{ __('Edit') }}</flux:button>
                             </x-slot:actions>
                         @endif
 
-                        <x-kronofit.panel>
+                        <x-aco.panel>
                             <dl class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
                                 <div class="sm:col-span-2">
                                     <dt class="eyebrow">{{ __('Goal') }}</dt>
@@ -219,18 +219,18 @@ new class extends Component {
                                     </div>
                                 @endif
                             </dl>
-                        </x-kronofit.panel>
-                    </x-kronofit.section>
+                        </x-aco.panel>
+                    </x-aco.section>
 
                     <livewire:pages::students.profile-panel :student="$student" />
                 </div>
 
                 <livewire:pages::students.restrictions-panel :student="$student" />
             </div>
-        </x-kronofit.tab-panel>
-    </x-kronofit.tabs>
+        </x-aco.tab-panel>
+    </x-aco.tabs>
 
     <livewire:pages::students.session-drawer :student="$student" />
     <livewire:pages::students.consent-dialog :student="$student" />
     <livewire:pages::tasks.task-drawer />
-</x-kronofit.page>
+</x-aco.page>

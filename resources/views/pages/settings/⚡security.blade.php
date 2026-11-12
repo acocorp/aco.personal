@@ -171,7 +171,7 @@ new #[Title('Security settings')] class extends Component {
 @endphp
 
 <x-pages::settings.layout :heading="__('Security')" :subheading="__('Password, two-factor authentication and passkeys.')">
-    <x-kronofit.panel :title="__('Update password')" :description="__('Ensure your account is using a long, random password to stay secure')">
+    <x-aco.panel :title="__('Update password')" :description="__('Ensure your account is using a long, random password to stay secure')">
         <form method="POST" wire:submit="updatePassword" id="password-form" class="space-y-5">
             <flux:input wire:model="current_password" :label="__('Current password')" type="password" required autocomplete="current-password" viewable />
             <flux:input
@@ -195,18 +195,18 @@ new #[Title('Security settings')] class extends Component {
         </form>
 
         <x-slot:footer>
-            <x-kronofit.loading target="updatePassword">{{ __('Saving…') }}</x-kronofit.loading>
+            <x-aco.loading target="updatePassword">{{ __('Saving…') }}</x-aco.loading>
             <flux:button variant="primary" size="sm" type="submit" form="password-form" class="ms-auto" data-test="update-password-button">{{ __('Save') }}</flux:button>
         </x-slot:footer>
-    </x-kronofit.panel>
+    </x-aco.panel>
 
     @if ($canManageTwoFactor)
-        <x-kronofit.panel :title="__('Two-factor authentication')" :description="__('Manage your two-factor authentication settings')">
+        <x-aco.panel :title="__('Two-factor authentication')" :description="__('Manage your two-factor authentication settings')">
             <div class="space-y-4 text-sm" wire:cloak>
                 @if ($twoFactorEnabled)
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <x-kronofit.badge tone="success" icon="shield-check" size="md">{{ __('Enabled') }}</x-kronofit.badge>
-                        <flux:button variant="danger" size="sm" wire:click="disable" wire:kf-confirm="{{ __('Disable two-factor authentication?') }}" data-confirm-label="{{ __('Disable 2FA') }}">{{ __('Disable 2FA') }}</flux:button>
+                        <x-aco.badge tone="success" icon="shield-check" size="md">{{ __('Enabled') }}</x-aco.badge>
+                        <flux:button variant="danger" size="sm" wire:click="disable" wire:aco-confirm="{{ __('Disable two-factor authentication?') }}" data-confirm-label="{{ __('Disable 2FA') }}">{{ __('Disable 2FA') }}</flux:button>
                     </div>
                     <p class="text-ink-muted">{{ __('You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone.') }}</p>
 
@@ -221,25 +221,25 @@ new #[Title('Security settings')] class extends Component {
                     <livewire:pages::settings.two-factor-setup-modal :requires-confirmation="$requiresConfirmation" />
                 @endif
             </div>
-        </x-kronofit.panel>
+        </x-aco.panel>
     @endif
 
     @if ($canManagePasskeys)
-        <x-kronofit.panel :title="__('Passkeys')" :description="__('Manage your passkeys for passwordless sign-in')" :padding="false">
+        <x-aco.panel :title="__('Passkeys')" :description="__('Manage your passkeys for passwordless sign-in')" :padding="false">
             <div wire:cloak>
                 @if ($passkeys === [])
-                    <x-kronofit.empty-state plain icon="key" :title="__('No passkeys yet')" :description="__('Add a passkey to sign in without a password')" />
+                    <x-aco.empty-state plain icon="key" :title="__('No passkeys yet')" :description="__('Add a passkey to sign in without a password')" />
                 @else
-                    <x-kronofit.rows flush>
+                    <x-aco.rows flush>
                         @foreach ($passkeys as $passkey)
-                            <x-kronofit.row wire:key="passkey-{{ $passkey['id'] }}">
+                            <x-aco.row wire:key="passkey-{{ $passkey['id'] }}">
                                 <x-slot:leading>
                                     <div class="grid size-8 place-items-center rounded-md bg-selected text-ink-subtle"><flux:icon.key variant="micro" class="size-4" /></div>
                                 </x-slot:leading>
                                 <span class="flex items-center gap-2">
                                     {{ $passkey['name'] }}
                                     @if ($passkey['authenticator'])
-                                        <x-kronofit.badge>{{ $passkey['authenticator'] }}</x-kronofit.badge>
+                                        <x-aco.badge>{{ $passkey['authenticator'] }}</x-aco.badge>
                                     @endif
                                 </span>
                                 <x-slot:meta>
@@ -249,21 +249,21 @@ new #[Title('Security settings')] class extends Component {
                                     @endif
                                 </x-slot:meta>
                                 <x-slot:trailing>
-                                    <x-kronofit.icon-button icon="trash" :label="__('Remove passkey')" wire:click="confirmDelete({{ $passkey['id'] }})" />
+                                    <x-aco.icon-button icon="trash" :label="__('Remove passkey')" wire:click="confirmDelete({{ $passkey['id'] }})" />
                                 </x-slot:trailing>
-                            </x-kronofit.row>
+                            </x-aco.row>
                         @endforeach
-                    </x-kronofit.rows>
+                    </x-aco.rows>
                 @endif
 
                 <div class="border-t border-line p-4">
                     <x-passkey-registration />
                 </div>
             </div>
-        </x-kronofit.panel>
+        </x-aco.panel>
     @endif
 
-    <x-kronofit.dialog
+    <x-aco.dialog
         name="delete-passkey-modal"
         size="sm"
         :title="__('Remove passkey')"
@@ -271,9 +271,9 @@ new #[Title('Security settings')] class extends Component {
         @close="closeDeleteModal"
         wire:model="showDeleteModal"
     >
-        <x-kronofit.form-actions>
+        <x-aco.form-actions>
             <flux:button variant="filled" wire:click="closeDeleteModal">{{ __('Cancel') }}</flux:button>
             <flux:button variant="danger" wire:click="deletePasskey">{{ __('Remove passkey') }}</flux:button>
-        </x-kronofit.form-actions>
-    </x-kronofit.dialog>
+        </x-aco.form-actions>
+    </x-aco.dialog>
 </x-pages::settings.layout>

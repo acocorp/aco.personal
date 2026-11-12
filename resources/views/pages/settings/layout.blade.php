@@ -16,7 +16,7 @@
     ];
 @endphp
 
-<x-kronofit.page width="wide" :title="__('Settings')" :description="__('Manage your profile and account settings')" {{ $attributes }}>
+<x-aco.page width="wide" :title="__('Settings')" :description="__('Manage your profile and account settings')" {{ $attributes }}>
     <div class="grid items-start gap-6 md:grid-cols-[12rem_minmax(0,1fr)] md:gap-10">
         <nav aria-label="{{ __('Settings') }}" class="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 scrollbar-none md:sticky md:top-6 md:mx-0 md:flex-col md:border-0 md:px-0">
             @foreach ($sections as [$route, $match, $icon, $label])
@@ -55,4 +55,4 @@
             {{ $slot }}
         </div>
     </div>
-</x-kronofit.page>
+</x-aco.page>

@@ -6,7 +6,7 @@
     </head>
     <body class="min-h-dvh">
         <div class="flex min-h-dvh flex-col px-6 py-8">
-            <x-kronofit.brand :href="route('home')" class="self-center sm:self-start" />
+            <x-aco.brand :href="route('home')" class="self-center sm:self-start" />
 
             <main class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
                 {{ $slot }}

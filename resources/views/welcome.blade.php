@@ -7,7 +7,7 @@
     <body class="min-h-dvh">
         <div class="mx-auto flex min-h-dvh max-w-5xl flex-col px-6 py-6 lg:px-8">
             <header class="flex items-center justify-between gap-4">
-                <x-kronofit.brand />
+                <x-aco.brand />
 
                 @if (Route::has('login'))
                     <nav class="flex items-center gap-2">

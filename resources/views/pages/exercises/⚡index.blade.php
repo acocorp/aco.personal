@@ -248,7 +248,7 @@ new #[Title('Exercises')] class extends Component {
     $loadingTargets = 'search,group,selectedAreas,equipmentFilters,mechanicFilters,levelFilters,onlyFavorites,sort,toggleArea,removeFilter,clearFilters';
 @endphp
 
-<x-kronofit.page
+<x-aco.page
     :title="__('Exercises')"
     :description="__('Search the catalog the way you talk at the gym, or add your own exercises.')"
     x-data="{ panel: 'filters' }"
@@ -260,7 +260,7 @@ new #[Title('Exercises')] class extends Component {
     <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div class="min-w-0 space-y-4">
             <div class="flex gap-2">
-                <x-kronofit.search
+                <x-aco.search
                     wire:model.live.debounce.300ms="search"
                     shortcut
                     :placeholder="__('e.g., puxada, cadeira extensora, stiff')"
@@ -268,32 +268,32 @@ new #[Title('Exercises')] class extends Component {
                     data-test="exercise-search"
                 />
 
-                <flux:button icon="adjustments-horizontal" class="lg:hidden" x-on:click="panel = 'filters'; $dispatch('kf-side-panel', 'exercise-filters')" data-test="open-filters">
+                <flux:button icon="adjustments-horizontal" class="lg:hidden" x-on:click="panel = 'filters'; $dispatch('aco-side-panel', 'exercise-filters')" data-test="open-filters">
                     <span class="max-sm:sr-only">{{ __('Filters') }}</span>
                     @if ($chips)
-                        <x-kronofit.badge tone="solid">{{ count($chips) }}</x-kronofit.badge>
+                        <x-aco.badge tone="solid">{{ count($chips) }}</x-aco.badge>
                     @endif
                 </flux:button>
-                <x-kronofit.icon-button icon="user" variant="outline" size="base" :label="__('Body map')" class="lg:hidden" x-on:click="panel = 'map'; $dispatch('kf-side-panel', 'exercise-filters')" data-test="open-body-map" />
+                <x-aco.icon-button icon="user" variant="outline" size="base" :label="__('Body map')" class="lg:hidden" x-on:click="panel = 'map'; $dispatch('aco-side-panel', 'exercise-filters')" data-test="open-body-map" />
             </div>
 
             <div class="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 scrollbar-none sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="{{ __('Muscle group') }}">
-                <x-kronofit.filter-chip :active="$onlyFavorites" wire:click="$toggle('onlyFavorites')" :count="count($favorites) ?: null" data-test="only-favorites">
+                <x-aco.filter-chip :active="$onlyFavorites" wire:click="$toggle('onlyFavorites')" :count="count($favorites) ?: null" data-test="only-favorites">
                     <flux:icon.star variant="micro" class="size-3.5" />
                     {{ __('Favorites') }}
-                </x-kronofit.filter-chip>
+                </x-aco.filter-chip>
 
                 <span aria-hidden="true" class="mx-1 w-px shrink-0 self-stretch bg-line"></span>
 
                 @foreach (['' => __('All')] + $this->groups->all() as $slug => $label)
-                    <x-kronofit.filter-chip :active="$group === (string) $slug" wire:click="$set('group', '{{ $slug }}')" data-test="group-{{ $slug ?: 'all' }}">{{ $label }}</x-kronofit.filter-chip>
+                    <x-aco.filter-chip :active="$group === (string) $slug" wire:click="$set('group', '{{ $slug }}')" data-test="group-{{ $slug ?: 'all' }}">{{ $label }}</x-aco.filter-chip>
                 @endforeach
             </div>
 
             @if ($chips)
                 <div class="flex flex-wrap items-center gap-1.5" data-test="active-filters">
                     @foreach ($chips as [$filter, $value, $label])
-                        <x-kronofit.chip :remove="'removeFilter(\''.$filter.'\', \''.$value.'\')'" :label="$label" wire:key="chip-{{ $filter }}-{{ $value }}">{{ $label }}</x-kronofit.chip>
+                        <x-aco.chip :remove="'removeFilter(\''.$filter.'\', \''.$value.'\')'" :label="$label" wire:key="chip-{{ $filter }}-{{ $value }}">{{ $label }}</x-aco.chip>
                     @endforeach
                     <flux:button size="xs" variant="subtle" wire:click="clearFilters" data-test="clear-filters">{{ __('Clear filters') }}</flux:button>
                 </div>
@@ -302,7 +302,7 @@ new #[Title('Exercises')] class extends Component {
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
                 <div class="flex items-center gap-3">
                     <span class="text-sm font-medium tabular-nums text-ink" data-test="exercises-count">{{ trans_choice(':count result|:count results', $total) }}</span>
-                    <x-kronofit.loading :target="$loadingTargets" />
+                    <x-aco.loading :target="$loadingTargets" />
                 </div>
 
                 <div class="flex items-center gap-2">
@@ -312,13 +312,13 @@ new #[Title('Exercises')] class extends Component {
                         <flux:select.option value="name">{{ __('Name (A–Z)') }}</flux:select.option>
                     </flux:select>
 
-                    <x-kronofit.segmented wire:model.live="display" :label="__('Display')" :options="['list' => ['list-bullet', __('List')], 'grid' => ['squares-2x2', __('Grid')]]" />
+                    <x-aco.segmented wire:model.live="display" :label="__('Display')" :options="['list' => ['list-bullet', __('List')], 'grid' => ['squares-2x2', __('Grid')]]" />
                 </div>
             </div>
 
             <div wire:loading.class="opacity-60" wire:target="{{ $loadingTargets }}" class="transition-opacity duration-150">
                 @if ($total === 0)
-                    <x-kronofit.empty-state
+                    <x-aco.empty-state
                         icon="magnifying-glass"
                         :title="$onlyFavorites && $favorites === [] ? __('No favorites yet.') : __('No exercise found. Try another name or create it.')"
                         :description="$onlyFavorites && $favorites === [] ? __('Star the exercises you use the most to keep them at hand.') : null"
@@ -330,7 +330,7 @@ new #[Title('Exercises')] class extends Component {
                             @endif
                             <flux:button size="sm" icon="plus" wire:click="create">{{ __('New exercise') }}</flux:button>
                         </x-slot:actions>
-                    </x-kronofit.empty-state>
+                    </x-aco.empty-state>
                 @elseif ($display === 'grid')
                     <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         @foreach ($this->exercises->take($limit) as $exercise)
@@ -370,9 +370,9 @@ new #[Title('Exercises')] class extends Component {
             @endif
         </div>
 
-        <x-kronofit.side-panel name="exercise-filters" :label="__('Filters')" class="lg:rounded-lg lg:border lg:border-line lg:bg-surface" data-test="exercise-panel">
+        <x-aco.side-panel name="exercise-filters" :label="__('Filters')" class="lg:rounded-lg lg:border lg:border-line lg:bg-surface" data-test="exercise-panel">
             <div class="flex flex-col gap-5 p-4">
-                <x-kronofit.segmented x-model="panel" :label="__('Panel')" :options="['filters' => __('Filters'), 'map' => __('Body map')]" class="w-full *:flex-1" />
+                <x-aco.segmented x-model="panel" :label="__('Panel')" :options="['filters' => __('Filters'), 'map' => __('Body map')]" class="w-full *:flex-1" />
 
                 <div x-show="panel === 'filters'" class="space-y-4">
                     <x-exercise.filter-section :title="__('Muscles')" :clear="$picked ? 'area' : null">
@@ -417,7 +417,7 @@ new #[Title('Exercises')] class extends Component {
 
                     <div class="flex min-h-7 flex-wrap items-center justify-center gap-1.5 text-center text-xs text-ink-subtle">
                         @forelse ($picked as $value)
-                            <x-kronofit.chip :remove="'toggleArea(\''.$value.'\')'" :label="$areaNames[$value]" wire:key="picked-{{ $value }}">{{ $areaNames[$value] }}</x-kronofit.chip>
+                            <x-aco.chip :remove="'toggleArea(\''.$value.'\')'" :label="$areaNames[$value]" wire:key="picked-{{ $value }}">{{ $areaNames[$value] }}</x-aco.chip>
                         @empty
                             {{ __('Tap one or more areas to see the exercises that work them.') }}
                         @endforelse
@@ -428,7 +428,7 @@ new #[Title('Exercises')] class extends Component {
                     </div>
                 </div>
             </div>
-        </x-kronofit.side-panel>
+        </x-aco.side-panel>
     </div>
 
     @if ($selectedCount > 0)
@@ -441,7 +441,7 @@ new #[Title('Exercises')] class extends Component {
         </div>
     @endif
 
-    <x-kronofit.drawer name="exercise-form" size="lg" :title="$editingId ? __('Edit exercise') : __('New exercise')" :description="__('Exercises your team does that the catalog lacks.')">
+    <x-aco.drawer name="exercise-form" size="lg" :title="$editingId ? __('Edit exercise') : __('New exercise')" :description="__('Exercises your team does that the catalog lacks.')">
         <form wire:submit="save" id="exercise-form" class="space-y-6">
             <div class="grid gap-4 sm:grid-cols-2">
                 <flux:input wire:model="name" :label="__('Name')" required data-test="exercise-name" />
@@ -449,7 +449,7 @@ new #[Title('Exercises')] class extends Component {
             </div>
 
             @if ($this->musclesByGroup->isEmpty())
-                <x-kronofit.alert tone="warning">{{ __('The muscle list is unavailable right now. Try again in a few minutes.') }}</x-kronofit.alert>
+                <x-aco.alert tone="warning">{{ __('The muscle list is unavailable right now. Try again in a few minutes.') }}</x-aco.alert>
             @else
                 <div class="grid gap-6 sm:grid-cols-2">
                     @foreach (['primaryMuscles' => [__('Main muscles'), __('Used to warn about restrictions.')], 'auxMuscles' => [__('Auxiliary muscles'), __('Stabilizers and helpers.')]] as $model => [$label, $description])
@@ -472,9 +472,9 @@ new #[Title('Exercises')] class extends Component {
             </flux:modal.close>
             <flux:button variant="primary" type="submit" form="exercise-form" data-test="exercise-save">{{ __('Save') }}</flux:button>
         </x-slot:footer>
-    </x-kronofit.drawer>
+    </x-aco.drawer>
 
-    <x-kronofit.dialog
+    <x-aco.dialog
         name="exercise-aliases"
         :title="__('Aliases')"
         :description="__('The names your team uses for :name. They show up in searches.', ['name' => $this->aliasExercise?->name])"
@@ -482,7 +482,7 @@ new #[Title('Exercises')] class extends Component {
         <div class="space-y-4">
             <div class="flex flex-wrap gap-1.5">
                 @forelse ($this->aliases as $alias)
-                    <x-kronofit.chip :remove="'removeAlias('.$alias->id.')'" :label="$alias->alias" wire:key="alias-{{ $alias->id }}">{{ $alias->alias }}</x-kronofit.chip>
+                    <x-aco.chip :remove="'removeAlias('.$alias->id.')'" :label="$alias->alias" wire:key="alias-{{ $alias->id }}">{{ $alias->alias }}</x-aco.chip>
                 @empty
                     <p class="text-sm text-ink-subtle">{{ __('No aliases yet.') }}</p>
                 @endforelse
@@ -494,5 +494,5 @@ new #[Title('Exercises')] class extends Component {
             </form>
             <flux:error name="newAlias" />
         </div>
-    </x-kronofit.dialog>
-</x-kronofit.page>
+    </x-aco.dialog>
+</x-aco.page>

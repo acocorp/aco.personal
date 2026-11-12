@@ -4,6 +4,6 @@
     'action',
 ])
 
-<x-kronofit.alert tone="info" data-test="team-invitation-alert">
+<x-aco.alert tone="info" data-test="team-invitation-alert">
     {{ __(':action to join the ":team" team.', ['action' => $action, 'team' => $invitation['teamName']]) }}
-</x-kronofit.alert>
+</x-aco.alert>

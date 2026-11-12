@@ -250,7 +250,7 @@ new class extends Component {
     $follow = $this->student?->phaseToFollow();
 @endphp
 
-<x-kronofit.page width="wide" :title="$template->name">
+<x-aco.page width="wide" :title="$template->name">
     <x-slot:context>
         <flux:link :href="route('templates.index')" wire:navigate variant="subtle" class="inline-flex items-center gap-1 text-sm">
             <flux:icon.arrow-left variant="micro" class="size-3.5" />{{ __('Schedules') }}
@@ -258,7 +258,7 @@ new class extends Component {
     </x-slot:context>
 
     <x-slot:meta>
-        <x-kronofit.meta class="tabular-nums" :items="[
+        <x-aco.meta class="tabular-nums" :items="[
             trans_choice(':count week|:count weeks', $template->duration_weeks),
             trans_choice(':count workout|:count workouts', $this->workouts->count()),
             $template->author ? __('By :name', ['name' => $template->author->name]) : null,
@@ -278,7 +278,7 @@ new class extends Component {
                     <flux:menu.item
                         icon="document-duplicate"
                         wire:click="duplicate"
-                        wire:kf-confirm.safe="{{ __('Duplicate this schedule?') }}"
+                        wire:aco-confirm.safe="{{ __('Duplicate this schedule?') }}"
                         data-confirm-body="{{ __('The copy is independent: changing one never changes the other.') }}"
                         data-confirm-label="{{ __('Duplicate') }}"
                         data-test="template-duplicate"
@@ -290,7 +290,7 @@ new class extends Component {
                         icon="trash"
                         variant="danger"
                         wire:click="delete"
-                        wire:kf-confirm="{{ __('Delete the schedule :name?', ['name' => $template->name]) }}"
+                        wire:aco-confirm="{{ __('Delete the schedule :name?', ['name' => $template->name]) }}"
                         data-confirm-body="{{ __('Phases already created from it stay as they are. Its public links stop working.') }}"
                         data-confirm-label="{{ __('Delete') }}"
                     >{{ __('Delete schedule') }}</flux:menu.item>
@@ -308,14 +308,14 @@ new class extends Component {
                 @if ($template->tags)
                     <div class="flex flex-wrap gap-1.5" data-test="template-tags-list">
                         @foreach ($template->tags as $tag)
-                            <x-kronofit.chip wire:key="tag-{{ $loop->index }}">{{ $tag }}</x-kronofit.chip>
+                            <x-aco.chip wire:key="tag-{{ $loop->index }}">{{ $tag }}</x-aco.chip>
                         @endforeach
                     </div>
                 @endif
             </div>
         @endif
 
-        <x-kronofit.section :title="__('Workouts')" :count="$this->workouts->count() ?: null" :description="$this->workouts->isNotEmpty() ? __('Drag to change the order. Open a workout to set its exercises.') : null">
+        <x-aco.section :title="__('Workouts')" :count="$this->workouts->count() ?: null" :description="$this->workouts->isNotEmpty() ? __('Drag to change the order. Open a workout to set its exercises.') : null">
             @if ($canEdit && $this->workouts->isNotEmpty())
                 <x-slot:actions>
                     <flux:button size="sm" icon="plus" wire:click="createWorkout" data-test="template-workout-add">{{ __('Add workout') }}</flux:button>
@@ -323,15 +323,15 @@ new class extends Component {
             @endif
 
             @if ($this->workouts->isEmpty())
-                <x-kronofit.empty-state icon="queue-list" :title="__('This schedule has no workouts yet.')" :description="$emptyHint" data-test="template-empty">
+                <x-aco.empty-state icon="queue-list" :title="__('This schedule has no workouts yet.')" :description="$emptyHint" data-test="template-empty">
                     @if ($canEdit)
                         <x-slot:actions>
                             <flux:button size="sm" variant="primary" icon="plus" wire:click="createWorkout" data-test="template-workout-add-first">{{ __('Add workout') }}</flux:button>
                         </x-slot:actions>
                     @endif
-                </x-kronofit.empty-state>
+                </x-aco.empty-state>
             @else
-                <x-kronofit.reorder-list handler="moveWorkout" :label="__('Workouts of :name', ['name' => $template->name])">
+                <x-aco.reorder-list handler="moveWorkout" :label="__('Workouts of :name', ['name' => $template->name])">
                     @foreach ($this->workouts as $workout)
                         @php
                             $letter = App\Models\ProgramTemplate::letter($loop->index);
@@ -347,7 +347,7 @@ new class extends Component {
                             data-test="template-workout"
                         >
                             @if ($canEdit)
-                                <x-kronofit.reorder-handle :label="$workout->title()" class="relative z-10" />
+                                <x-aco.reorder-handle :label="$workout->title()" class="relative z-10" />
                             @endif
 
                             <span class="grid size-10 shrink-0 place-items-center rounded-md bg-ink text-sm font-semibold text-canvas" aria-hidden="true">{{ $letter }}</span>
@@ -358,7 +358,7 @@ new class extends Component {
                                     wire:navigate
                                     class="block truncate text-sm font-semibold tracking-wide text-ink uppercase after:absolute after:inset-0 focus-visible:outline-none"
                                 ><span class="sr-only">{{ $letter }} · </span>{{ $workout->title() }}</a>
-                                <x-kronofit.meta class="text-xs text-ink-subtle" :items="[
+                                <x-aco.meta class="text-xs text-ink-subtle" :items="[
                                     trans_choice(':count exercise|:count exercises', $workout->items_count),
                                     $workout->weekday?->label(),
                                 ]" />
@@ -383,7 +383,7 @@ new class extends Component {
                                             icon="trash"
                                             variant="danger"
                                             wire:click="deleteWorkout({{ $workout->id }})"
-                                            wire:kf-confirm="{{ __('Delete :name and its exercises?', ['name' => $workout->title()]) }}"
+                                            wire:aco-confirm="{{ __('Delete :name and its exercises?', ['name' => $workout->title()]) }}"
                                             data-confirm-label="{{ __('Delete') }}"
                                         >{{ __('Delete workout') }}</flux:menu.item>
                                     </flux:menu>
@@ -391,27 +391,27 @@ new class extends Component {
                             @endif
                         </li>
                     @endforeach
-                </x-kronofit.reorder-list>
+                </x-aco.reorder-list>
             @endif
-        </x-kronofit.section>
+        </x-aco.section>
     </div>
 
     @include('pages.workouts.form-modal')
 
-    <x-kronofit.dialog name="template-form" :title="__('Edit schedule')" focusable>
+    <x-aco.dialog name="template-form" :title="__('Edit schedule')" focusable>
         <form wire:submit="saveDetails" class="space-y-5">
             @include('pages.templates.details-fields')
 
-            <x-kronofit.form-actions>
+            <x-aco.form-actions>
                 <flux:modal.close>
                     <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
                 </flux:modal.close>
                 <flux:button variant="primary" type="submit" data-test="template-save">{{ __('Save') }}</flux:button>
-            </x-kronofit.form-actions>
+            </x-aco.form-actions>
         </form>
-    </x-kronofit.dialog>
+    </x-aco.dialog>
 
-    <x-kronofit.dialog name="apply-template" :title="__('Apply schedule')" :description="__('Creates a new phase for the student with a copy of these workouts. Later changes to the phase or the schedule do not affect each other.')">
+    <x-aco.dialog name="apply-template" :title="__('Apply schedule')" :description="__('Creates a new phase for the student with a copy of these workouts. Later changes to the phase or the schedule do not affect each other.')">
         <form wire:submit="apply" class="space-y-5" data-test="apply-form">
             @if ($this->student)
                 <div class="flex items-center justify-between gap-3 rounded-lg bg-surface-2 px-3 py-2.5">
@@ -428,27 +428,27 @@ new class extends Component {
                 @include('pages.programs.period-fields', ['startsHint' => $follow && $follow->isNot($current) ? __('The phase :name runs until :date.', ['name' => $follow->name, 'date' => $follow->ends_on->format('d/m/Y')]) : null])
             @else
                 <div class="space-y-2">
-                    <x-kronofit.search wire:model.live.debounce.250ms="studentSearch" size="sm" :placeholder="__('Search student')" data-test="apply-student-search" />
+                    <x-aco.search wire:model.live.debounce.250ms="studentSearch" size="sm" :placeholder="__('Search student')" data-test="apply-student-search" />
 
                     @if ($this->students->isEmpty())
                         <p class="px-1 py-3 text-sm text-ink-subtle">{{ __('No active student found.') }}</p>
                     @else
-                        <x-kronofit.rows flush class="-mx-2">
+                        <x-aco.rows flush class="-mx-2">
                             @foreach ($this->students as $option)
-                                <x-kronofit.row dense :action="'pickStudent(\''.$option->ulid.'\')'" wire:key="apply-student-{{ $option->ulid }}" data-test="apply-student-option">{{ $option->name }}</x-kronofit.row>
+                                <x-aco.row dense :action="'pickStudent(\''.$option->ulid.'\')'" wire:key="apply-student-{{ $option->ulid }}" data-test="apply-student-option">{{ $option->name }}</x-aco.row>
                             @endforeach
-                        </x-kronofit.rows>
+                        </x-aco.rows>
                     @endif
                     <flux:error name="studentUlid" />
                 </div>
             @endif
 
-            <x-kronofit.form-actions>
+            <x-aco.form-actions>
                 <flux:modal.close>
                     <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
                 </flux:modal.close>
                 <flux:button variant="primary" type="submit" :disabled="! $this->student" data-test="apply-confirm">{{ __('Create phase') }}</flux:button>
-            </x-kronofit.form-actions>
+            </x-aco.form-actions>
         </form>
-    </x-kronofit.dialog>
-</x-kronofit.page>
+    </x-aco.dialog>
+</x-aco.page>

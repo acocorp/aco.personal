@@ -69,7 +69,7 @@ new #[Title('Teams')] class extends Component {
 }; ?>
 
 <x-pages::settings.layout :heading="__('Teams')" :subheading="__('Manage your teams and team memberships')">
-    <x-kronofit.panel :padding="false" :title="__('Your teams')">
+    <x-aco.panel :padding="false" :title="__('Your teams')">
         <x-slot:actions>
             <flux:modal.trigger name="create-team">
                 <flux:button variant="primary" size="sm" icon="plus" data-test="teams-new-team-button">{{ __('New team') }}</flux:button>
@@ -77,31 +77,31 @@ new #[Title('Teams')] class extends Component {
         </x-slot:actions>
 
         @if ($this->teams->isEmpty())
-            <x-kronofit.empty-state plain icon="user-group" :title="__('You don\'t belong to any teams yet.')" />
+            <x-aco.empty-state plain icon="user-group" :title="__('You don\'t belong to any teams yet.')" />
         @else
-            <x-kronofit.rows flush>
+            <x-aco.rows flush>
                 @foreach ($this->teams as $team)
-                    <x-kronofit.row :href="route('teams.edit', $team->slug)" wire:key="team-{{ $team->id }}" data-test="team-row">
+                    <x-aco.row :href="route('teams.edit', $team->slug)" wire:key="team-{{ $team->id }}" data-test="team-row">
                         <x-slot:leading>
                             <span class="grid size-8 place-items-center rounded-md bg-selected text-xs font-semibold text-ink uppercase">{{ Str::substr($team->name, 0, 1) }}</span>
                         </x-slot:leading>
                         <span class="flex items-center gap-2">
                             {{ $team->name }}
                             @if ($team->isPersonal)
-                                <x-kronofit.badge>{{ __('Personal') }}</x-kronofit.badge>
+                                <x-aco.badge>{{ __('Personal') }}</x-aco.badge>
                             @endif
                             @if ($team->isCurrent)
-                                <x-kronofit.badge tone="success">{{ __('Current') }}</x-kronofit.badge>
+                                <x-aco.badge tone="success">{{ __('Current') }}</x-aco.badge>
                             @endif
                         </span>
                         <x-slot:meta>{{ $team->roleLabel }}</x-slot:meta>
                         <x-slot:trailing>
                             @if (! $team->isPersonal && $team->role !== 'owner')
                                 <flux:modal.trigger :name="'leave-team-'.$team->id">
-                                    <x-kronofit.icon-button icon="arrow-right-start-on-rectangle" :label="__('Leave team')" data-test="team-leave-button" />
+                                    <x-aco.icon-button icon="arrow-right-start-on-rectangle" :label="__('Leave team')" data-test="team-leave-button" />
                                 </flux:modal.trigger>
                             @endif
-                            <x-kronofit.icon-button
+                            <x-aco.icon-button
                                 :icon="$team->role === 'member' ? 'eye' : 'pencil'"
                                 :label="$team->role === 'member' ? __('View team') : __('Edit team')"
                                 :href="route('teams.edit', $team->slug)"
@@ -109,38 +109,38 @@ new #[Title('Teams')] class extends Component {
                                 :data-test="$team->role === 'member' ? 'team-view-button' : 'team-edit-button'"
                             />
                         </x-slot:trailing>
-                    </x-kronofit.row>
+                    </x-aco.row>
 
                 @endforeach
-            </x-kronofit.rows>
+            </x-aco.rows>
         @endif
-    </x-kronofit.panel>
+    </x-aco.panel>
 
     @foreach ($this->teams as $team)
         @if (! $team->isPersonal && $team->role !== 'owner')
-            <x-kronofit.dialog :name="'leave-team-'.$team->id" size="sm" :title="__('Leave team')" :description="__('Are you sure you want to leave :name?', ['name' => $team->name])" focusable>
+            <x-aco.dialog :name="'leave-team-'.$team->id" size="sm" :title="__('Leave team')" :description="__('Are you sure you want to leave :name?', ['name' => $team->name])" focusable>
                 <form wire:submit="leaveTeam({{ $team->id }})">
-                    <x-kronofit.form-actions>
+                    <x-aco.form-actions>
                         <flux:modal.close>
                             <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
                         </flux:modal.close>
                         <flux:button variant="danger" type="submit" data-test="leave-team-confirm">{{ __('Leave team') }}</flux:button>
-                    </x-kronofit.form-actions>
+                    </x-aco.form-actions>
                 </form>
-            </x-kronofit.dialog>
+            </x-aco.dialog>
         @endif
     @endforeach
 
-    <x-kronofit.dialog name="create-team" :title="__('Create a new team')" :description="__('Give your team a name to get started.')" :show="$errors->isNotEmpty()" focusable>
+    <x-aco.dialog name="create-team" :title="__('Create a new team')" :description="__('Give your team a name to get started.')" :show="$errors->isNotEmpty()" focusable>
         <form wire:submit="createTeam">
             <flux:input wire:model="name" :label="__('Team name')" type="text" required autofocus data-test="create-team-name" />
 
-            <x-kronofit.form-actions>
+            <x-aco.form-actions>
                 <flux:modal.close>
                     <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
                 </flux:modal.close>
                 <flux:button variant="primary" type="submit" data-test="create-team-submit">{{ __('Create team') }}</flux:button>
-            </x-kronofit.form-actions>
+            </x-aco.form-actions>
         </form>
-    </x-kronofit.dialog>
+    </x-aco.dialog>
 </x-pages::settings.layout>

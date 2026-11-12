@@ -48,9 +48,9 @@ system em si está em [`design-system.md`](design-system.md).
 
 | Componente | Decisão |
 |---|---|
-| `number-stepper` | **reaproveitar** (sem equivalente no Flux) → `kronofit/stepper` |
-| `reorder-list` + handle | **reaproveitar** (`wire:sort` + teclado) → `kronofit/reorder-list` |
-| `status-badge` | **reaproveitar** (forma + cor por status) → `kronofit/status-icon` |
+| `number-stepper` | **reaproveitar** (sem equivalente no Flux) → `aco/stepper` |
+| `reorder-list` + handle | **reaproveitar** (`wire:sort` + teclado) → `aco/reorder-list` |
+| `status-badge` | **reaproveitar** (forma + cor por status) → `aco/status-icon` |
 | `segmented-control` | **substituir** por `flux:radio.group variant="segmented"` (acessível, sem JS nem `@property` próprios) |
 | `toggle-switch` | **substituir** por `flux:switch` |
 | `combobox` | **remover**: a busca do treino vira um painel de biblioteca (resultados visíveis, filtros por grupo) |
@@ -113,7 +113,7 @@ alunos sem fase (`students` sem `programs`), treinos sem exercícios (`workouts`
 ### Pendências que precisam de backend ou decisão
 
 - **Modelos de treino** (treinos reutilizáveis entre alunos) e uma página global de **Treinos**: não existem no domínio.
-- **Logo e favicon** ainda são os do starter kit do Laravel (`kronofit/logo-mark`).
+- **Logo e favicon** ainda são os do starter kit do Laravel (`aco/logo-mark`).
 - Seletor de aluno com busca no novo atendimento e date picker próprio exigem Flux Pro ou componente novo; hoje são `select`/`input date` nativos.
 - Foto do aluno: não há campo.
 - Container sem ICU completo: números saem com ponto em vez de vírgula em pt_BR (falha pré-existente em `SessionActionsTest`).

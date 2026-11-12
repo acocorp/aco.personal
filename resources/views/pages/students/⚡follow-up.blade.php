@@ -107,7 +107,7 @@ new class extends Component {
         $this->student->refresh();
         unset($this->context);
 
-        $this->dispatch('kf-tab-count', tab: 'acompanhamento', count: $this->context->actionCount());
+        $this->dispatch('aco-tab-count', tab: 'acompanhamento', count: $this->context->actionCount());
     }
 
     /**
@@ -121,7 +121,7 @@ new class extends Component {
     protected function marked(): void
     {
         $this->refreshContext();
-        $this->dispatch('kf-attention-resolved');
+        $this->dispatch('aco-attention-resolved');
     }
 }; ?>
 
@@ -134,7 +134,7 @@ new class extends Component {
     $resolvedAppointments = $this->resolvedAppointments;
     $hiddenCount = max(0, $actions->count() - $this::VISIBLE_ACTIONS) + max(0, $attentions->count() - $this::VISIBLE_ATTENTION);
     $onlyFirstSteps = $actions->isEmpty() && $resolvedAppointments->isEmpty() && $attentions->count() === 1 && $attentions->first()->kind === App\Data\AttentionItem::FIRST_STEPS;
-    $laterKey = 'kf-first-steps-later:'.$student->ulid;
+    $laterKey = 'aco-first-steps-later:'.$student->ulid;
 
     $current = $context->current();
     $program = $current['program'];
@@ -178,7 +178,7 @@ new class extends Component {
                 },
             }"
             @if ($onlyFirstSteps) x-show="! later" @endif
-            x-on:kf-attention-resolved.window="$nextTick(() => $el.querySelector('[data-attention-primary]')?.focus())"
+            x-on:aco-attention-resolved.window="$nextTick(() => $el.querySelector('[data-attention-primary]')?.focus())"
             data-test="needs-you"
         >
             <h2 id="needs-you-{{ $student->ulid }}" class="text-sm font-semibold text-ink">{{ __('What needs you') }}</h2>
@@ -300,7 +300,7 @@ new class extends Component {
                     <a href="{{ route('programs.show', ['student' => $student, 'program' => $program]) }}" wire:navigate class="font-medium text-ink underline-offset-2 hover:underline focus-ring">{{ $program->name }}</a>
                     <span aria-hidden="true" class="mx-1.5 text-ink-subtle/70">·</span>
                     <span class="text-ink-subtle">
-                        <x-kronofit.meta :items="[
+                        <x-aco.meta :items="[
                             $phaseStatus->label(),
                             $program->starts_on->format('d/m').'–'.$program->ends_on->format('d/m'),
                             $running ? __('day :day of :total', ['day' => $elapsed, 'total' => $length]) : null,
@@ -310,7 +310,7 @@ new class extends Component {
                     </span>
                 </p>
                 @if ($running)
-                    <x-kronofit.progress :value="$elapsed / $length * 100" :tone="$phaseStatus === App\Enums\ProgramStatus::Expiring ? 'warning' : 'neutral'" :label="__('Day :day of :total', ['day' => $elapsed, 'total' => $length])" class="max-w-xs" />
+                    <x-aco.progress :value="$elapsed / $length * 100" :tone="$phaseStatus === App\Enums\ProgramStatus::Expiring ? 'warning' : 'neutral'" :label="__('Day :day of :total', ['day' => $elapsed, 'total' => $length])" class="max-w-xs" />
                 @endif
             </div>
 

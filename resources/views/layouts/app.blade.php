@@ -45,8 +45,8 @@
         <div class="md:grid md:grid-cols-[4.25rem_minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)]">
             <aside class="sticky top-0 hidden h-dvh flex-col gap-4 border-e border-line px-3 py-4 md:flex md:max-lg:px-2" aria-label="{{ __('Main navigation') }}">
                 <div class="flex items-center px-1 md:max-lg:justify-center md:max-lg:px-0">
-                    <x-kronofit.brand :href="route('dashboard')" class="lg:hidden" compact />
-                    <x-kronofit.brand :href="route('dashboard')" class="max-lg:hidden" />
+                    <x-aco.brand :href="route('dashboard')" class="lg:hidden" compact />
+                    <x-aco.brand :href="route('dashboard')" class="max-lg:hidden" />
                 </div>
 
                 <livewire:team-switcher />
@@ -56,28 +56,28 @@
                         <div class="space-y-0.5">
                             <div class="eyebrow px-2 pb-1 md:max-lg:sr-only">{{ $group }}</div>
                             @foreach ($groupItems as $item)
-                                <x-kronofit.nav-item
+                                <x-aco.nav-item
                                     :href="route($item['route'])"
                                     :icon="$item['icon']"
                                     :current="request()->routeIs($item['match'])"
                                     :badge="$item['badge'] ?? null"
                                     :data-test="$item['test']"
-                                >{{ $item['label'] }}</x-kronofit.nav-item>
+                                >{{ $item['label'] }}</x-aco.nav-item>
                             @endforeach
                         </div>
                     @endforeach
                 </nav>
 
                 <div class="border-t border-line pt-3">
-                    <x-kronofit.user-menu class="lg:hidden" compact />
-                    <x-kronofit.user-menu class="max-lg:hidden" />
+                    <x-aco.user-menu class="lg:hidden" compact />
+                    <x-aco.user-menu class="max-lg:hidden" />
                 </div>
             </aside>
 
             <div class="min-w-0">
                 <header class="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-line bg-canvas px-4 md:hidden">
-                    <x-kronofit.brand :href="route('dashboard')" />
-                    <x-kronofit.user-menu compact position="bottom" />
+                    <x-aco.brand :href="route('dashboard')" />
+                    <x-aco.user-menu compact position="bottom" />
                 </header>
 
                 <main id="main" class="px-4 pt-5 pb-28 sm:px-6 md:pb-12 lg:px-8 lg:pt-7">
@@ -120,7 +120,7 @@
             </flux:modal.trigger>
         </nav>
 
-        <x-kronofit.drawer name="mobile-more" position="bottom" :title="__('More')" class="md:hidden">
+        <x-aco.drawer name="mobile-more" position="bottom" :title="__('More')" class="md:hidden">
             <div class="space-y-5">
                 <livewire:team-switcher />
 
@@ -128,17 +128,17 @@
                     <div class="space-y-0.5">
                         <div class="eyebrow px-2 pb-1">{{ $group }}</div>
                         @foreach ($groupItems as $item)
-                            <x-kronofit.nav-item :href="route($item['route'])" :icon="$item['icon']" :current="request()->routeIs($item['match'])" :badge="$item['badge'] ?? null">{{ $item['label'] }}</x-kronofit.nav-item>
+                            <x-aco.nav-item :href="route($item['route'])" :icon="$item['icon']" :current="request()->routeIs($item['match'])" :badge="$item['badge'] ?? null">{{ $item['label'] }}</x-aco.nav-item>
                         @endforeach
                     </div>
                 @endforeach
             </div>
-        </x-kronofit.drawer>
+        </x-aco.drawer>
 
         <livewire:create-team-modal />
         <livewire:exercise-preview />
         <livewire:add-to-workout />
-        <x-kronofit.confirm-dialog />
+        <x-aco.confirm-dialog />
 
         @persist('toast')
             <flux:toast.group position="bottom end" class="max-md:mb-16">

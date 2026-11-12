@@ -184,21 +184,21 @@ new class extends Component {
 }; ?>
 
 <div>
-    <x-kronofit.drawer
+    <x-aco.drawer
         name="add-to-workout"
         :title="__('Add to a workout')"
         :description="trans_choice(':count exercise selected|:count exercises selected', $this->exercises->count())"
         data-test="add-to-workout"
     >
         @if ($addedTo && $this->workout && $this->student)
-            <x-kronofit.empty-state plain icon="check-circle" :title="__('Added to :workout of :name.', ['workout' => $this->workout->title(), 'name' => $this->student->name])" :description="__('Adjust sets, reps and load in the workout.')">
+            <x-aco.empty-state plain icon="check-circle" :title="__('Added to :workout of :name.', ['workout' => $this->workout->title(), 'name' => $this->student->name])" :description="__('Adjust sets, reps and load in the workout.')">
                 <x-slot:actions>
                     <flux:button variant="primary" size="sm" :href="route('workouts.show', ['student' => $this->student, 'program' => $this->workout->program, 'workout' => $this->workout])" wire:navigate>{{ __('Open workout') }}</flux:button>
                     <flux:modal.close>
                         <flux:button size="sm">{{ __('Keep browsing') }}</flux:button>
                     </flux:modal.close>
                 </x-slot:actions>
-            </x-kronofit.empty-state>
+            </x-aco.empty-state>
         @else
             <div class="space-y-6">
                 <ul class="flex flex-wrap gap-1.5" aria-label="{{ __('Exercises') }}">
@@ -229,18 +229,18 @@ new class extends Component {
                             <flux:button size="xs" variant="ghost" wire:click="changeStudent">{{ __('Change') }}</flux:button>
                         </div>
                     @else
-                        <x-kronofit.search wire:model.live.debounce.250ms="studentSearch" :placeholder="__('Search by name')" size="sm" />
-                        <x-kronofit.rows>
+                        <x-aco.search wire:model.live.debounce.250ms="studentSearch" :placeholder="__('Search by name')" size="sm" />
+                        <x-aco.rows>
                             @forelse ($this->students as $option)
-                                <x-kronofit.row dense :action="'pickStudent(\''.$option->ulid.'\')'" wire:key="student-{{ $option->ulid }}" data-test="add-to-workout-student">
+                                <x-aco.row dense :action="'pickStudent(\''.$option->ulid.'\')'" wire:key="student-{{ $option->ulid }}" data-test="add-to-workout-student">
                                     <x-slot:leading><flux:avatar :name="$option->name" size="xs" /></x-slot:leading>
                                     {{ $option->name }}
                                     <x-slot:meta>{{ $option->open_phases_count ? trans_choice(':count open phase|:count open phases', $option->open_phases_count) : __('No open phase') }}</x-slot:meta>
-                                </x-kronofit.row>
+                                </x-aco.row>
                             @empty
-                                <li><x-kronofit.empty-state plain :title="__('No students match your search.')" /></li>
+                                <li><x-aco.empty-state plain :title="__('No students match your search.')" /></li>
                             @endforelse
-                        </x-kronofit.rows>
+                        </x-aco.rows>
                     @endif
                 </div>
 
@@ -253,7 +253,7 @@ new class extends Component {
                                 <div class="flex items-center gap-2 text-xs text-ink-subtle">
                                     <span class="font-medium text-ink-muted">{{ $phase->name }}</span>
                                     <span>{{ $phase->starts_on->format('d/m') }} – {{ $phase->ends_on->format('d/m') }}</span>
-                                    <x-kronofit.status :value="$phase->status()" />
+                                    <x-aco.status :value="$phase->status()" />
                                 </div>
 
                                 @if ($phase->workouts->isEmpty())
@@ -288,18 +288,18 @@ new class extends Component {
                                 @endif
                             </div>
                         @empty
-                            <x-kronofit.empty-state plain icon="clipboard-document-list" :title="__(':name has no open phase.', ['name' => $this->student->name])" :description="__('Create a phase and its workouts first.')">
+                            <x-aco.empty-state plain icon="clipboard-document-list" :title="__(':name has no open phase.', ['name' => $this->student->name])" :description="__('Create a phase and its workouts first.')">
                                 <x-slot:actions>
                                     <flux:button size="sm" icon="plus" :href="route('programs.create', $this->student)" wire:navigate>{{ __('New program') }}</flux:button>
                                 </x-slot:actions>
-                            </x-kronofit.empty-state>
+                            </x-aco.empty-state>
                         @endforelse
 
                         <flux:error name="workoutId" />
                     </div>
 
                     @if ($this->conflicts->isNotEmpty())
-                        <x-kronofit.alert :tone="$this->hitsAvoid() ? 'danger' : 'warning'" :title="__(':name has restrictions', ['name' => $this->student->name])">
+                        <x-aco.alert :tone="$this->hitsAvoid() ? 'danger' : 'warning'" :title="__(':name has restrictions', ['name' => $this->student->name])">
                             <ul class="space-y-0.5">
                                 @foreach ($this->conflicts as $key => $hits)
                                     <li wire:key="conflict-{{ $key }}">
@@ -312,7 +312,7 @@ new class extends Component {
                                 <flux:checkbox wire:model="acceptAvoid" :label="__('Add them anyway')" class="mt-3" data-test="add-to-workout-accept" />
                                 <flux:error name="acceptAvoid" />
                             @endif
-                        </x-kronofit.alert>
+                        </x-aco.alert>
                     @endif
                 @endif
             </div>
@@ -328,5 +328,5 @@ new class extends Component {
                 </flux:button>
             </x-slot:footer>
         @endunless
-    </x-kronofit.drawer>
+    </x-aco.drawer>
 </div>

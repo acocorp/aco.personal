@@ -22,6 +22,6 @@
         <x-task.meta :task="$task" class="mt-1" />
     </div>
     @if ($task->status === App\Enums\TaskStatus::Doing)
-        <x-kronofit.badge :tone="$task->status->tone()" class="mt-0.5">{{ $task->status->label() }}</x-kronofit.badge>
+        <x-aco.badge :tone="$task->status->tone()" class="mt-0.5">{{ $task->status->label() }}</x-aco.badge>
     @endif
 </li>

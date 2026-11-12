@@ -104,7 +104,7 @@ new class extends Component {
     }
 }; ?>
 
-<x-kronofit.section :title="__('History')" :description="__('Notes about the student and what changed over time.')">
+<x-aco.section :title="__('History')" :description="__('Notes about the student and what changed over time.')">
     @can('update', $student)
         <form wire:submit="addNote" class="space-y-2">
             <flux:textarea wire:model="body" :placeholder="$student->consent_at ? __('e.g., complained about the left knee after squats; lower back cleared for light load') : __('e.g., prefers training in the morning; travels in July')" rows="2" data-test="note-body" />
@@ -120,9 +120,9 @@ new class extends Component {
     @if ($this->entries->isEmpty())
         <p class="text-sm text-ink-subtle" data-test="student-timeline">{{ __('Nothing recorded yet.') }}</p>
     @else
-        <x-kronofit.timeline class="pt-2" data-test="student-timeline">
+        <x-aco.timeline class="pt-2" data-test="student-timeline">
             @foreach ($this->entries as $entry)
-                <x-kronofit.timeline-item
+                <x-aco.timeline-item
                     :strong="$entry['note']"
                     :when="$entry['at']->format('d/m/Y H:i').($entry['author'] ? ' · '.$entry['author'] : '')"
                     wire:key="{{ $entry['key'] }}"
@@ -130,18 +130,18 @@ new class extends Component {
                     {{ $entry['text'] }}
                     @if ($entry['deletable'])
                         <x-slot:actions>
-                            <x-kronofit.icon-button
+                            <x-aco.icon-button
                                 icon="trash"
                                 size="xs"
                                 :label="__('Delete note')"
                                 wire:click="deleteNote({{ $entry['id'] }})"
-                                wire:kf-confirm="{{ __('Delete this note?') }}"
+                                wire:aco-confirm="{{ __('Delete this note?') }}"
                                 data-confirm-label="{{ __('Delete') }}"
                             />
                         </x-slot:actions>
                     @endif
-                </x-kronofit.timeline-item>
+                </x-aco.timeline-item>
             @endforeach
-        </x-kronofit.timeline>
+        </x-aco.timeline>
     @endif
-</x-kronofit.section>
+</x-aco.section>

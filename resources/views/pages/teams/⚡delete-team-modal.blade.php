@@ -80,15 +80,15 @@ new class extends Component {
     $warning = __('This action cannot be undone. This will permanently delete the team ":name".', ['name' => $team->name]);
 @endphp
 
-<x-kronofit.dialog name="delete-team" :title="__('Are you sure?')" :description="$warning" :show="$errors->isNotEmpty()" focusable>
+<x-aco.dialog name="delete-team" :title="__('Are you sure?')" :description="$warning" :show="$errors->isNotEmpty()" focusable>
     <form wire:submit="deleteTeam">
         <flux:input wire:model="deleteName" :label="$this->deleteConfirmLabel" required data-test="delete-team-name" />
 
-        <x-kronofit.form-actions>
+        <x-aco.form-actions>
             <flux:modal.close>
                 <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
             </flux:modal.close>
             <flux:button variant="danger" type="submit" data-test="delete-team-confirm">{{ __('Delete team') }}</flux:button>
-        </x-kronofit.form-actions>
+        </x-aco.form-actions>
     </form>
-</x-kronofit.dialog>
+</x-aco.dialog>

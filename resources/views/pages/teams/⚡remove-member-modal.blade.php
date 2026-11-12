@@ -54,13 +54,13 @@ new class extends Component {
     }
 }; ?>
 
-<x-kronofit.dialog :name="$modalName" size="sm" :title="__('Remove team member')" :description="__('Are you sure you want to remove :name from this team?', ['name' => $memberName])" focusable>
+<x-aco.dialog :name="$modalName" size="sm" :title="__('Remove team member')" :description="__('Are you sure you want to remove :name from this team?', ['name' => $memberName])" focusable>
     <form wire:submit="removeMember">
-        <x-kronofit.form-actions>
+        <x-aco.form-actions>
             <flux:modal.close>
                 <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
             </flux:modal.close>
             <flux:button variant="danger" type="submit" data-test="remove-member-confirm">{{ __('Remove member') }}</flux:button>
-        </x-kronofit.form-actions>
+        </x-aco.form-actions>
     </form>
-</x-kronofit.dialog>
+</x-aco.dialog>

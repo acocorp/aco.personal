@@ -20,7 +20,7 @@ enum AppointmentStatus: string
     }
 
     /**
-     * Tone of the status badge (components/kronofit/badge).
+     * Tone of the status badge (components/aco/badge).
      */
     public function tone(): string
     {
