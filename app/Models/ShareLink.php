@@ -11,12 +11,14 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A public, read-only link to a program template or to one workout of a template.
+ * A public link: read only to a program template or to one workout of a template,
+ * or the sign-up form of an invited student, which works once.
  *
  * The URL carries a random 256-bit token, never an id. Lookups compare its SHA-256
  * hash, so the unique index is on the hash; the token is also kept encrypted with
  * the app key, only so the personal can copy the link again. A link opens for
- * LIFETIME_HOURS and then never again: sharing after that issues a new token.
+ * LIFETIME_HOURS (a sign-up link, SIGNUP_LIFETIME_DAYS) and then never again:
+ * sharing after that issues a new token.
  *
  * @property int $id
  * @property int $team_id
@@ -40,6 +42,9 @@ class ShareLink extends Model
 
     /** How long a link opens, from when it was created. */
     public const LIFETIME_HOURS = 24;
+
+    /** How long a student has to fill in the sign-up link; it also closes once they send it. */
+    public const SIGNUP_LIFETIME_DAYS = 7;
 
     /** Expired links are kept this long (the dialog says when the last one ended), then deleted. */
     public const KEEP_EXPIRED_DAYS = 30;
@@ -110,9 +115,11 @@ class ShareLink extends Model
 
     public function url(): string
     {
-        return $this->shareable_type === (new Workout)->getMorphClass()
-            ? route('shared.workout', $this->token)
-            : route('shared.template', $this->token);
+        return match ($this->shareable_type) {
+            (new Workout)->getMorphClass() => route('shared.workout', $this->token),
+            (new Student)->getMorphClass() => route('shared.signup', $this->token),
+            default => route('shared.template', $this->token),
+        };
     }
 
     protected function casts(): array

@@ -12,6 +12,7 @@ use App\Enums\AttentionLevel;
 use App\Enums\ProgramStatus;
 use App\Enums\RecentWeight;
 use App\Enums\SessionStatus;
+use App\Enums\StudentGoal;
 use App\Enums\StudentStatus;
 use App\Models\Appointment;
 use App\Models\ProfileTemplate;
@@ -265,7 +266,7 @@ final class StudentContext
     /**
      * What to keep in mind: goal, profile and tags, restrictions, the latest notes and the consent.
      *
-     * @return array{goal: ?string, template: ?ProfileTemplate, tags: Collection<int, StudentTag>, restrictions: Collection<int, StudentRestriction>, notes: Collection<int, StudentNote>, consent: bool}
+     * @return array{goal: ?string, goals: Collection<int, StudentGoal>, template: ?ProfileTemplate, tags: Collection<int, StudentTag>, restrictions: Collection<int, StudentRestriction>, notes: Collection<int, StudentNote>, consent: bool}
      */
     public function memory(int $notes = 3): array
     {
@@ -274,6 +275,7 @@ final class StudentContext
 
             return [
                 'goal' => $this->student->goal,
+                'goals' => $this->student->goals,
                 'template' => $this->student->profileTemplate,
                 'tags' => $this->student->tags,
                 'restrictions' => $this->student->restrictions,

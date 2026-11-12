@@ -73,8 +73,17 @@ new class extends Component {
     <div class="mt-2 divide-y divide-line text-sm">
         <div class="py-3" data-test="memory-goal">
             <h3 class="eyebrow">{{ __('Goal') }}</h3>
-            @if (filled($memory['goal']))
-                <p class="mt-1 line-clamp-3 whitespace-pre-line text-ink">{{ $memory['goal'] }}</p>
+            @if ($memory['goals']->isNotEmpty() || filled($memory['goal']))
+                @if ($memory['goals']->isNotEmpty())
+                    <div class="mt-1.5 flex flex-wrap gap-1.5" data-test="memory-goals">
+                        @foreach ($memory['goals'] as $goal)
+                            <x-aco.chip>{{ $goal->label() }}</x-aco.chip>
+                        @endforeach
+                    </div>
+                @endif
+                @if (filled($memory['goal']))
+                    <p class="mt-1.5 line-clamp-3 whitespace-pre-line text-ink">{{ $memory['goal'] }}</p>
+                @endif
             @else
                 <p class="mt-1 text-ink-subtle">
                     {{ __('No goal recorded') }}

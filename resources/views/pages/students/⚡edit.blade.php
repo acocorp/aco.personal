@@ -2,6 +2,8 @@
 
 use App\Actions\Students\UpdateStudent;
 use App\Concerns\StudentValidationRules;
+use App\Enums\StudentGoal;
+use App\Enums\StudentStatus;
 use App\Livewire\Concerns\InteractsWithTeamPersonals;
 use App\Models\Student;
 use Flux\Flux;
@@ -22,6 +24,9 @@ new class extends Component {
 
     public string $goal = '';
 
+    /** @var list<string> Ticked StudentGoal values. */
+    public array $goals = [];
+
     public ?int $personalId = null;
 
     public string $status = '';
@@ -35,6 +40,7 @@ new class extends Component {
         $this->phone = (string) $student->phone;
         $this->birthDate = (string) $student->birth_date?->toDateString();
         $this->goal = (string) $student->goal;
+        $this->goals = $student->goals->map(fn (StudentGoal $goal) => $goal->value)->values()->all();
         $this->personalId = $student->personal_id;
         $this->status = $student->status->value;
     }
@@ -43,12 +49,15 @@ new class extends Component {
     {
         Gate::authorize('update', $this->student);
 
-        $validated = $this->validate([
-            ...$this->studentRules($this->student->team_id),
-            'status' => $this->studentStatusRules(),
-        ]);
+        // An invited student stays Invited until they complete the sign-up link.
+        $invited = $this->student->status === StudentStatus::Invited;
 
-        $updateStudent->handle(Auth::user(), $this->student, $validated);
+        $validated = $this->validate([
+            ...$this->studentRules($this->student->team_id, $this->goals),
+            ...($invited ? [] : ['status' => $this->studentStatusRules()]),
+        ], $this->studentMessages());
+
+        $updateStudent->handle(Auth::user(), $this->student, [...$validated, 'status' => $invited ? StudentStatus::Invited->value : $validated['status']]);
 
         Flux::toast(variant: 'success', text: __('Student updated.'));
 
@@ -80,7 +89,7 @@ new class extends Component {
     </x-slot:context>
 
     <form wire:submit="save">
-        @include('pages.students.form-fields', ['withStatus' => true])
+        @include('pages.students.form-fields', ['withStatus' => $student->status !== StudentStatus::Invited])
 
         <x-aco.form-actions divided>
             <flux:button variant="ghost" :href="route('students.show', $student)" wire:navigate>{{ __('Cancel') }}</flux:button>

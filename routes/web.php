@@ -9,13 +9,15 @@ use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 
-// Public, read-only pages behind a share link: no login, the token is the key.
+// Public pages behind a share link: no login, the token is the key. All read only,
+// except the sign-up form of an invited student, which writes that student once.
 Route::middleware(['throttle:60,1', PrivateLinkHeaders::class])
     ->where(['token' => ShareLink::TOKEN_PATTERN, 'letter' => '[A-Z]'])
     ->group(function () {
         Route::get('c/{token}', [SharedLinkController::class, 'template'])->name('shared.template');
         Route::get('c/{token}/{letter}', [SharedLinkController::class, 'templateWorkout'])->name('shared.template.workout');
         Route::get('t/{token}', [SharedLinkController::class, 'workout'])->name('shared.workout');
+        Route::livewire('a/{token}', 'pages::shared.signup')->name('shared.signup');
     });
 
 Route::prefix('{current_team}')

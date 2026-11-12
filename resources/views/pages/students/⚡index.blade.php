@@ -71,7 +71,10 @@ new #[Title('Students')] class extends Component {
                 ->where('starts_at', '>=', now())
                 ->where('status', App\Enums\AppointmentStatus::Scheduled)], 'starts_at')
             ->when(trim($this->search) !== '', fn ($query) => $query->whereLike('name', '%'.trim($this->search).'%'))
-            ->when($status, fn ($query) => $query->where('status', $status))
+            // Invited students are on their way in: they show with the active ones, with a badge.
+            ->when($status, fn ($query) => $status === StudentStatus::Active
+                ? $query->whereIn('status', [StudentStatus::Active, StudentStatus::Invited])
+                : $query->where('status', $status))
             ->when($scope, fn ($query) => $query->{$scope}())
             ->orderBy('name')
             ->paginate(20);
