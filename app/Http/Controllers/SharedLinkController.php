@@ -89,16 +89,12 @@ class SharedLinkController extends Controller
     }
 
     /**
+     * The privacy headers come from the route group (PrivateLinkHeaders).
+     *
      * @param  array<string, mixed>  $data
      */
     private function page(string $view, array $data, string $title): Response
     {
-        return response()->view($view, [...$data, 'title' => $title])->withHeaders([
-            // The token is in the URL: keep it out of Referer headers (exercise pictures
-            // come from another host), out of search engines and out of shared caches.
-            'Referrer-Policy' => 'no-referrer',
-            'X-Robots-Tag' => 'noindex, nofollow',
-            'Cache-Control' => 'private, no-store',
-        ]);
+        return response()->view($view, [...$data, 'title' => $title]);
     }
 }

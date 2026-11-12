@@ -3,13 +3,14 @@
 use App\Http\Controllers\SharedLinkController;
 use App\Http\Controllers\TaskAttachmentController;
 use App\Http\Middleware\EnsureTeamMembership;
+use App\Http\Middleware\PrivateLinkHeaders;
 use App\Models\ShareLink;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 
 // Public, read-only pages behind a share link: no login, the token is the key.
-Route::middleware('throttle:60,1')
+Route::middleware(['throttle:60,1', PrivateLinkHeaders::class])
     ->where(['token' => ShareLink::TOKEN_PATTERN, 'letter' => '[A-Z]'])
     ->group(function () {
         Route::get('c/{token}', [SharedLinkController::class, 'template'])->name('shared.template');
