@@ -55,8 +55,7 @@ class ChangeTaskStatus
         $unit = $task->recurrence_unit;
         $every = (int) $task->recurrence_every;
 
-        $next = Task::query()->create([
-            'team_id' => $task->team_id,
+        $next = new Task([
             'title' => $task->title,
             'description' => $task->description,
             'status' => TaskStatus::Todo,
@@ -72,6 +71,8 @@ class ChangeTaskStatus
             'recurred_from_id' => $task->id,
             'created_by' => $task->created_by,
         ]);
+        $next->team_id = $task->team_id;
+        $next->save();
 
         activity()->performedOn($task)->event('recurred')
             ->withProperties(['due_on' => $next->due_on?->toDateString()])
