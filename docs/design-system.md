@@ -95,7 +95,8 @@ aparece quando o conteúdo precisa dela.
 | `side-panel` | contexto ao lado (filtros, dados do aluno): coluna fixa ≥lg, gaveta abaixo |
 | `form-section` + `form-actions` | formulário longo em seções; ações no fim (fixas no celular) |
 | `confirm-dialog` | a confirmação do app (ver abaixo), renderizada uma vez pelo layout |
-| `timeline` + `timeline-item` | histórico (notas fortes, eventos vazados) |
+| `timeline` + `timeline-item` | histórico (notas fortes, eventos vazados); `icons` + `icon` trocam o ponto por um círculo com o tipo do evento (notas e alterações do aluno) |
+| `date-tile` | a data puxando a linha de uma lista datada (dia da semana sobre dd/mm): treinos realizados, atendimentos |
 | `stepper`, `reorder-list`, `reorder-handle` | portados do ui-lab (ver abaixo) |
 | `workout.activation-map` | boneco de um treino: tom por quantidade de exercícios com a área como principal (1, 2, 3+), auxiliar à parte e mais fraco; toque ou hover mostra os exercícios, chips repetem em texto |
 | `workout.exercise-list` | exercícios de um treino só para leitura (quem não edita, páginas públicas) |

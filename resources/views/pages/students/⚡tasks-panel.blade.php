@@ -60,7 +60,7 @@ new class extends Component {
     </x-slot:actions>
 
     @if ($this->tasks->isEmpty())
-        <p class="text-sm text-ink-subtle">{{ __('No open task about :name.', ['name' => $student->name]) }}</p>
+        <p class="rounded-lg border border-dashed border-line-strong px-4 py-3 text-sm text-ink-subtle">{{ __('No open task about :name.', ['name' => $student->name]) }}</p>
     @else
         <x-aco.rows>
             @foreach ($this->tasks->take(self::SHOWN) as $task)

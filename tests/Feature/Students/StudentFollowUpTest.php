@@ -298,7 +298,7 @@ describe('now', function () {
 });
 
 describe('rhythm', function () {
-    it('reads the last 30 days in one line', function () {
+    it('reads the last 30 days as four numbers', function () {
         followUpWorkout(followUpPhase($this->student), 'Superiores');
         app(LogWorkoutSession::class)->handle($this->owner, $this->student, null, ['performedOn' => '2026-09-26', 'status' => 'done', 'difficulty' => 4, 'items' => []]);
         app(LogWorkoutSession::class)->handle($this->owner, $this->student, null, ['performedOn' => '2026-09-20', 'status' => 'done', 'difficulty' => 3, 'items' => []]);
@@ -306,14 +306,14 @@ describe('rhythm', function () {
         expect(followUpContext($this->student, $this->owner)->rhythm())->toMatchArray(['workouts' => 2, 'attended' => 0, 'missed' => 0, 'effort' => 3.5]);
 
         Livewire::test('pages::students.follow-up', ['student' => $this->student])
-            ->assertSee('2 workouts in 30 days')
-            ->assertSee('last workout 2 days ago')
-            ->assertSee('average effort 3.5/5')
-            ->assertDontSee('attendance (');
+            ->assertSeeHtml('data-test="rhythm-stats"')
+            ->assertSeeInOrder(['Workouts', '2', 'Attendance', '—', 'No sessions', 'Last workout', '2 days ago', 'Average effort', '3.5/5']);
     });
 
     it('says when nothing was logged yet', function () {
-        Livewire::test('pages::students.follow-up', ['student' => $this->student])->assertSee('no workouts logged yet');
+        Livewire::test('pages::students.follow-up', ['student' => $this->student])
+            ->assertSee('No workouts logged yet.')
+            ->assertDontSeeHtml('data-test="rhythm-stats"');
     });
 });
 

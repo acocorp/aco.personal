@@ -2,7 +2,9 @@
     One entry of "Needs you" on the student's follow-up (App\Data\AttentionItem).
     Actions are rows of the "Needs you" surface, with the icon carrying the colour and
     the resolving buttons beside the text (below it on phones). Attention entries are
-    quiet lines with links, outside any surface. Buttons call the follow-up component.
+    quieter rows of the same surface: a neutral icon, muted text and ghost buttons.
+    First steps are not here: the follow-up shows them as a checklist of their own.
+    Buttons call the follow-up component.
     hidden: beyond the visible limit, shown by "More N" (Alpine "more" of the list).
 --}}
 @props(['item', 'student', 'canEdit' => false, 'hidden' => false])
@@ -126,72 +128,63 @@
     </li>
 @else
     @php
-        $show = collect([$hidden ? 'more' : null, $item->kind === App\Data\AttentionItem::FIRST_STEPS ? '! later' : null])->filter()->implode(' && ');
+        $icon = match ($item->kind) {
+            App\Data\AttentionItem::PHASE_EXPIRING => 'clock',
+            App\Data\AttentionItem::ABSENT => 'pause-circle',
+            default => 'queue-list',
+        };
     @endphp
     <li
         {{ $attributes->only('wire:key') }}
-        @if ($show !== '') x-show="{{ $show }}" @endif
-        @if ($hidden) x-cloak @endif
-        class="flex items-baseline gap-2.5 text-sm"
+        @if ($hidden) x-show="more" x-cloak @endif
+        class="px-4 py-3"
         data-test="attention-{{ $item->kind }}"
     >
-        <span aria-hidden="true" class="relative -top-px size-1.5 shrink-0 rounded-full bg-line-strong"></span>
-        {{-- Text and links flow on one line and wrap, so long sets of links never squeeze the text. --}}
-        <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span class="text-ink-muted">
-                @switch($item->kind)
-                    @case(App\Data\AttentionItem::PHASE_EXPIRING)
-                        {{ $program->daysLeft() === 0 ? __('Phase :name ends today', ['name' => $program->name]) : trans_choice('Phase :name ends in :count day|Phase :name ends in :count days', $program->daysLeft(), ['name' => $program->name]) }}
-                        @break
-                    @case(App\Data\AttentionItem::ABSENT)
-                        {{ trans_choice(':count day without training|:count days without training', App\Support\RelativeDay::daysAgo($item->since)) }}
-                        @break
-                    @case(App\Data\AttentionItem::WORKOUT_EMPTY_UPCOMING)
-                        {{ __(':workout of the next phase has no exercises', ['workout' => $workout->title()]) }}
-                        <span class="text-ink-subtle">· {{ __('starts :date', ['date' => $program->starts_on->format('d/m')]) }}</span>
-                        @break
-                    @case(App\Data\AttentionItem::FIRST_STEPS)
-                        {{ __('First steps') }}
-                        @break
-                @endswitch
-            </span>
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+            <div class="flex min-w-0 flex-1 gap-3">
+                <flux:icon :icon="$icon" variant="mini" class="mt-0.5 size-4 shrink-0 text-ink-subtle" />
+                <p class="min-w-0 text-sm text-ink-muted">
+                    @switch($item->kind)
+                        @case(App\Data\AttentionItem::PHASE_EXPIRING)
+                            {{ $program->daysLeft() === 0 ? __('Phase :name ends today', ['name' => $program->name]) : trans_choice('Phase :name ends in :count day|Phase :name ends in :count days', $program->daysLeft(), ['name' => $program->name]) }}
+                            @break
+                        @case(App\Data\AttentionItem::ABSENT)
+                            {{ trans_choice(':count day without training|:count days without training', App\Support\RelativeDay::daysAgo($item->since)) }}
+                            @break
+                        @case(App\Data\AttentionItem::WORKOUT_EMPTY_UPCOMING)
+                            {{ __(':workout of the next phase has no exercises', ['workout' => $workout->title()]) }}
+                            <span class="text-ink-subtle">· {{ __('starts :date', ['date' => $program->starts_on->format('d/m')]) }}</span>
+                            @break
+                    @endswitch
+                </p>
+            </div>
 
             @if ($canEdit)
-                @php $link = 'text-sm font-medium text-ink underline-offset-2 hover:underline focus-ring'; @endphp
-                @switch($item->kind)
-                    @case(App\Data\AttentionItem::PHASE_EXPIRING)
-                        <button
-                            type="button"
-                            class="{{ $link }}"
-                            wire:click="renew('{{ $program->ulid }}')"
-                            wire:aco-confirm.safe="{{ __('Clone :name?', ['name' => $program->name]) }}"
-                            data-confirm-body="{{ __('Same workouts, starting on :date.', ['date' => $renewsFrom->format('d/m/Y')]) }}"
-                            data-confirm-label="{{ __('Clone') }}"
-                            data-test="attention-renew"
-                        >{{ __('Clone phase') }}</button>
-                        @break
-                    @case(App\Data\AttentionItem::ABSENT)
-                        @if ($whatsapp = $student->whatsappUrl())
-                            <a href="{{ $whatsapp }}" target="_blank" rel="noopener" class="{{ $link }}">WhatsApp</a>
-                        @endif
-                        <a href="{{ route('agenda.index', ['aluno' => $student->ulid]) }}" wire:navigate class="{{ $link }}">{{ __('Schedule') }}</a>
-                        @break
-                    @case(App\Data\AttentionItem::WORKOUT_EMPTY_UPCOMING)
-                        <a href="{{ route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout]) }}" wire:navigate class="{{ $link }}">{{ __('Complete workout') }}</a>
-                        @break
-                    @case(App\Data\AttentionItem::FIRST_STEPS)
-                        @unless ($item->steps['phase'])
-                            <a href="{{ route('programs.create', $student) }}" wire:navigate class="{{ $link }}" data-test="first-step-phase">{{ __('Build the first workout') }}</a>
-                        @endunless
-                        @unless ($item->steps['session'])
-                            <a href="{{ route('agenda.index', ['aluno' => $student->ulid]) }}" wire:navigate class="{{ $link }}" data-test="first-step-session">{{ __('Schedule the first session') }}</a>
-                        @endunless
-                        @unless ($item->steps['health'])
-                            <a href="#dados" class="{{ $link }}" data-test="first-step-health">{{ __('Record health and restrictions') }}</a>
-                        @endunless
-                        <button type="button" class="text-sm text-ink-subtle underline-offset-2 hover:text-ink hover:underline focus-ring" x-on:click="dismissSteps()" data-test="first-steps-later">{{ __('Do it later') }}</button>
-                        @break
-                @endswitch
+                {{-- ps-4 + the ghost button padding lines the text up with the message. --}}
+                <div class="flex flex-wrap gap-1 ps-4 sm:shrink-0 sm:ps-0">
+                    @switch($item->kind)
+                        @case(App\Data\AttentionItem::PHASE_EXPIRING)
+                            <flux:button
+                                size="sm"
+                                variant="ghost"
+                                wire:click="renew('{{ $program->ulid }}')"
+                                wire:aco-confirm.safe="{{ __('Clone :name?', ['name' => $program->name]) }}"
+                                data-confirm-body="{{ __('Same workouts, starting on :date.', ['date' => $renewsFrom->format('d/m/Y')]) }}"
+                                data-confirm-label="{{ __('Clone') }}"
+                                data-test="attention-renew"
+                            >{{ __('Clone phase') }}</flux:button>
+                            @break
+                        @case(App\Data\AttentionItem::ABSENT)
+                            @if ($whatsapp = $student->whatsappUrl())
+                                <flux:button size="sm" variant="ghost" :href="$whatsapp" target="_blank" rel="noopener">WhatsApp</flux:button>
+                            @endif
+                            <flux:button size="sm" variant="ghost" :href="route('agenda.index', ['aluno' => $student->ulid])" wire:navigate>{{ __('Schedule') }}</flux:button>
+                            @break
+                        @case(App\Data\AttentionItem::WORKOUT_EMPTY_UPCOMING)
+                            <flux:button size="sm" variant="ghost" :href="route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout])" wire:navigate>{{ __('Complete workout') }}</flux:button>
+                            @break
+                    @endswitch
+                </div>
             @endif
         </div>
     </li>

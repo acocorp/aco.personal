@@ -37,6 +37,7 @@ new class extends Component {
         $this->reset('body');
         unset($this->entries);
         $this->dispatch('student-history-changed');
+        $this->dispatch('aco-note-added');
     }
 
     public function deleteNote(int $noteId): void
@@ -62,9 +63,10 @@ new class extends Component {
     }
 
     /**
-     * Notes and logged events, newest first.
+     * Notes and logged events, newest first, each with the icon of its type. Logged workouts
+     * stay out: they have their own list beside this one (a removal still shows here).
      *
-     * @return Collection<int, array{key: string, at: \Illuminate\Support\Carbon, author: ?string, text: string, note: bool, deletable: bool, id: ?int}>
+     * @return Collection<int, array{key: string, at: \Illuminate\Support\Carbon, author: ?string, text: string, icon: string, note: bool, deletable: bool, id: ?int}>
      */
     #[Computed]
     public function entries(): Collection
@@ -75,17 +77,25 @@ new class extends Component {
                 'at' => $note->created_at,
                 'author' => $note->author?->name,
                 'text' => $note->body,
+                'icon' => 'chat-bubble-bottom-center-text',
                 'note' => true,
                 'deletable' => $this->canDeleteNote($note),
                 'id' => $note->id,
             ]);
 
-        $events = Activity::query()->forSubject($this->student)->with('causer')->latest()->limit(self::LIMIT)->get()
+        $events = Activity::query()->forSubject($this->student)->where('event', '!=', 'session_logged')->with('causer')->latest()->limit(self::LIMIT)->get()
             ->map(fn (Activity $activity) => [
                 'key' => 'activity-'.$activity->id,
                 'at' => $activity->created_at,
                 'author' => $activity->causer instanceof User ? $activity->causer->name : null,
                 'text' => app(DescribeActivity::class)->handle($activity),
+                'icon' => match ($activity->event) {
+                    'created', 'signup_completed' => 'user-plus',
+                    'restriction_added', 'restriction_updated', 'restriction_removed' => 'heart',
+                    'consent_recorded', 'consent_revoked' => 'shield-check',
+                    'session_removed' => 'clipboard-document-check',
+                    default => 'pencil-square',
+                },
                 'note' => false,
                 'deletable' => false,
                 'id' => null,
@@ -104,44 +114,62 @@ new class extends Component {
     }
 }; ?>
 
-<x-aco.section :title="__('History')" :description="__('Notes about the student and what changed over time.')">
+{{-- Notes and what changed, by day. "New note" opens the composer, as on the follow-up's notes. --}}
+<x-aco.section
+    :title="__('Notes and changes')"
+    x-data="{ open: false, write() { this.open = true; setTimeout(() => this.$refs.composer?.querySelector('textarea')?.focus(), 60); } }"
+    x-on:aco-note-added.window="open = false"
+>
     @can('update', $student)
-        <form wire:submit="addNote" class="space-y-2">
-            <flux:textarea wire:model="body" :placeholder="$student->consent_at ? __('e.g., complained about the left knee after squats; lower back cleared for light load') : __('e.g., prefers training in the morning; travels in July')" rows="2" data-test="note-body" />
+        <x-slot:actions>
+            <flux:button size="sm" icon="plus" x-show="! open" x-on:click="write()" data-test="note-new">{{ __('New note') }}</flux:button>
+        </x-slot:actions>
+
+        <form x-show="open" x-cloak x-ref="composer" wire:submit="addNote" class="space-y-2 rounded-lg border border-line bg-surface p-3">
+            <flux:textarea wire:model="body" :aria-label="__('New note')" :placeholder="$student->consent_at ? __('e.g., complained about the left knee after squats; lower back cleared for light load') : __('e.g., prefers training in the morning; travels in July')" rows="2" data-test="note-body" />
             @unless ($student->consent_at)
                 <p class="text-xs text-ink-subtle" data-test="note-consent-hint">{{ __('No health consent on record yet: leave injuries and health conditions out of the notes for now.') }}</p>
             @endunless
-            <div class="flex justify-end">
-                <flux:button type="submit" size="sm" icon="plus" data-test="note-add">{{ __('Add note') }}</flux:button>
+            <div class="flex justify-end gap-2">
+                <flux:button size="sm" variant="ghost" x-on:click="open = false">{{ __('Cancel') }}</flux:button>
+                <flux:button type="submit" size="sm" data-test="note-add">{{ __('Save note') }}</flux:button>
             </div>
         </form>
     @endcan
 
     @if ($this->entries->isEmpty())
-        <p class="text-sm text-ink-subtle" data-test="student-timeline">{{ __('Nothing recorded yet.') }}</p>
+        <p class="rounded-lg border border-dashed border-line-strong px-4 py-3 text-sm text-ink-subtle" data-test="student-timeline">{{ __('Nothing recorded yet.') }}</p>
     @else
-        <x-aco.timeline class="pt-2" data-test="student-timeline">
-            @foreach ($this->entries as $entry)
-                <x-aco.timeline-item
-                    :strong="$entry['note']"
-                    :when="$entry['at']->format('d/m/Y H:i').($entry['author'] ? ' · '.$entry['author'] : '')"
-                    wire:key="{{ $entry['key'] }}"
-                >
-                    {{ $entry['text'] }}
-                    @if ($entry['deletable'])
-                        <x-slot:actions>
-                            <x-aco.icon-button
-                                icon="trash"
-                                size="xs"
-                                :label="__('Delete note')"
-                                wire:click="deleteNote({{ $entry['id'] }})"
-                                wire:aco-confirm="{{ __('Delete this note?') }}"
-                                data-confirm-label="{{ __('Delete') }}"
-                            />
-                        </x-slot:actions>
-                    @endif
-                </x-aco.timeline-item>
+        <ol class="space-y-5 rounded-lg border border-line bg-surface p-4" data-test="student-timeline">
+            @foreach ($this->entries->groupBy(fn ($entry) => $entry['at']->toDateString()) as $day => $dayEntries)
+                <li wire:key="timeline-day-{{ $day }}">
+                    <div class="eyebrow">{{ App\Support\RelativeDay::heading($dayEntries->first()['at']) }}</div>
+                    <x-aco.timeline icons class="mt-3">
+                        @foreach ($dayEntries as $entry)
+                            <x-aco.timeline-item
+                                :icon="$entry['icon']"
+                                :strong="$entry['note']"
+                                :when="$entry['at']->format('H:i').($entry['author'] ? ' · '.$entry['author'] : '')"
+                                wire:key="{{ $entry['key'] }}"
+                            >
+                                {{ $entry['text'] }}
+                                @if ($entry['deletable'])
+                                    <x-slot:actions>
+                                        <x-aco.icon-button
+                                            icon="trash"
+                                            size="xs"
+                                            :label="__('Delete note')"
+                                            wire:click="deleteNote({{ $entry['id'] }})"
+                                            wire:aco-confirm="{{ __('Delete this note?') }}"
+                                            data-confirm-label="{{ __('Delete') }}"
+                                        />
+                                    </x-slot:actions>
+                                @endif
+                            </x-aco.timeline-item>
+                        @endforeach
+                    </x-aco.timeline>
+                </li>
             @endforeach
-        </x-aco.timeline>
+        </ol>
     @endif
 </x-aco.section>
