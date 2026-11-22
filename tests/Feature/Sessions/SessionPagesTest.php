@@ -231,7 +231,7 @@ describe('on the student page', function () {
             ->assertOk()
             ->assertSee('Logged workouts')
             ->assertSee('1 of 2 exercises')
-            ->assertSee('Workout logged: Superiores (Partial)');
+            ->assertDontSee('Workout logged: Superiores (Partial)'); // the list above says it; notes and changes do not repeat it
 
         Livewire::test('pages::students.sessions-panel', ['student' => $this->student])
             ->assertSee('1 workout in the last 30 days.')

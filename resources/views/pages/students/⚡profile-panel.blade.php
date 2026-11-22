@@ -82,31 +82,55 @@ new class extends Component {
     }
 }; ?>
 
-<x-aco.section :title="__('Profile and tags')" :description="__('A profile fills in common tags. Adjust them as you get to know the student.')">
-    @can('update', $student)
-        <form wire:submit="applyTemplate" class="flex items-end gap-2">
-            <flux:select wire:model="templateId" :label="__('Profile')" :placeholder="__('Choose a profile')" class="min-w-0 flex-1" data-test="profile-select">
-                @foreach ($this->templates as $template)
-                    <flux:select.option :value="$template->id">{{ $template->name }}</flux:select.option>
-                @endforeach
-            </flux:select>
-            <flux:button type="submit" data-test="profile-apply">{{ __('Apply') }}</flux:button>
-        </form>
-    @endcan
+@php
+    $canEdit = auth()->user()->can('update', $student);
+@endphp
 
-    <div class="flex flex-wrap gap-1.5" data-test="student-tags">
-        @forelse ($this->tags as $tag)
-            <x-aco.chip :remove="auth()->user()->can('update', $student) ? 'removeTag('.$tag->id.')' : null" :label="$tag->name" wire:key="tag-{{ $tag->id }}">{{ $tag->name }}</x-aco.chip>
-        @empty
-            <p class="text-sm text-ink-subtle">{{ __('No tags yet.') }}</p>
-        @endforelse
+{{-- One surface, two blocks: the profile (applied from a template) and the student's tags. --}}
+<x-aco.section :title="__('Profile and tags')">
+    <div class="divide-y divide-line rounded-lg border border-line bg-surface">
+        <div class="space-y-2 p-4">
+            <h3 class="eyebrow">{{ __('Profile') }}</h3>
+            @if (! $canEdit)
+                <p class="text-sm text-ink">{{ $student->profileTemplate?->name ?? __('None') }}</p>
+            @elseif ($this->templates->isEmpty())
+                <p class="text-sm text-ink-subtle">
+                    {{ __('No profiles yet.') }}
+                    <flux:link :href="route('profiles.index')" wire:navigate class="text-sm">{{ __('New profile') }}</flux:link>
+                </p>
+            @else
+                <form wire:submit="applyTemplate" class="flex gap-2">
+                    <flux:select wire:model="templateId" :aria-label="__('Profile')" :placeholder="__('Choose a profile')" class="min-w-0 flex-1" data-test="profile-select">
+                        @foreach ($this->templates as $template)
+                            <flux:select.option :value="$template->id">{{ $template->name }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                    <flux:button type="submit" data-test="profile-apply">{{ __('Apply') }}</flux:button>
+                </form>
+                <p class="text-xs text-ink-subtle">{{ __('A profile fills in common tags. Adjust them as you get to know the student.') }}</p>
+            @endif
+        </div>
+
+        <div class="space-y-3 p-4">
+            <h3 class="eyebrow">{{ __('Tags') }}</h3>
+            <div class="flex flex-wrap gap-1.5" data-test="student-tags">
+                @forelse ($this->tags as $tag)
+                    <x-aco.chip :remove="$canEdit ? 'removeTag('.$tag->id.')' : null" :label="$tag->name" wire:key="tag-{{ $tag->id }}">{{ $tag->name }}</x-aco.chip>
+                @empty
+                    <p class="text-sm text-ink-subtle">{{ __('No tags yet.') }}</p>
+                @endforelse
+            </div>
+
+            @if ($canEdit)
+                {{-- Form and error in one block, so the empty error takes no space of its own. --}}
+                <div>
+                    <form wire:submit="addTag" class="flex gap-2">
+                        <flux:input wire:model="newTag" :aria-label="__('Add tag')" :placeholder="__('Add a tag, e.g., prefers mornings')" :maxlength="App\Actions\ProfileTemplates\StudentTagName::MAX_LENGTH" class="min-w-0 flex-1" data-test="tag-input" />
+                        <flux:button type="submit" icon="plus" :aria-label="__('Add tag')" />
+                    </form>
+                    <flux:error name="newTag" />
+                </div>
+            @endif
+        </div>
     </div>
-
-    @can('update', $student)
-        <form wire:submit="addTag" class="flex gap-2">
-            <flux:input wire:model="newTag" :placeholder="__('Add a tag, e.g., prefers mornings')" :maxlength="App\Actions\ProfileTemplates\StudentTagName::MAX_LENGTH" class="min-w-0 flex-1" data-test="tag-input" />
-            <flux:button type="submit" icon="plus" :aria-label="__('Add tag')" />
-        </form>
-        <flux:error name="newTag" />
-    @endcan
 </x-aco.section>

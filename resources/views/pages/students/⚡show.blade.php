@@ -160,31 +160,48 @@ new class extends Component {
         </x-aco.tab-panel>
 
         <x-aco.tab-panel name="historico">
-            <div class="space-y-8">
-                <div class="grid items-start gap-8 xl:grid-cols-2">
+            {{-- Workouts and sessions on one side, notes and changes on the other. --}}
+            <div class="grid items-start gap-8 lg:grid-cols-2">
+                <div class="min-w-0 space-y-8">
                     <livewire:pages::students.sessions-panel :student="$student" />
-                    <livewire:pages::students.timeline-panel :student="$student" />
+
+                    @php
+                        $attended = $this->past->where('status', AppointmentStatus::Done)->count();
+                        $missed = $this->past->where('status', AppointmentStatus::Missed)->count();
+                    @endphp
+                    <x-aco.section :title="__('Sessions')" :description="__('Last 30 days')" data-test="student-past-sessions">
+                        @if ($this->past->isNotEmpty())
+                            <x-slot:actions>
+                                <x-aco.badge tone="success" size="md">{{ trans_choice(':count attended|:count attended', $attended) }}</x-aco.badge>
+                                @if ($missed)
+                                    <x-aco.badge tone="danger" size="md">{{ trans_choice(':count missed|:count missed', $missed) }}</x-aco.badge>
+                                @endif
+                            </x-slot:actions>
+                        @endif
+
+                        @if ($this->past->isEmpty())
+                            <p class="rounded-lg border border-dashed border-line-strong px-4 py-3 text-sm text-ink-subtle">{{ __('No sessions in the last 30 days.') }}</p>
+                        @else
+                            <x-aco.rows>
+                                @foreach ($this->past as $appointment)
+                                    <x-aco.row :href="route('agenda.index', ['visao' => 'dia', 'data' => $appointment->starts_at->toDateString(), 'atendimento' => $appointment->ulid])" wire:key="past-{{ $appointment->ulid }}">
+                                        <x-slot:leading><x-aco.date-tile :date="$appointment->starts_at" /></x-slot:leading>
+                                        {{ $appointment->status->label() }}
+                                        <x-slot:meta>
+                                            <x-aco.meta :items="[$appointment->starts_at->format('H:i').'–'.$appointment->ends_at->format('H:i'), $appointment->session?->workout_label]" />
+                                        </x-slot:meta>
+                                        <x-slot:trailing>
+                                            <x-aco.status-icon :status="$appointment->status" />
+                                            <flux:icon.chevron-right variant="micro" class="size-4 text-ink-subtle" />
+                                        </x-slot:trailing>
+                                    </x-aco.row>
+                                @endforeach
+                            </x-aco.rows>
+                        @endif
+                    </x-aco.section>
                 </div>
 
-                {{-- Moved from the former Agenda tab until the History tab gets its single timeline. --}}
-                <x-aco.section :title="__('Last 30 days')" :description="$this->past->isNotEmpty() ? __(':attended attended, :missed missed', ['attended' => $this->past->where('status', AppointmentStatus::Done)->count(), 'missed' => $this->past->where('status', AppointmentStatus::Missed)->count()]) : null">
-                    @if ($this->past->isEmpty())
-                        <p class="text-sm text-ink-subtle">{{ __('No sessions in the last 30 days.') }}</p>
-                    @else
-                        <x-aco.rows>
-                            @foreach ($this->past as $appointment)
-                                <x-aco.row dense wire:key="past-{{ $appointment->ulid }}">
-                                    <x-slot:leading><x-aco.status-icon :status="$appointment->status" /></x-slot:leading>
-                                    <span class="first-letter:uppercase">{{ $appointment->starts_at->translatedFormat('D d/m') }}</span>
-                                    <x-slot:meta>
-                                        <x-aco.meta :items="[$appointment->status->label(), $appointment->session ? __('Workout logged: :workout', ['workout' => $appointment->session->workout_label]) : null]" />
-                                    </x-slot:meta>
-                                    <x-slot:trailing><span class="text-xs tabular-nums text-ink-subtle">{{ $appointment->starts_at->format('H:i') }}</span></x-slot:trailing>
-                                </x-aco.row>
-                            @endforeach
-                        </x-aco.rows>
-                    @endif
-                </x-aco.section>
+                <livewire:pages::students.timeline-panel :student="$student" />
             </div>
         </x-aco.tab-panel>
 
@@ -193,8 +210,8 @@ new class extends Component {
         </x-aco.tab-panel>
 
         <x-aco.tab-panel name="dados">
-            <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                <div class="space-y-8">
+            <div class="grid items-start gap-8 lg:grid-cols-2">
+                <div class="min-w-0 space-y-8">
                     <x-aco.section :title="__('Details')">
                         @if ($canEdit)
                             <x-slot:actions>
@@ -202,28 +219,65 @@ new class extends Component {
                             </x-slot:actions>
                         @endif
 
-                        <x-aco.panel>
-                            <dl class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
-                                <div class="sm:col-span-2">
-                                    <dt class="eyebrow">{{ __('Goal') }}</dt>
-                                    <dd class="mt-1 text-ink">{{ $student->goalSummary() ?? '—' }}</dd>
+                        {{-- A data sheet: the label on the left, the value on the right (stacked on phones). --}}
+                        @php
+                            $field = 'grid gap-1 px-4 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4';
+                            $link = 'underline-offset-2 hover:underline focus-ring';
+                        @endphp
+                        <dl class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface text-sm" data-test="student-details">
+                            <div class="{{ $field }}">
+                                <dt class="text-ink-subtle">{{ __('Goal') }}</dt>
+                                <dd class="min-w-0 text-ink">
+                                    @if ($student->goals->isNotEmpty())
+                                        <div class="flex flex-wrap gap-1.5">
+                                            @foreach ($student->goals as $goal)
+                                                <x-aco.chip>{{ $goal->label() }}</x-aco.chip>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                    @if (filled($student->goal))
+                                        <p @class(['whitespace-pre-line', 'mt-2' => $student->goals->isNotEmpty()])>{{ $student->goal }}</p>
+                                    @elseif ($student->goals->isEmpty())
+                                        —
+                                    @endif
+                                </dd>
+                            </div>
+                            <div class="{{ $field }}">
+                                <dt class="text-ink-subtle">{{ __('Phone') }}</dt>
+                                <dd class="text-ink">
+                                    @if ($student->phone)
+                                        <a href="tel:{{ preg_replace('/[^\d+]/', '', $student->phone) }}" class="tabular-nums {{ $link }}">{{ $student->phone }}</a>
+                                        @if ($whatsapp = $student->whatsappUrl())
+                                            <span aria-hidden="true" class="mx-1.5 text-ink-subtle/70">·</span>
+                                            <a href="{{ $whatsapp }}" target="_blank" rel="noopener" class="text-ink-muted hover:text-ink {{ $link }}">WhatsApp</a>
+                                        @endif
+                                    @else
+                                        —
+                                    @endif
+                                </dd>
+                            </div>
+                            <div class="{{ $field }}">
+                                <dt class="text-ink-subtle">{{ __('Birth date') }}</dt>
+                                <dd class="tabular-nums text-ink">
+                                    @if ($student->birth_date)
+                                        {{ $student->birth_date->format('d/m/Y') }}
+                                        <span class="text-ink-subtle">· {{ trans_choice(':count year|:count years', $student->age()) }}</span>
+                                    @else
+                                        —
+                                    @endif
+                                </dd>
+                            </div>
+                            @if ($this->managesTeam)
+                                <div class="{{ $field }}">
+                                    <dt class="text-ink-subtle">{{ __('Personal trainer') }}</dt>
+                                    <dd class="text-ink">{{ $student->personal?->name }}</dd>
                                 </div>
-                                <div>
-                                    <dt class="eyebrow">{{ __('Phone') }}</dt>
-                                    <dd class="mt-1 tabular-nums text-ink">{{ $student->phone ?: '—' }}</dd>
-                                </div>
-                                <div>
-                                    <dt class="eyebrow">{{ __('Birth date') }}</dt>
-                                    <dd class="mt-1 tabular-nums text-ink">{{ $student->birth_date?->format('d/m/Y') ?? '—' }}</dd>
-                                </div>
-                                @if ($this->managesTeam)
-                                    <div>
-                                        <dt class="eyebrow">{{ __('Personal trainer') }}</dt>
-                                        <dd class="mt-1 text-ink">{{ $student->personal?->name }}</dd>
-                                    </div>
-                                @endif
-                            </dl>
-                        </x-aco.panel>
+                            @endif
+                            <div class="{{ $field }}">
+                                <dt class="text-ink-subtle">{{ __('Student since') }}</dt>
+                                <dd class="tabular-nums text-ink">{{ $student->created_at->format('d/m/Y') }}</dd>
+                            </div>
+                        </dl>
                     </x-aco.section>
 
                     <livewire:pages::students.profile-panel :student="$student" />

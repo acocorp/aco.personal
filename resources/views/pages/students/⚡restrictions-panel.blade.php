@@ -158,31 +158,13 @@ new class extends Component {
     $record = $student->consent_at ? $this->consentRecord : null;
 @endphp
 
-<x-aco.section :title="__('Health and restrictions')" :description="__('Muscles or regions to avoid or train with caution. They are checked when you build a workout.')">
-    @if ($student->consent_at)
-        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-ink-subtle" data-test="health-consent">
-            <p class="flex items-start gap-1.5">
-                <flux:icon.shield-check variant="micro" class="mt-px size-3.5 shrink-0 text-success" />
-                <span>
-                    {{ $record?->causer ? __('Consent recorded on :date by :name.', ['date' => $student->consent_at->format('d/m/Y'), 'name' => $record->causer->name]) : __('Consent recorded on :date.', ['date' => $student->consent_at->format('d/m/Y')]) }}
-                    @if ($record?->getProperty('by_guardian'))
-                        {{ __('Given by the legal guardian.') }}
-                    @endif
-                </span>
-            </p>
-            @if ($canEdit)
-                <flux:button
-                    size="xs"
-                    variant="ghost"
-                    wire:click="revokeConsent"
-                    wire:aco-confirm="{{ __('Withdraw the health consent?') }}"
-                    data-confirm-body="{{ __('You will not be able to record new health information. What is already recorded stays until you remove it.') }}"
-                    data-confirm-label="{{ __('Withdraw') }}"
-                    data-test="consent-revoke"
-                >{{ __('Withdraw consent') }}</flux:button>
-            @endif
-        </div>
-    @else
+{{--
+    With consent, one surface: the restrictions, "Add restriction" opening the form, and the
+    consent as a footnote. Without it, the alert asks for the consent first; restrictions kept
+    from before a withdrawal still show below it.
+--}}
+<x-aco.section :title="__('Health and restrictions')" :description="__('Checked when you build a workout.')">
+    @unless ($student->consent_at)
         <x-aco.alert tone="neutral" icon="shield-check" :title="__('No consent for health information yet')" data-test="health-consent">
             {{ $minor ? __('This student is under :age. Brazilian law (LGPD) requires the consent of a parent or legal guardian before recording injuries and restrictions.', ['age' => App\Models\Student::ADULT_AGE]) : __('Brazilian law (LGPD) requires the student\'s consent before recording injuries and restrictions.') }}
             @if ($canEdit)
@@ -193,61 +175,95 @@ new class extends Component {
                 </x-slot:actions>
             @endif
         </x-aco.alert>
-    @endif
+    @endunless
 
-    @if ($this->restrictions->isEmpty())
-        <p class="text-sm text-ink-subtle" data-test="student-restrictions">{{ __('No restrictions recorded.') }}</p>
-    @else
-        <x-aco.rows data-test="student-restrictions">
-            @foreach ($this->restrictions as $restriction)
-                <x-aco.row dense wire:key="restriction-{{ $restriction->id }}">
-                    <x-slot:leading><x-aco.status :value="$restriction->severity" /></x-slot:leading>
-                    {{ $restriction->target_name }}@if ($restriction->target_type === App\Enums\RestrictionTarget::MuscleGroup) <span class="font-normal text-ink-subtle">· {{ __('whole region') }}</span>@endif
-                    @if ($restriction->note)
-                        <x-slot:meta><span class="whitespace-normal">{{ $restriction->note }}</span></x-slot:meta>
+    @if ($student->consent_at || $this->restrictions->isNotEmpty())
+        <div class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" x-data="{ adding: false }">
+            @if ($this->restrictions->isEmpty())
+                <p class="px-4 py-3 text-sm text-ink-subtle" data-test="student-restrictions">{{ __('No restrictions recorded.') }}</p>
+            @else
+                <x-aco.rows flush data-test="student-restrictions">
+                    @foreach ($this->restrictions as $restriction)
+                        <x-aco.row wire:key="restriction-{{ $restriction->id }}">
+                            <x-slot:leading><x-aco.status :value="$restriction->severity" /></x-slot:leading>
+                            {{ $restriction->target_name }}@if ($restriction->target_type === App\Enums\RestrictionTarget::MuscleGroup) <span class="font-normal text-ink-subtle">· {{ __('whole region') }}</span>@endif
+                            @if ($restriction->note)
+                                <x-slot:meta><span class="whitespace-normal">{{ $restriction->note }}</span></x-slot:meta>
+                            @endif
+                            @if ($canEdit)
+                                <x-slot:trailing>
+                                    <x-aco.icon-button
+                                        icon="x-mark"
+                                        :label="__('Remove :name', ['name' => $restriction->target_name])"
+                                        wire:click="remove({{ $restriction->id }})"
+                                        wire:aco-confirm="{{ __('Remove the restriction on :name?', ['name' => $restriction->target_name]) }}"
+                                        data-confirm-label="{{ __('Remove') }}"
+                                    />
+                                </x-slot:trailing>
+                            @endif
+                        </x-aco.row>
+                    @endforeach
+                </x-aco.rows>
+            @endif
+
+            @can('recordHealth', $student)
+                @if ($this->targets->isEmpty())
+                    <div class="p-3">
+                        <x-aco.alert tone="warning">{{ __('The muscle list is unavailable right now. Try again in a few minutes.') }}</x-aco.alert>
+                    </div>
+                @else
+                    <div x-show="! adding" class="px-2 py-2">
+                        <flux:button size="sm" variant="ghost" icon="plus" x-on:click="adding = true" data-test="restriction-new">{{ __('Add restriction') }}</flux:button>
+                    </div>
+
+                    <form x-show="adding" x-cloak wire:submit="add" class="space-y-4 p-4">
+                        <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+                            <flux:select wire:model="target" :label="__('Muscle or region')" :placeholder="__('Choose')" data-test="restriction-target">
+                                @foreach ($this->targets as $key => $label)
+                                    <flux:select.option :value="$key">{{ str_starts_with($key, 'muscle_group:') ? __('Region: :name', ['name' => $label]) : $label }}</flux:select.option>
+                                @endforeach
+                            </flux:select>
+
+                            <flux:field>
+                                <flux:label>{{ __('Severity') }}</flux:label>
+                                <x-aco.segmented wire:model="severity" size="base" :label="__('Severity')" :options="collect(App\Enums\RestrictionSeverity::cases())->mapWithKeys(fn ($case) => [$case->value => $case->label()])->all()" />
+                            </flux:field>
+                        </div>
+
+                        <flux:input wire:model="note" :label="__('Note')" :placeholder="__('e.g., herniated disc L4-L5, cleared by the doctor for light load')" />
+
+                        <div class="flex justify-end gap-2">
+                            <flux:button size="sm" variant="ghost" x-on:click="adding = false">{{ __('Cancel') }}</flux:button>
+                            <flux:button type="submit" icon="plus" size="sm" data-test="restriction-add">{{ __('Add restriction') }}</flux:button>
+                        </div>
+                    </form>
+                @endif
+            @endcan
+
+            @if ($student->consent_at)
+                <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 bg-surface-2 px-4 py-2 text-xs text-ink-subtle" data-test="health-consent">
+                    <p class="flex items-start gap-1.5">
+                        <flux:icon.shield-check variant="micro" class="mt-px size-3.5 shrink-0 text-success" />
+                        <span>
+                            {{ $record?->causer ? __('Consent recorded on :date by :name.', ['date' => $student->consent_at->format('d/m/Y'), 'name' => $record->causer->name]) : __('Consent recorded on :date.', ['date' => $student->consent_at->format('d/m/Y')]) }}
+                            @if ($record?->getProperty('by_guardian'))
+                                {{ __('Given by the legal guardian.') }}
+                            @endif
+                        </span>
+                    </p>
+                    @if ($canEdit)
+                        <flux:button
+                            size="xs"
+                            variant="ghost"
+                            wire:click="revokeConsent"
+                            wire:aco-confirm="{{ __('Withdraw the health consent?') }}"
+                            data-confirm-body="{{ __('You will not be able to record new health information. What is already recorded stays until you remove it.') }}"
+                            data-confirm-label="{{ __('Withdraw') }}"
+                            data-test="consent-revoke"
+                        >{{ __('Withdraw consent') }}</flux:button>
                     @endif
-                    @can('update', $student)
-                        <x-slot:trailing>
-                            <x-aco.icon-button
-                                icon="x-mark"
-                                :label="__('Remove :name', ['name' => $restriction->target_name])"
-                                wire:click="remove({{ $restriction->id }})"
-                                wire:aco-confirm="{{ __('Remove the restriction on :name?', ['name' => $restriction->target_name]) }}"
-                                data-confirm-label="{{ __('Remove') }}"
-                            />
-                        </x-slot:trailing>
-                    @endcan
-                </x-aco.row>
-            @endforeach
-        </x-aco.rows>
+                </div>
+            @endif
+        </div>
     @endif
-
-    @can('recordHealth', $student)
-        @if ($this->targets->isEmpty())
-            <x-aco.alert tone="warning">{{ __('The muscle list is unavailable right now. Try again in a few minutes.') }}</x-aco.alert>
-        @else
-            <x-aco.panel>
-                <form wire:submit="add" class="space-y-4">
-                    <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-                        <flux:select wire:model="target" :label="__('Muscle or region')" :placeholder="__('Choose')" data-test="restriction-target">
-                            @foreach ($this->targets as $key => $label)
-                                <flux:select.option :value="$key">{{ str_starts_with($key, 'muscle_group:') ? __('Region: :name', ['name' => $label]) : $label }}</flux:select.option>
-                            @endforeach
-                        </flux:select>
-
-                        <flux:field>
-                            <flux:label>{{ __('Severity') }}</flux:label>
-                            <x-aco.segmented wire:model="severity" size="base" :label="__('Severity')" :options="collect(App\Enums\RestrictionSeverity::cases())->mapWithKeys(fn ($case) => [$case->value => $case->label()])->all()" />
-                        </flux:field>
-                    </div>
-
-                    <flux:input wire:model="note" :label="__('Note')" :placeholder="__('e.g., herniated disc L4-L5, cleared by the doctor for light load')" />
-
-                    <div class="flex justify-end">
-                        <flux:button type="submit" icon="plus" size="sm" data-test="restriction-add">{{ __('Add restriction') }}</flux:button>
-                    </div>
-                </form>
-            </x-aco.panel>
-        @endif
-    @endcan
 </x-aco.section>

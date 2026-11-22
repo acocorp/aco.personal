@@ -61,33 +61,25 @@ new class extends Component {
     }
 }; ?>
 
-<x-aco.section :title="__('Logged workouts')">
-    <x-slot:actions>
-        <span class="text-xs text-ink-subtle" data-test="workout-sessions-recent">{{ trans_choice(':count workout in the last 30 days.|:count workouts in the last 30 days.', $this->recentCount) }}</span>
-        @can('update', $student)
-            <flux:button size="sm" icon="plus" :href="route('sessions.create', $student)" wire:navigate data-test="session-new">{{ __('Log workout') }}</flux:button>
-        @endcan
-    </x-slot:actions>
-
+{{-- Logging a workout is the page header's primary action, right above: no second button here. --}}
+<x-aco.section :title="__('Logged workouts')" :description="$this->sessions->isNotEmpty() ? trans_choice(':count workout in the last 30 days.|:count workouts in the last 30 days.', $this->recentCount) : null">
     @if ($this->sessions->isEmpty())
         <x-aco.empty-state icon="clipboard-document-check" :title="__('No workouts logged yet.')" :description="__('Log each session with the load lifted, and the history builds up here.')" />
     @else
         <x-aco.rows data-test="student-workout-sessions">
             @foreach ($this->sessions->take($limit) as $session)
-                <x-aco.row dense :action="'$dispatch(\'open-workout-session\', { ulid: \''.$session->ulid.'\' })'" wire:key="workout-session-{{ $session->ulid }}" data-test="workout-session">
-                    <x-slot:leading><x-aco.status-icon :status="$session->status" /></x-slot:leading>
+                <x-aco.row :action="'$dispatch(\'open-workout-session\', { ulid: \''.$session->ulid.'\' })'" wire:key="workout-session-{{ $session->ulid }}" data-test="workout-session">
+                    <x-slot:leading><x-aco.date-tile :date="$session->performed_on" /></x-slot:leading>
                     {{ $session->workout_label }}
-                    <span class="sr-only">{{ $session->status->label() }}</span>
                     <x-slot:meta>
-                        <span class="first-letter:uppercase">{{ $session->performed_on->translatedFormat('D d/m') }}</span>
-                        @if ($session->items_count)
-                            · {{ __(':done of :total exercises', ['done' => $session->done_count, 'total' => $session->items_count]) }}
-                        @endif
-                        @if ($session->difficulty)
-                            · {{ __('Effort :value/5', ['value' => $session->difficulty->value]) }}
-                        @endif
+                        <x-aco.meta :items="[
+                            $session->status->label(),
+                            $session->items_count ? __(':done of :total exercises', ['done' => $session->done_count, 'total' => $session->items_count]) : null,
+                            $session->difficulty ? __('Effort :value/5', ['value' => $session->difficulty->value]) : null,
+                        ]" />
                     </x-slot:meta>
                     <x-slot:trailing>
+                        <x-aco.status-icon :status="$session->status" />
                         <flux:icon.chevron-right variant="micro" class="size-4 text-ink-subtle" />
                     </x-slot:trailing>
                 </x-aco.row>
