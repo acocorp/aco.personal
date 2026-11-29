@@ -13,16 +13,14 @@
 ])
 
 @php
-    $wrapper = $attributes->whereStartsWith(['wire:model', 'wire:key']);
     $model = $attributes->whereStartsWith('wire:model')->first();
-    // Flux's compiler only spreads a bag named $attributes onto its components.
-    $attributes = $attributes->whereDoesntStartWith(['wire:model', 'wire:key'])->merge([
+    $field = $attributes->whereDoesntStartWith(['wire:model', 'wire:key'])->merge([
         'placeholder' => __('dd/mm/yyyy'),
         'autocomplete' => 'off',
     ]);
 @endphp
 
-<div x-data="acoDateInput" x-modelable="value" {{ $wrapper }} class="contents">
+<div x-data="acoDateInput" x-modelable="value" {{ $attributes->whereStartsWith(['wire:model', 'wire:key']) }} class="contents">
     <flux:input
         :name="$model"
         :label="$label"
@@ -33,7 +31,7 @@
         x-on:input="typed()"
         x-on:blur="settle()"
         x-on:keydown.alt.down.prevent="openCalendar()"
-        {{ $attributes }}
+        :attributes="$field"
     >
         <x-slot name="iconTrailing">
             <span class="relative -me-1 flex">
