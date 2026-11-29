@@ -281,7 +281,27 @@ describe('first steps', function () {
             ->assertSee('First steps')
             ->assertSeeHtml('data-test="first-step-phase"')
             ->assertSee(route('programs.create', ['current_team' => $owner->currentTeam->slug, 'student' => $student->ulid]), false)
-            ->assertSee(route('agenda.index', ['current_team' => $owner->currentTeam->slug, 'aluno' => $student->ulid]), false);
+            ->assertSee("\$dispatch('new-appointment', { student: '{$student->ulid}' })");
+    });
+
+    it('schedules the first session without leaving the page', function () {
+        $owner = User::factory()->create();
+        $student = Student::factory()->ownedBy($owner)->create(['consent_at' => null]);
+        $this->actingAs($owner);
+
+        $this->get(studentUrl('students.show', $student))->assertSeeLivewire('schedule-appointment');
+
+        $followUp = Livewire::test('pages::students.follow-up', ['student' => $student])
+            ->assertSeeHtml('data-test="first-step-session"');
+
+        Livewire::test('schedule-appointment')
+            ->call('start', now()->addDay()->toDateString(), '18:00', $student->ulid)
+            ->call('schedule')
+            ->assertHasNoErrors()
+            ->assertDispatched('appointments-scheduled');
+
+        $followUp->dispatch('appointments-scheduled', date: now()->addDay()->toDateString(), student: $student->ulid)
+            ->assertDontSeeHtml('data-test="first-step-session"');
     });
 
     it('leaves once the phase, the first session and the consent are in', function () {

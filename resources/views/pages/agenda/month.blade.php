@@ -26,7 +26,7 @@
                 'bg-canvas/60' => $date->month !== $month,
             ])>
                 {{-- The empty space schedules a session there; on phones it opens the day instead. --}}
-                <button type="button" wire:click="create('{{ $key }}')" class="absolute inset-0 hidden transition-colors hover:bg-hover sm:block" aria-label="{{ __('New session on :date', ['date' => $date->format('d/m')]) }}"></button>
+                <button type="button" wire:click="$dispatch('new-appointment', { date: '{{ $key }}' })" class="absolute inset-0 hidden transition-colors hover:bg-hover sm:block" aria-label="{{ __('New session on :date', ['date' => $date->format('d/m')]) }}"></button>
                 <button type="button" wire:click="showDay('{{ $key }}')" class="absolute inset-0 sm:hidden" aria-label="{{ __('See :date', ['date' => $date->format('d/m')]) }}"></button>
 
                 <div class="pointer-events-none relative flex justify-center sm:justify-start">

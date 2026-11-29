@@ -102,6 +102,7 @@ new class extends Component {
 
     #[On('student-history-changed')]
     #[On('student-consent-changed')]
+    #[On('appointments-scheduled')]
     public function refreshContext(): void
     {
         $this->student->refresh();
@@ -167,10 +168,11 @@ new class extends Component {
 <div class="space-y-8" data-test="student-follow-up">
     @if ($firstSteps)
         @php
+            // label, then a link (href, navigate) or a Livewire action; the first session opens the dialog in place.
             $steps = [
-                'phase' => [__('Build the first workout'), route('programs.create', $student), true],
-                'session' => [__('Schedule the first session'), route('agenda.index', ['aluno' => $student->ulid]), true],
-                'health' => [__('Record health and restrictions'), '#dados', false],
+                'phase' => [__('Build the first workout'), route('programs.create', $student), true, null],
+                'session' => [__('Schedule the first session'), null, true, "\$dispatch('new-appointment', { student: '{$student->ulid}' })"],
+                'health' => [__('Record health and restrictions'), '#dados', false, null],
             ];
             $stepsDone = count(array_filter($firstSteps->steps));
         @endphp
@@ -200,14 +202,14 @@ new class extends Component {
             </div>
 
             <x-aco.rows flush>
-                @foreach ($steps as $key => [$label, $href, $navigate])
+                @foreach ($steps as $key => [$label, $href, $navigate, $action])
                     @if ($firstSteps->steps[$key])
                         <x-aco.row wire:key="first-step-{{ $key }}">
                             <x-slot:leading><flux:icon.check-circle variant="mini" class="size-5 text-success" /></x-slot:leading>
                             <span class="font-normal text-ink-subtle line-through decoration-line-strong">{{ $label }}</span>
                         </x-aco.row>
                     @else
-                        <x-aco.row :href="$href" :navigate="$navigate" wire:key="first-step-{{ $key }}" data-test="first-step-{{ $key }}">
+                        <x-aco.row :href="$href" :navigate="$navigate" :action="$action" wire:key="first-step-{{ $key }}" data-test="first-step-{{ $key }}">
                             <x-slot:leading><span class="block size-5 rounded-full border-2 border-line-strong"></span></x-slot:leading>
                             {{ $label }}
                             <x-slot:trailing><flux:icon.chevron-right variant="micro" class="size-4 text-ink-subtle" /></x-slot:trailing>
@@ -367,7 +369,7 @@ new class extends Component {
                     @else
                         <p class="mt-1 text-sm text-ink-muted">{{ $workout && $today ? __('No other session scheduled.') : __('No session scheduled.') }}</p>
                         @if ($canEdit && ! $firstSteps)
-                            <flux:link :href="route('agenda.index', ['aluno' => $student->ulid])" wire:navigate class="mt-1 inline-block text-sm">{{ __('Schedule') }}</flux:link>
+                            <flux:button size="xs" variant="ghost" icon="plus" class="-ms-2 mt-1" wire:click="$dispatch('new-appointment', { student: '{{ $student->ulid }}' })" data-test="next-session-schedule">{{ __('Schedule') }}</flux:button>
                         @endif
                     @endif
                 </div>

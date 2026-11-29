@@ -116,7 +116,7 @@ new class extends Component {
         <x-slot:actions>
             {{-- Today's session still to log goes with the workout, so saving marks the attendance. --}}
             <flux:button size="sm" variant="primary" icon="clipboard-document-check" :href="route('sessions.create', array_filter(['student' => $student, 'agenda' => $today?->ulid]))" wire:navigate data-test="student-log">{{ __('Log workout') }}</flux:button>
-            <flux:button size="sm" icon="calendar" :href="route('agenda.index', ['aluno' => $student->ulid])" wire:navigate data-test="student-schedule">{{ __('Schedule') }}</flux:button>
+            <flux:button size="sm" icon="calendar" wire:click="$dispatch('new-appointment', { student: '{{ $student->ulid }}' })" data-test="student-schedule">{{ __('Schedule') }}</flux:button>
             <flux:dropdown align="end">
                 <flux:button size="sm" icon="ellipsis-horizontal" :aria-label="__('More actions')" data-test="student-more" />
                 <flux:menu>

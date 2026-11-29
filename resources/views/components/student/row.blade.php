@@ -83,7 +83,7 @@
     <div class="relative z-10 flex items-center gap-0.5">
         @can('update', $student)
             <x-aco.icon-button icon="clipboard-document-check" :label="__('Log workout')" :href="route('sessions.create', $student)" wire:navigate data-test="student-row-log" />
-            <x-aco.icon-button icon="calendar" :label="__('Schedule')" :href="route('agenda.index', ['aluno' => $student->ulid])" wire:navigate class="max-sm:hidden" />
+            <x-aco.icon-button icon="calendar" :label="__('Schedule')" wire:click="$dispatch('new-appointment', { student: '{{ $student->ulid }}' })" class="max-sm:hidden" />
             <flux:dropdown align="end">
                 <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" :aria-label="__('Options for :name', ['name' => $student->name])" />
                 <flux:menu>
@@ -91,7 +91,7 @@
                         <flux:menu.item icon="clipboard-document-list" :href="route('programs.show', ['student' => $student, 'program' => $phase])" wire:navigate>{{ __('Open phase') }}</flux:menu.item>
                     @endif
                     <flux:menu.item icon="plus" :href="route('programs.create', $student)" wire:navigate>{{ __('New program') }}</flux:menu.item>
-                    <flux:menu.item icon="calendar" :href="route('agenda.index', ['aluno' => $student->ulid])" wire:navigate class="sm:hidden">{{ __('Schedule') }}</flux:menu.item>
+                    <flux:menu.item icon="calendar" wire:click="$dispatch('new-appointment', { student: '{{ $student->ulid }}' })" class="sm:hidden">{{ __('Schedule') }}</flux:menu.item>
                     <flux:menu.separator />
                     <flux:menu.item icon="pencil" :href="route('students.edit', $student)" wire:navigate>{{ __('Edit details') }}</flux:menu.item>
                 </flux:menu>

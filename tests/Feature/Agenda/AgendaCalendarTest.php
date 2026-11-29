@@ -192,11 +192,11 @@ describe('agenda page', function () {
     });
 
     it('schedules at the clicked half hour of the week', function () {
-        Livewire::test('pages::agenda.index')
-            ->call('create', '2026-09-30', null, '18:30')
+        Livewire::test('schedule-appointment')
+            ->call('start', '2026-09-30', '18:30')
             ->assertSet('date', '2026-09-30')
             ->assertSet('time', '18:30')
-            ->call('create', '2026-09-30', null, 'nope')
+            ->call('start', '2026-09-30', 'nope')
             ->assertSet('time', '07:00');
     });
 

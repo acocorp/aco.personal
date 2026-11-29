@@ -23,7 +23,7 @@
         @if ($sessions->isEmpty())
             <x-aco.empty-state icon="calendar" :title="__('No sessions on this day.')" :description="__('Schedule one, or move to another day.')" data-test="agenda-day-empty">
                 <x-slot:actions>
-                    <flux:button size="sm" icon="plus" wire:click="create('{{ $periodStart->toDateString() }}')">{{ __('New session') }}</flux:button>
+                    <flux:button size="sm" icon="plus" wire:click="$dispatch('new-appointment', { date: '{{ $periodStart->toDateString() }}' })">{{ __('New session') }}</flux:button>
                 </x-slot:actions>
             </x-aco.empty-state>
         @else
