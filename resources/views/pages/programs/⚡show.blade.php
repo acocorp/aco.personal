@@ -281,8 +281,8 @@ new class extends Component {
         <form wire:submit="saveProgram" class="space-y-5">
             <flux:input wire:model="name" :label="__('Name')" required />
             <div class="grid gap-4 sm:grid-cols-2">
-                <flux:input wire:model="startsOn" :label="__('Starts on')" type="date" required />
-                <flux:input wire:model="endsOn" :label="__('Ends on')" type="date" required />
+                <x-aco.date-input wire:model="startsOn" :label="__('Starts on')" required />
+                <x-aco.date-input wire:model="endsOn" :label="__('Ends on')" required />
             </div>
             <x-aco.form-actions>
                 <flux:modal.close>

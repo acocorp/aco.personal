@@ -242,7 +242,7 @@ new class extends Component {
         @endif
 
         <div class="flex flex-wrap items-end gap-x-6 gap-y-4">
-            <flux:input wire:model="performedOn" :label="__('Date')" type="date" :max="now()->toDateString()" required class="w-44" />
+            <x-aco.date-input wire:model="performedOn" :label="__('Date')" :max="now()->toDateString()" required class="w-44" />
 
             @if ($this->workouts->isNotEmpty())
                 <flux:field class="min-w-0">

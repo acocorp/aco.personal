@@ -25,7 +25,7 @@
             }"
             x-effect="check($wire.birthDate)"
         >
-            <flux:input wire:model="birthDate" :label="__('Birth date')" type="date" data-test="student-birth-date" />
+            <x-aco.date-input wire:model="birthDate" :label="__('Birth date')" data-test="student-birth-date" />
             <p x-show="minor" x-cloak class="mt-2 text-xs text-ink-muted" data-test="student-minor-hint">
                 {{ __('Under :age: health information will need the consent of a legal guardian.', ['age' => $adultAge]) }}
             </p>

@@ -151,7 +151,7 @@ new class extends Component {
                 <flux:input wire:model="name" :label="__('Name')" type="text" required autocomplete="name" data-test="signup-name" />
 
                 <div class="grid gap-5 sm:grid-cols-2">
-                    <flux:input wire:model.live="birthDate" :label="__('Birth date')" type="date" autocomplete="bday" data-test="signup-birth-date" />
+                    <x-aco.date-input wire:model.live="birthDate" :label="__('Birth date')" data-test="signup-birth-date" />
                     <flux:input
                         wire:model="phone"
                         :label="__('WhatsApp')"

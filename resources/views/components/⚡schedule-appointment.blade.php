@@ -135,8 +135,8 @@ new class extends Component {
             @endif
 
             <div class="grid grid-cols-2 gap-4">
-                <flux:input wire:model="date" :label="__('Date')" type="date" required />
-                <flux:input wire:model="time" :label="__('Time')" type="time" required />
+                <x-aco.date-input wire:model="date" :label="__('Date')" required />
+                <flux:input wire:model="time" :label="__('Time')" mask="99:99" placeholder="hh:mm" inputmode="numeric" autocomplete="off" required />
             </div>
 
             <flux:field>

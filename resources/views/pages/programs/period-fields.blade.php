@@ -5,7 +5,7 @@
 --}}
 <flux:field>
     <flux:label>{{ __('Starts on') }}</flux:label>
-    <flux:input wire:model.live="startsOn" type="date" required data-test="period-starts-on" />
+    <x-aco.date-input wire:model.live="startsOn" required data-test="period-starts-on" />
     @if (! empty($startsHint))
         <flux:description data-test="period-starts-hint">{{ $startsHint }}</flux:description>
     @endif
@@ -24,7 +24,7 @@
     />
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
         @if ($durationUnit === 'date')
-            <flux:input wire:model="endsOn" wire:key="period-ends-on" type="date" :min="$startsOn" :aria-label="__('Ends on')" class="w-full" data-test="period-ends-on" />
+            <x-aco.date-input wire:model="endsOn" wire:key="period-ends-on" :min="$startsOn" :aria-label="__('Ends on')" class="w-full" data-test="period-ends-on" />
         @else
             <x-aco.stepper wire:model.live.debounce.300ms="durationAmount" wire:key="period-amount-{{ $durationUnit }}" :label="__('Duration')" :min="1" :max="(App\Enums\DurationUnit::tryFrom($durationUnit) ?? App\Enums\DurationUnit::Weeks)->max()" />
             @if ($this->periodEnd)

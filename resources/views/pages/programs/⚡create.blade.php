@@ -67,7 +67,7 @@ new class extends Component {
     <form wire:submit="save">
         <x-aco.form-section :title="__('Phase')" :description="__('A period of training with its own goal.')">
             <flux:input wire:model="name" :label="__('Name')" :placeholder="__('e.g., Hypertrophy, Adaptation, Return from injury')" required autofocus data-test="program-name" />
-            <flux:input wire:model="startsOn" :label="__('Starts on')" type="date" required class="max-w-48" />
+            <x-aco.date-input wire:model="startsOn" :label="__('Starts on')" required class="max-w-48" />
         </x-aco.form-section>
 
         <x-aco.form-section :title="__('Valid')" :description="__('When it ends, the agenda and the dashboard remind you to renew it.')">
@@ -85,7 +85,7 @@ new class extends Component {
                     <flux:error name="days" />
                 </flux:field>
             @else
-                <flux:input wire:model="endsOn" :label="__('Ends on')" type="date" required class="max-w-48" />
+                <x-aco.date-input wire:model="endsOn" :label="__('Ends on')" required class="max-w-48" />
             @endif
         </x-aco.form-section>
 
