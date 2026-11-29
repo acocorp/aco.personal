@@ -178,7 +178,7 @@
                             @if ($whatsapp = $student->whatsappUrl())
                                 <flux:button size="sm" variant="ghost" :href="$whatsapp" target="_blank" rel="noopener">WhatsApp</flux:button>
                             @endif
-                            <flux:button size="sm" variant="ghost" :href="route('agenda.index', ['aluno' => $student->ulid])" wire:navigate>{{ __('Schedule') }}</flux:button>
+                            <flux:button size="sm" variant="ghost" wire:click="$dispatch('new-appointment', { student: '{{ $student->ulid }}' })">{{ __('Schedule') }}</flux:button>
                             @break
                         @case(App\Data\AttentionItem::WORKOUT_EMPTY_UPCOMING)
                             <flux:button size="sm" variant="ghost" :href="route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout])" wire:navigate>{{ __('Complete workout') }}</flux:button>

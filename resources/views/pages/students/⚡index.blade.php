@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -91,6 +92,15 @@ new #[Title('Students')] class extends Component {
         return collect(self::ATTENTION)
             ->map(fn (string $scope) => $this->visible()->where('status', StudentStatus::Active)->{$scope}()->count())
             ->all();
+    }
+
+    /**
+     * A session scheduled from a row changes that student's next session.
+     */
+    #[On('appointments-scheduled')]
+    public function refreshStudents(): void
+    {
+        unset($this->students, $this->attentionCounts);
     }
 
     public function clearFilters(): void

@@ -138,6 +138,7 @@
         <livewire:create-team-modal />
         <livewire:exercise-preview />
         <livewire:add-to-workout />
+        <livewire:schedule-appointment />
         <x-aco.confirm-dialog />
 
         @persist('toast')

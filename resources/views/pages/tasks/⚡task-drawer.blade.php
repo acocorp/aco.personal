@@ -446,7 +446,7 @@ new class extends Component {
                             <flux:select.option :value="(string) $member->id">{{ $member->name }}</flux:select.option>
                         @endforeach
                     </flux:select>
-                    <flux:input wire:model="dueOn" type="date" :label="__('Due date')" data-test="task-due-field" />
+                    <x-aco.date-input wire:model="dueOn" :label="__('Due date')" data-test="task-due-field" />
                 </div>
 
                 <flux:field>

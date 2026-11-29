@@ -58,8 +58,8 @@ describe('scheduling', function () {
         app(ScheduleAppointments::class)->handle($this->student, Carbon::parse('2026-09-30 07:00'), 60);
         $other = Student::factory()->ownedBy($this->owner)->create(['name' => 'João']);
 
-        $page = Livewire::test('pages::agenda.index')
-            ->call('create', '2026-09-30')
+        $page = Livewire::test('schedule-appointment')
+            ->call('start', '2026-09-30')
             ->set('studentId', $other->id)
             ->set('time', '07:30')
             ->call('schedule')
@@ -72,15 +72,16 @@ describe('scheduling', function () {
         expect(Appointment::count())->toBe(2);
     });
 
-    it('schedules from the page with weekly repeat', function () {
-        Livewire::test('pages::agenda.index')
-            ->call('create', '2026-09-29', $this->student->id)
+    it('schedules with weekly repeat and tells the page behind', function () {
+        Livewire::test('schedule-appointment')
+            ->call('start', '2026-09-29', null, $this->student->ulid)
             ->set('time', '18:00')
             ->set('minutes', 45)
             ->set('repeat', true)
             ->set('weeks', 3)
             ->call('schedule')
-            ->assertHasNoErrors();
+            ->assertHasNoErrors()
+            ->assertDispatched('appointments-scheduled', date: '2026-09-29', student: $this->student->ulid);
 
         expect(Appointment::count())->toBe(3)
             ->and(Appointment::first()->durationInMinutes())->toBe(45);
@@ -90,7 +91,7 @@ describe('scheduling', function () {
         $personal = teamMember($this->owner);
         $this->actingAs($personal);
 
-        Livewire::test('pages::agenda.index')
+        Livewire::test('schedule-appointment')
             ->set('studentId', $this->student->id)
             ->set('date', '2026-09-29')
             ->call('schedule')
@@ -99,12 +100,32 @@ describe('scheduling', function () {
         expect(Appointment::count())->toBe(0);
     });
 
-    it('opens the modal preselected when coming from the student page', function () {
+    it('opens the dialog for a student linked with ?aluno=', function () {
         $this->get(route('agenda.index', ['current_team' => $this->owner->currentTeam->slug, 'aluno' => $this->student->ulid]))->assertOk();
 
         Livewire::withQueryParams(['aluno' => $this->student->ulid])
             ->test('pages::agenda.index')
-            ->assertSet('studentId', $this->student->id);
+            ->assertDispatched('new-appointment', student: $this->student->ulid);
+    });
+
+    it('shows the student instead of the list when opened for one', function () {
+        Livewire::test('schedule-appointment')
+            ->call('start', null, null, $this->student->ulid)
+            ->assertSet('studentId', $this->student->id)
+            ->assertSet('studentFixed', true)
+            ->assertSeeHtml('data-test="appointment-student-fixed"')
+            ->assertDontSeeHtml('data-test="appointment-student"');
+
+        Livewire::test('schedule-appointment')
+            ->call('start', '2026-09-29')
+            ->assertSet('studentFixed', false)
+            ->assertSeeHtml('data-test="appointment-student"');
+    });
+
+    it('goes to the scheduled day in the agenda', function () {
+        Livewire::test('pages::agenda.index')
+            ->dispatch('appointments-scheduled', date: '2026-10-14', student: $this->student->ulid)
+            ->assertSet('day', '2026-10-14');
     });
 });
 

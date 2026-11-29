@@ -5,8 +5,8 @@
 
 <div class="space-y-5" data-test="agenda-list">
     <div class="flex flex-wrap items-end gap-3">
-        <flux:input type="date" wire:model.live="from" :label="__('From')" size="sm" class="max-w-44" data-test="agenda-from" />
-        <flux:input type="date" wire:model.live="to" :label="__('To')" size="sm" class="max-w-44" data-test="agenda-to" />
+        <x-aco.date-input wire:model.live="from" :label="__('From')" size="sm" class="max-w-44" data-test="agenda-from" />
+        <x-aco.date-input wire:model.live="to" :label="__('To')" size="sm" class="max-w-44" data-test="agenda-to" />
         <span class="pb-1.5 text-sm tabular-nums text-ink-subtle">{{ trans_choice(':count entry|:count entries', $this->events->count()) }}</span>
     </div>
 

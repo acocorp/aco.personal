@@ -44,7 +44,7 @@
             x-data="{
                 slot(event, day) {
                     const minutes = {{ $firstHour * 60 }} + Math.floor(event.offsetY / {{ $hourHeight / 2 }}) * 30;
-                    $wire.create(day, null, String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0'));
+                    $wire.dispatch('new-appointment', { date: day, time: String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0') });
                 },
             }"
             x-init="$el.scrollTop = {{ max(0, $minutesToPixels(max(0, 7 - $firstHour) * 60) - 8) }}"

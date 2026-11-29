@@ -97,6 +97,7 @@ aparece quando o conteúdo precisa dela.
 | `confirm-dialog` | a confirmação do app (ver abaixo), renderizada uma vez pelo layout |
 | `timeline` + `timeline-item` | histórico (notas fortes, eventos vazados); `icons` + `icon` trocam o ponto por um círculo com o tipo do evento (notas e alterações do aluno) |
 | `date-tile` | a data puxando a linha de uma lista datada (dia da semana sobre dd/mm): treinos realizados, atendimentos |
+| `date-input` | campo de data: digita dd/mm/aaaa, botão (ou Alt + ↓) abre o calendário; `wire:model` continua Y-m-d, `min`/`max` limitam o calendário. Nunca `type="date"` nem `type="time"`: seguem o idioma do navegador (11/28/2026, 07:00 AM num Chrome em inglês). Horário é `flux:input mask="99:99"` (`DateInputTest`) |
 | `stepper`, `reorder-list`, `reorder-handle` | portados do ui-lab (ver abaixo) |
 | `workout.activation-map` | boneco de um treino: tom por quantidade de exercícios com a área como principal (1, 2, 3+), auxiliar à parte e mais fraco; toque ou hover mostra os exercícios, chips repetem em texto |
 | `workout.exercise-list` | exercícios de um treino só para leitura (quem não edita, páginas públicas) |

@@ -3,13 +3,10 @@
 use App\Actions\Agenda\FindPhasesToRenew;
 use App\Actions\Agenda\ListAgendaEvents;
 use App\Actions\Appointments\DeleteAppointments;
-use App\Actions\Appointments\FindOverlaps;
-use App\Actions\Appointments\ScheduleAppointments;
 use App\Actions\Programs\RenewProgram;
 use App\Data\AgendaEvent;
 use App\Enums\AgendaLayer;
 use App\Enums\AppointmentStatus;
-use App\Enums\StudentStatus;
 use App\Livewire\Concerns\InteractsWithTeamPersonals;
 use App\Livewire\Concerns\MarksAppointments;
 use App\Models\Appointment;
@@ -24,6 +21,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -69,24 +67,6 @@ new #[Title('Agenda')] class extends Component {
     #[Url(as: 'personal', except: null)]
     public ?int $personalFilter = null;
 
-    // New appointment form.
-    public ?int $studentId = null;
-
-    public string $date = '';
-
-    public string $time = '07:00';
-
-    public int $minutes = 60;
-
-    public bool $repeat = false;
-
-    public int $weeks = 8;
-
-    public string $newNotes = '';
-
-    /** @var list<array{when: string, student: string}> */
-    public array $overlaps = [];
-
     // Selected appointment.
     public ?string $selectedUlid = null;
 
@@ -103,11 +83,9 @@ new #[Title('Agenda')] class extends Component {
         $this->to = $this->parseDay($this->to ?: now()->addDays(30)->toDateString())->toDateString();
         $this->layers = $this->layers === [] ? AgendaLayer::values() : $this->layers;
 
-        if ($ulid = request()->query('aluno')) {
-            $student = Student::visibleTo(Auth::user())->where('ulid', $ulid)->first();
-            if ($student) {
-                $this->create(studentId: $student->id);
-            }
+        // ?aluno= opens the new session dialog for that student (links from outside the app).
+        if (($ulid = request()->query('aluno')) && Student::visibleTo(Auth::user())->where('ulid', $ulid)->exists()) {
+            $this->dispatch('new-appointment', student: (string) $ulid);
         }
 
         // ?atendimento= opens that session's drawer, e.g. from the student's follow-up.
@@ -253,15 +231,6 @@ new #[Title('Agenda')] class extends Component {
         return $placed;
     }
 
-    /**
-     * @return Collection<int, Student>
-     */
-    #[Computed]
-    public function students(): Collection
-    {
-        return Student::visibleTo(Auth::user())->where('status', StudentStatus::Active)->orderBy('name')->get(['id', 'name']);
-    }
-
     #[Computed]
     public function selected(): ?Appointment
     {
@@ -332,58 +301,16 @@ new #[Title('Agenda')] class extends Component {
         unset($this->renewals, $this->events, $this->eventsByDay);
     }
 
-    public function create(?string $date = null, ?int $studentId = null, ?string $time = null): void
+    /**
+     * A session scheduled in the dialog: show its day and redraw.
+     */
+    #[On('appointments-scheduled')]
+    public function scheduled(string $date): void
     {
-        $this->reset('newNotes', 'overlaps', 'repeat');
-        $this->resetValidation();
-        $this->studentId = $studentId;
-        $this->date = $date ?? now()->toDateString();
-        $this->time = $time && preg_match('/^\d{2}:\d{2}$/', $time) ? $time : '07:00';
-        $this->minutes = 60;
-        $this->weeks = 8;
-
-        Flux::modal('new-appointment')->show();
-    }
-
-    public function schedule(bool $confirmed = false): void
-    {
-        $this->validate([
-            'studentId' => ['required', 'integer', Rule::in($this->students->pluck('id')->all())],
-            'date' => ['required', 'date'],
-            'time' => ['required', 'date_format:H:i'],
-            'minutes' => ['required', 'integer', 'min:15', 'max:240'],
-            'weeks' => ['required', 'integer', 'min:2', 'max:'.ScheduleAppointments::MAX_WEEKS],
-            'newNotes' => ['nullable', 'string', 'max:500'],
-        ]);
-
-        $student = Student::findOrFail($this->studentId);
-        Gate::authorize('update', $student);
-
-        $startsAt = Date::parse("{$this->date} {$this->time}");
-        $weeks = $this->repeat ? $this->weeks : 1;
-
-        if (! $confirmed) {
-            $this->overlaps = app(FindOverlaps::class)->handle($student->personal_id, $startsAt, $this->minutes, $weeks)
-                ->map(fn (Appointment $appointment) => [
-                    'when' => $appointment->starts_at->translatedFormat('D d/m H:i'),
-                    'student' => (string) $appointment->student?->name,
-                ])
-                ->all();
-
-            if ($this->overlaps !== []) {
-                return;
-            }
-        }
-
-        $created = app(ScheduleAppointments::class)->handle($student, $startsAt, $this->minutes, $weeks, $this->newNotes);
-
-        Flux::modal('new-appointment')->close();
-        Flux::toast(variant: 'success', text: trans_choice(':count session scheduled.|:count sessions scheduled.', $created->count()));
-
         if ($this->mode !== 'lista') {
-            $this->day = $this->date;
+            $this->day = $this->parseDay($date)->toDateString();
         }
-        $this->reset('overlaps');
+
         unset($this->events, $this->eventsByDay);
     }
 
@@ -507,7 +434,7 @@ new #[Title('Agenda')] class extends Component {
             </flux:select>
         @endif
 
-        <flux:button size="sm" variant="primary" icon="plus" wire:click="create('{{ $mode === 'lista' ? now()->toDateString() : $day }}')" data-test="appointment-new">{{ __('New session') }}</flux:button>
+        <flux:button size="sm" variant="primary" icon="plus" wire:click="$dispatch('new-appointment', { date: '{{ $mode === 'lista' ? now()->toDateString() : $day }}' })" data-test="appointment-new">{{ __('New session') }}</flux:button>
     </x-slot:actions>
 
     <div class="space-y-4">
@@ -597,61 +524,6 @@ new #[Title('Agenda')] class extends Component {
             @endforeach
         </div>
     </div>
-
-    <x-aco.dialog name="new-appointment" :title="__('New session')" focusable>
-        <form wire:submit="schedule" class="space-y-5">
-            <flux:select wire:model="studentId" :label="__('Student')" :placeholder="__('Choose a student')" data-test="appointment-student">
-                @foreach ($this->students as $student)
-                    <flux:select.option :value="$student->id">{{ $student->name }}</flux:select.option>
-                @endforeach
-            </flux:select>
-
-            <div class="grid grid-cols-2 gap-4">
-                <flux:input wire:model="date" :label="__('Date')" type="date" required />
-                <flux:input wire:model="time" :label="__('Time')" type="time" required />
-            </div>
-
-            <flux:field>
-                <flux:label>{{ __('Duration') }}</flux:label>
-                <x-aco.stepper wire:model="minutes" :label="__('Duration in minutes')" :min="15" :max="240" :step="15" suffix="min" />
-            </flux:field>
-
-            <flux:switch wire:model.live="repeat" :label="__('Repeat every week')" :description="__('Same weekday and time.')" align="left" />
-
-            @if ($repeat)
-                <flux:field>
-                    <flux:label>{{ __('For how many weeks') }}</flux:label>
-                    <x-aco.stepper wire:model="weeks" :label="__('Weeks')" :min="2" :max="App\Actions\Appointments\ScheduleAppointments::MAX_WEEKS" />
-                </flux:field>
-            @endif
-
-            <flux:input wire:model="newNotes" :label="__('Note')" :placeholder="__('Optional')" maxlength="500" />
-
-            @if ($overlaps)
-                <x-aco.alert tone="warning" :title="__('This time clashes with other sessions')" data-test="appointment-overlaps">
-                    <ul class="list-disc ps-4">
-                        @foreach (array_slice($overlaps, 0, 5) as $overlap)
-                            <li>{{ $overlap['when'] }} · {{ $overlap['student'] }}</li>
-                        @endforeach
-                    </ul>
-                    @if (count($overlaps) > 5)
-                        {{ __('and :count more.', ['count' => count($overlaps) - 5]) }}
-                    @endif
-                </x-aco.alert>
-            @endif
-
-            <x-aco.form-actions>
-                <flux:modal.close>
-                    <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
-                </flux:modal.close>
-                @if ($overlaps)
-                    <flux:button variant="primary" wire:click="schedule(true)" data-test="appointment-confirm">{{ __('Schedule anyway') }}</flux:button>
-                @else
-                    <flux:button variant="primary" type="submit" data-test="appointment-save">{{ __('Schedule') }}</flux:button>
-                @endif
-            </x-aco.form-actions>
-        </form>
-    </x-aco.dialog>
 
     <x-aco.drawer name="appointment" size="sm">
         @if ($appointment = $this->selected)
