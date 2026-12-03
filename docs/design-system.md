@@ -95,7 +95,7 @@ aparece quando o conteúdo precisa dela.
 | `badge` / `status` / `status-icon` | rótulo com tom (`Tone`) / status de um enum `Toned` (`label()` no tom de `tone()`) / forma por status |
 | `stat` | um número que leva a algum lugar (link opcional) |
 | `progress`, `bars`, `sparkline` | andamento, contagens por período, tendência (série única, tinta neutra) |
-| `filter-chip` | filtro liga/desliga (botão, ou `as="checkbox"` para listas de valores); `as="radio"` para uma escolha entre opções que quebram linha (perfil inicial do aluno); `as="checkbox" choice` para várias escolhas de um campo de formulário, com a cara do rádio (objetivos do aluno) |
+| `filter-chip` | filtro liga/desliga (botão, ou `as="checkbox"` para listas de valores); `as="radio"` para uma escolha entre opções que quebram linha (perfil inicial do aluno); `as="checkbox" choice` para várias escolhas de um campo de formulário, com a cara do rádio (objetivos do aluno); `icon` com `size="lg"` vira card com ícone e marca de escolhido (objetivos e lesão no cadastro pelo link) |
 | `chip` | valor aplicado removível (filtro ativo, tag, apelido) |
 | `search` | campo de busca da lista, atalho `/` opcional |
 | `segmented` | uma escolha entre poucas (Flux radio segmented) |
@@ -105,6 +105,8 @@ aparece quando o conteúdo precisa dela.
 | `dialog` | confirmações e formulários curtos (Flux modal); `size="xl"` é o modal de trabalho largo (tela cheia no celular), usado pelo seletor de exercícios |
 | `side-panel` | contexto ao lado (filtros, dados do aluno): coluna fixa ≥lg, gaveta abaixo |
 | `form-section` + `form-actions` | formulário longo em seções; ações no fim (fixas no celular) |
+| `steps` | andamento de um formulário em passos ("Passo 2 de 5" e a barra); ver Formulário em passos |
+| `new-password` | senha nova: "Sugerir uma senha" gera uma legível, mostra para copiar e leva o usuário (`username`) junto para o aparelho salvar; a página dispara `password-saved` quando a conta existe ([ADR-005](../ADR.md)) |
 | `confirm-dialog` | a confirmação do app (ver abaixo), renderizada uma vez pelo layout |
 | `timeline` + `timeline-item` | histórico (notas fortes, eventos vazados); `icons` + `icon` trocam o ponto por um círculo com o tipo do evento (notas e alterações do aluno) |
 | `date-tile` | a data puxando a linha de uma lista datada (dia da semana sobre dd/mm): treinos realizados, atendimentos |
@@ -130,6 +132,16 @@ Gavetas e diálogos que mais de uma aba abre ficam **fora das abas**, no nível 
 - **Dialog xl**: escolher no catálogo inteiro com filtros (seletor de exercícios do montador).
 - **Dialog**: confirmar, formulários curtos (novo atendimento, nome e dia do treino, perfil).
 - Página inteira nunca vira modal.
+
+### Formulário em passos
+
+Formulário público com muitas perguntas vira passos, uma ideia por passo (cadastro pelo link):
+`aco.steps` em cima, título do passo em `h2` com uma linha de descrição, e `form-actions` com
+Voltar (ghost, `me-auto`) e Continuar (primário; Enviar no último). Cada passo é um `<form>`
+com `wire:key` próprio, então entra com a transição `starting:`. O servidor guarda o passo
+(`#[Locked]`), valida só os campos dele antes de avançar e, se o envio final falhar, volta
+para o passo do primeiro erro. Pergunta de sim ou não com "não" sem desdobramento avança
+sozinha ao marcar "não".
 
 ### Confirmação
 

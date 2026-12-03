@@ -55,3 +55,17 @@ Status nunca pode ser só cor, e o `flux:badge` dá rótulo e tom, mas não uma 
 ### Consequências
 
 A licença fica em `NOTICE`.
+
+## ADR-005: Campo de senha nova com sugestão
+
+### Contexto
+
+O cadastro do aluno pelo link pede uma senha, e o aluno entra depois só com o WhatsApp e ela. O Flux não sugere senha, e o `Str::password()` do Laravel mistura maiúsculas, minúsculas e símbolos, ruim de digitar no celular. O navegador só oferece salvar quando reconhece o par usuário e senha, e o formulário do Livewire não navega ao enviar.
+
+### Decisão
+
+`aco.new-password` e `js/aco/new-password.js`: "Sugerir uma senha" gera no aparelho (`crypto.getRandomValues`) três blocos de 4 letras minúsculas e números sem os ambíguos (0, o, 1, l, i), como `k7mp-q3vx-8hrt`, e mostra a senha num `flux:input copyable` pedindo para copiar. Um campo oculto `autocomplete="username"` leva o WhatsApp junto da senha. A página dispara `password-saved` quando a conta existe, e o componente guarda o par com `navigator.credentials.store` onde o navegador tem `PasswordCredential` (Chrome e Android); nos outros fica o pedido de salvar do próprio navegador.
+
+### Consequências
+
+A senha sugerida nunca passa pelo servidor antes do envio. Safari e Firefox dependem do gerenciador de senhas deles.
