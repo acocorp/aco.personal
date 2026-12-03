@@ -26,6 +26,10 @@ O aço.personal guarda dados de saúde de alunos. As regras abaixo explicam por 
 - Questão em aberto: se a revogação obriga a apagar os dados já registrados é uma decisão jurídica ainda não tomada.
 - No cadastro, o consentimento vem antes de qualquer campo de saúde, e o campo `website` é uma armadilha para bots.
 
+## Sessões
+
+- A sessão guarda o hash da senha do personal (`authenticateSessions()` em `bootstrap/app.php`). Quando a senha muda, toda outra sessão daquela conta cai no próximo request, inclusive a de quem tinha cadastrado o e-mail de outra pessoa antes do dono redefinir a senha. A sessão que fez a troca continua, porque grava o hash novo no fim do próprio request. As sessões ficam no redis, que não deixa listar as sessões de um usuário para apagar; por isso a checagem é por request.
+
 ## Códigos de cadastro
 
 - O alfabeto do código de cadastro (`Membership`) evita caracteres parecidos (0/o, 1/l/i). Com 10 caracteres (cerca de 50 bits), ele só é seguro atrás do throttle da rota.
