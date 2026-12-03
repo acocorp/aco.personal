@@ -17,7 +17,7 @@ class Create
     public function __construct(private Apply $applyProfileTemplate, private RecordHealthConsent $recordHealthConsent) {}
 
     /**
-     * @param  array{name: string, phone?: ?string, birthDate?: ?string, goal?: ?string, goals?: array<int, string>, trainerId: int, templateId?: ?int}  $data
+     * @param  array{name: string, phone?: ?string, whatsapp?: bool, email?: ?string, birthDate?: ?string, goal?: ?string, goals?: array<int, string>, trainerId: int, templateId?: ?int}  $data
      */
     public function handle(User $actor, array $data, StudentStatus $status = StudentStatus::Active): Student
     {
@@ -29,6 +29,8 @@ class Create
                 'trainer_id' => $canAssign ? $data['trainerId'] : $actor->id,
                 'name' => Str::squish($data['name']),
                 'phone' => blank($data['phone'] ?? null) ? null : $data['phone'],
+                'whatsapp' => $data['whatsapp'] ?? true,
+                'email' => blank($data['email'] ?? null) ? null : $data['email'],
                 'birth_date' => blank($data['birthDate'] ?? null) ? null : $data['birthDate'],
                 'goal' => blank($data['goal'] ?? null) ? null : $data['goal'],
                 'goals' => StudentGoal::normalize($data['goals'] ?? []),

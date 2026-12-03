@@ -29,6 +29,8 @@ new class extends Component {
         $this->student = $student;
         $this->form->name = $student->name;
         $this->form->phone = (string) $student->phone;
+        $this->form->whatsapp = $student->whatsapp;
+        $this->form->email = (string) $student->email;
         $this->form->birthDate = (string) $student->birth_date?->toDateString();
         $this->form->goal = (string) $student->goal;
         $this->form->goals = $student->goals->map(fn (StudentGoal $goal) => $goal->value)->values()->all();

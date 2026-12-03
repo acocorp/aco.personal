@@ -26,13 +26,6 @@ it('is on every public form', function (Closure $url) {
     'student login' => fn () => route('student.login'),
 ]);
 
-it('is on the last step of the student sign-up link', function () {
-    $code = signupCodeOf(User::factory()->create());
-    auth()->logout();
-
-    signupAt($code, 'password')->assertSeeHtml('data-test="turnstile"');
-});
-
 it('keeps the personal\'s forms shut without a solved captcha', function (?bool $solved) {
     Http::preventStrayRequests();
     Notification::fake();

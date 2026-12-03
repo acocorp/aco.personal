@@ -20,6 +20,8 @@
                 <a href="{{ route('students.show', $student) }}" wire:navigate class="truncate text-sm font-medium text-ink after:absolute after:inset-0 focus-visible:outline-none" data-row-target>{{ $student->name }}</a>
                 @if ($student->status !== App\Enums\StudentStatus::Active)
                     <x-aco.status :value="$student->status" />
+                @elseif (! $student->hasAccess())
+                    <x-aco.badge tone="accent" data-test="student-pending">{{ __('Sign-up pending') }}</x-aco.badge>
                 @endif
             </div>
             <div class="truncate text-xs text-ink-subtle">

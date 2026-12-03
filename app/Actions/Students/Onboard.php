@@ -3,45 +3,47 @@
 namespace App\Actions\Students;
 
 use App\Enums\StudentGoal;
-use App\Enums\StudentStatus;
-use App\Models\Membership;
+use App\Models\Scopes\TeamScope;
 use App\Models\Student;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
-class SignUp
+class Onboard
 {
     public function __construct(private RecordHealthConsent $recordHealthConsent) {}
 
     /**
-     * @param  array{name: string, phone?: ?string, birthDate?: ?string, goal?: ?string, goals?: array<int, string>, injuries?: ?string, consent: bool, health?: ?string, password: string}  $data
+     * @param  array{name: string, phone?: ?string, whatsapp?: bool, email?: ?string, birthDate?: ?string, goal?: ?string, goals?: array<int, string>, injuries?: ?string, consent: bool, health?: ?string, password: string}  $data
      *
      * @throws InvalidArgumentException
      */
-    public function handle(string $code, array $data): ?Student
+    public function handle(string $ulid, #[\SensitiveParameter] string $token, array $data): ?Student
     {
         if ($data['consent'] !== true) {
             throw new InvalidArgumentException('A sign-up needs the consent for health information.');
         }
 
-        $membership = Membership::forSignupCode($code);
+        return DB::transaction(function () use ($ulid, $token, $data) {
+            $found = SetPassword::studentFor($ulid, $token);
+            $student = $found === null ? null : Student::query()->withoutGlobalScope(TeamScope::class)->lockForUpdate()->find($found->id);
 
-        if ($membership === null) {
-            return null;
-        }
+            if ($student === null || $student->hasAccess()) {
+                return null;
+            }
 
-        return DB::transaction(function () use ($membership, $data) {
-            $student = new Student([
-                'trainer_id' => $membership->user_id,
+            Password::broker('students')->deleteToken($student);
+
+            $student->fill([
                 'name' => Str::squish($data['name']),
                 'phone' => blank($data['phone'] ?? null) ? null : $data['phone'],
+                'whatsapp' => $data['whatsapp'] ?? true,
+                'email' => blank($data['email'] ?? null) ? null : $data['email'],
                 'birth_date' => blank($data['birthDate'] ?? null) ? null : $data['birthDate'],
                 'goal' => blank($data['goal'] ?? null) ? null : $data['goal'],
                 'goals' => StudentGoal::normalize($data['goals'] ?? []),
-                'status' => StudentStatus::Active,
             ]);
-            $student->team_id = $membership->team_id;
             $student->password = $data['password'];
 
             $student->disableLogging()->save();

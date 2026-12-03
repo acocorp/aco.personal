@@ -18,7 +18,7 @@ class DescribeActivity
 
         return match ($activity->event) {
             'created' => __('Student registered'),
-            'signup_completed' => __('Signed up on your sign-up link'),
+            'signup_completed' => __('Finished the sign-up on their link'),
             'updated' => $this->describeChanges($activity),
             'restriction_added' => __('Restriction added: :target (:severity)', ['target' => $target, 'severity' => $severity]),
             'restriction_updated' => __('Restriction updated: :target (:severity)', ['target' => $target, 'severity' => $severity]),

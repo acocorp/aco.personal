@@ -8,6 +8,7 @@ use App\Models\ProfileTemplate;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -69,6 +70,71 @@ describe('listing', function () {
 });
 
 describe('creating', function () {
+    it('goes in steps: who they are, then the context, checking each before the next', function () {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::students.create')
+            ->assertSet('step', 'who')
+            ->assertSee('Step 1 of 3')
+            ->assertSeeHtml('data-test="step-cancel"')
+            ->assertDontSeeHtml('data-test="goal-picker"')
+            ->call('next')
+            ->assertHasErrors(['form.name' => 'required', 'form.phone' => 'required_without'])
+            ->assertSet('step', 'who')
+            ->set('form.name', 'Maria Souza')
+            ->set('form.phone', '(11) 99999-9999')
+            ->call('next')
+            ->assertHasNoErrors()
+            ->assertSet('step', 'context')
+            ->assertSee('Step 2 of 3')
+            ->assertSeeHtml('data-test="goal-picker"')
+            ->call('back')
+            ->assertSet('step', 'who')
+            ->assertSet('form.name', 'Maria Souza');
+
+        expect(Student::count())->toBe(0);
+    });
+
+    it('ends with the student\'s link, ready to send on WhatsApp or by e-mail', function () {
+        $this->actingAs(User::factory()->create());
+
+        $page = Livewire::test('pages::students.create')
+            ->set('form.name', 'Maria Souza')
+            ->set('form.phone', '(11) 99999-9999')
+            ->set('form.email', 'maria@example.com')
+            ->call('next')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSee('Step 3 of 3')
+            ->assertSee('Maria Souza added')
+            ->assertSeeHtml('data-test="student-access-url"')
+            ->assertSeeHtml('href="https://wa.me/5511999999999?text=')
+            ->assertSeeHtml('href="mailto:maria@example.com?subject=')
+            ->assertSeeHtml('data-test="student-open"');
+
+        $student = Student::firstOrFail();
+        $path = explode('/', (string) parse_url((string) $page->get('link'), PHP_URL_PATH));
+        expect($path[3])->toBe($student->ulid);
+
+        Auth::logout();
+        Livewire::test('pages::student.access', ['student' => $path[3], 'token' => $path[4]])
+            ->assertSee('Hi, Maria!')
+            ->assertSet('form.email', 'maria@example.com');
+    });
+
+    it('goes back to the step with the problem when adding fails', function () {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::students.create')
+            ->set('form.name', 'Maria Souza')
+            ->set('form.phone', '(11) 99999-9999')
+            ->call('next')
+            ->set('form.name', '')
+            ->call('save')
+            ->assertHasErrors(['form.name'])
+            ->assertSet('step', 'who');
+    });
+
     it('creates a student with the basics, the consent confirmed by adding them', function () {
         $owner = User::factory()->create();
         $this->actingAs($owner);
@@ -79,7 +145,7 @@ describe('creating', function () {
             ->set('form.phone', '(11) 99999-9999')
             ->call('save')
             ->assertHasNoErrors()
-            ->assertRedirect();
+            ->assertSeeHtml('data-test="student-created"');
 
         $student = Student::firstOrFail();
 
@@ -97,6 +163,7 @@ describe('creating', function () {
 
         Livewire::test('pages::students.create')
             ->set('form.name', 'Maria')
+            ->set('form.phone', '(11) 99999-9999')
             ->set('templateId', (string) $template->id)
             ->call('save')
             ->assertHasNoErrors();
@@ -125,6 +192,9 @@ describe('creating', function () {
         $this->actingAs(User::factory()->create());
 
         Livewire::test('pages::students.create')
+            ->set('form.name', 'Maria')
+            ->set('form.phone', '(11) 99999-9999')
+            ->call('next')
             ->assertSee('Sedentário')
             ->assertSee('Reabilitação');
     });
@@ -138,6 +208,29 @@ describe('creating', function () {
             ->call('save')
             ->assertHasNoErrors();
     })->with(['(11) 99999-9999', '(11) 3333-4444', '11999999999', '+55 11 99999-9999', '+1 415 555 2671']);
+
+    it('needs a phone or an e-mail, and keeps the e-mail in lower case', function () {
+        $this->actingAs(User::factory()->create());
+
+        $page = Livewire::test('pages::students.create')
+            ->set('form.name', 'Maria')
+            ->call('save')
+            ->assertHasErrors(['form.phone' => 'required_without'])
+            ->assertHasNoErrors(['form.email'])
+            ->assertSeeHtml('data-test="student-contact"');
+
+        expect(substr_count($page->html(), 'Add a phone or an e-mail.'))->toBe(1);
+
+        $page->set('form.email', 'Maria@Example.com')
+            ->set('form.whatsapp', false)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        expect(Student::firstOrFail())
+            ->email->toBe('maria@example.com')
+            ->phone->toBeNull()
+            ->whatsapp->toBeFalse();
+    });
 
     it('rejects phones without the area code or with letters', function (string $phone) {
         $this->actingAs(User::factory()->create());
@@ -167,6 +260,7 @@ describe('creating', function () {
 
         Livewire::test('pages::students.create')
             ->set('form.name', 'Maria')
+            ->set('form.phone', '(11) 99999-9999')
             ->set('trainerId', $owner->id)
             ->call('save')
             ->assertHasNoErrors();
@@ -181,6 +275,7 @@ describe('creating', function () {
 
         Livewire::test('pages::students.create')
             ->set('form.name', 'Maria')
+            ->set('form.phone', '(11) 99999-9999')
             ->set('trainerId', $trainer->id)
             ->call('save')
             ->assertHasNoErrors();

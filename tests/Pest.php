@@ -1,9 +1,8 @@
 <?php
 
-use App\Actions\Students\CreateSignupLink;
-use App\Livewire\Forms\Signup;
-use App\Models\User;
+use App\Models\Student;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Password;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -63,27 +62,27 @@ function turnstile(bool $passes = true): string
     return 'turnstile-token';
 }
 
-function signupCodeOf(User $user): string
+/**
+ * @return array{student: string, token: string}
+ */
+function accessParams(Student $student): array
 {
-    $membership = $user->teamMemberships()->where('team_id', $user->current_team_id)->sole();
-    app(CreateSignupLink::class)->handle($membership);
-
-    return (string) $membership->signup_code;
+    return ['student' => $student->ulid, 'token' => Password::broker('students')->createToken($student)];
 }
 
 /**
  * @param  array<string, mixed>  $fields
  */
-function signupAt(string $code, string $step, array $fields = []): Testable
+function onboardingAt(Student $student, string $step, array $fields = []): Testable
 {
-    $page = Livewire::test('pages::shared.signup', ['code' => $code]);
+    $page = Livewire::test('pages::student.access', accessParams($student));
 
-    foreach (['name' => 'João Silva', 'phone' => '(11) 98888-7777', 'consent' => true, 'injuries' => 'no', ...$fields] as $field => $value) {
+    foreach (['consent' => true, 'injuries' => 'no', ...$fields] as $field => $value) {
         $page->set('form.'.$field, $value);
     }
 
-    foreach (array_keys(Signup::STEPS) as $name) {
-        if ($name === $step) {
+    foreach (range(1, 4) as $i) {
+        if ($page->get('step') === $step) {
             break;
         }
 

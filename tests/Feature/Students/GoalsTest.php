@@ -16,6 +16,7 @@ beforeEach(function () {
 it('saves the goals ticked by the personal, once each and in order', function () {
     Livewire::test('pages::students.create')
         ->set('form.name', 'Carla Souza')
+        ->set('form.phone', '(11) 99999-9999')
         ->set('form.goals', ['health', 'lose_weight', 'health'])
         ->call('save')
         ->assertHasNoErrors();
@@ -26,6 +27,7 @@ it('saves the goals ticked by the personal, once each and in order', function ()
 it('asks what the other goal is', function () {
     Livewire::test('pages::students.create')
         ->set('form.name', 'Carla Souza')
+        ->set('form.phone', '(11) 99999-9999')
         ->set('form.goals', ['other'])
         ->call('save')
         ->assertHasErrors(['form.goal' => 'required'])
@@ -59,16 +61,18 @@ it('loads and changes the goals on the edit form', function () {
     expect($student->fresh()->goals->all())->toBe([StudentGoal::GainMuscle, StudentGoal::Health]);
 });
 
-it('lets the student tick their goals on the sign-up link, and shows them on the profile', function () {
-    $code = signupCodeOf($this->trainer);
+it('lets the student tick their goals on their link, and shows them on the profile', function () {
+    $pending = Student::factory()->ownedBy($this->trainer)->create(['name' => 'João Silva', 'goal' => null]);
     Auth::logout();
 
-    signupAt($code, 'goals')
+    onboardingAt($pending, 'goals')
         ->assertSeeHtml('data-test="goal-picker"')
         ->set('form.goals', ['lose_weight', 'gain_muscle'])
         ->set('form.goal', 'Perder 8 kg até março')
+        ->call('next')
+        ->call('next')
+        ->call('next')
         ->set('form.password', 'senha-forte-1')
-        ->set('form.captcha', turnstile())
         ->call('save')
         ->assertHasNoErrors();
 

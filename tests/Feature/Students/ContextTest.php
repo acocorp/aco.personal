@@ -202,9 +202,11 @@ describe('health consent', function () {
         $this->actingAs($owner);
 
         Livewire::test('pages::students.create')
-            ->assertSee('By adding the student, you confirm')
             ->set('form.name', 'Maria Souza')
+            ->set('form.phone', '(11) 99999-9999')
             ->set('form.birthDate', now()->subYears(30)->toDateString())
+            ->call('next')
+            ->assertSee('By adding the student, you confirm')
             ->call('save')
             ->assertHasNoErrors();
 
@@ -233,6 +235,7 @@ describe('health consent', function () {
 
         Livewire::test('pages::students.create')
             ->set('form.name', 'Pedro Souza')
+            ->set('form.phone', '(11) 99999-9999')
             ->set('form.birthDate', now()->subYears(15)->toDateString())
             ->call('save')
             ->assertHasNoErrors();
