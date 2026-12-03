@@ -7,8 +7,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Always reached through its student, which carries the team scope and policy.
- *
  * @property int $id
  * @property int $student_id
  * @property string $name

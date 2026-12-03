@@ -1,4 +1,3 @@
-{{-- A titled block of the exercise filters panel; $clear names the filter its "Clear" button empties. --}}
 @props(['title', 'clear' => null, 'note' => null])
 
 <fieldset {{ $attributes->class('space-y-3 border-t border-line pt-4 first:border-t-0 first:pt-0') }}>

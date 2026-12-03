@@ -14,10 +14,6 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Carbon;
 
 /**
- * A program template (Cronograma in the interface): a reusable phase with its
- * workouts, kept in the team's library. Applying it to a student copies it into a
- * new phase, which from then on is independent: editing one never touches the other.
- *
  * @property int $id
  * @property string $ulid
  * @property int $team_id
@@ -38,7 +34,6 @@ class ProgramTemplate extends Model
 
     protected static function booted(): void
     {
-        // Share links have no foreign key (they are polymorphic): they go with what they share.
         static::deleting(function (ProgramTemplate $template) {
             ShareLink::query()->forResources([$template, ...$template->workouts()->get()])->delete();
         });
@@ -81,18 +76,11 @@ class ProgramTemplate extends Model
         return $this->morphMany(ShareLink::class, 'shareable');
     }
 
-    /**
-     * The letter a workout shows in the template, from its place in the order: A, B, C.
-     * The stored label only keeps workouts unique, and gets gaps as workouts come and go.
-     */
     public static function letter(int $index): string
     {
         return chr(ord('A') + $index);
     }
 
-    /**
-     * The letter of one of this template's workouts.
-     */
     public function letterOf(Workout $workout): string
     {
         $index = $this->workouts()->pluck('id')->search($workout->id);

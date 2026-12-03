@@ -8,11 +8,6 @@ use App\Models\WorkoutItem;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 
-/**
- * What a workout builder page shows about its workout ($this->workout): the
- * exercises, how many times each one is in it (for the exercise picker), and the
- * areas they train. Shared by a student's workout and a template's workout.
- */
 trait BuildsWorkout
 {
     /**
@@ -25,8 +20,6 @@ trait BuildsWorkout
     }
 
     /**
-     * How many times each exercise is already in this workout, by key.
-     *
      * @return array<string, int>
      */
     #[Computed]
@@ -41,9 +34,6 @@ trait BuildsWorkout
         return app(SummarizeActivation::class)->handle($this->items->map(fn (WorkoutItem $item) => $item->exercise()));
     }
 
-    /**
-     * After the exercises change: recompute everything above on the next render.
-     */
     protected function forgetItems(): void
     {
         unset($this->items, $this->inWorkout, $this->activation);

@@ -9,13 +9,6 @@ use App\Models\Workout;
 use App\Models\WorkoutItem;
 use Illuminate\Http\Response;
 
-/**
- * Public, read-only pages behind a share link: a program template with its
- * workouts, or one workout of a template. Nobody is signed in, so the team scope
- * would hide everything; each lookup lifts it explicitly and only for what the
- * active link points to. Only template content exists behind a link: a student's
- * phase or workout cannot be shared, and nothing here reads students.
- */
 class SharedLinkController extends Controller
 {
     public function template(string $token): Response
@@ -62,10 +55,6 @@ class SharedLinkController extends Controller
         return $template;
     }
 
-    /**
-     * The active link for the token, of the expected kind; anything else is a 404,
-     * the same answer for a wrong, expired or mistyped token.
-     */
     private function link(string $token, string $type): ShareLink
     {
         $link = ShareLink::findActive($token);
@@ -89,8 +78,6 @@ class SharedLinkController extends Controller
     }
 
     /**
-     * The privacy headers come from the route group (PrivateLinkHeaders).
-     *
      * @param  array<string, mixed>  $data
      */
     private function page(string $view, array $data, string $title): Response

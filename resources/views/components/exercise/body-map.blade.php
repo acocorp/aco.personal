@@ -1,11 +1,3 @@
-{{--
-    Front and back of the body with the exercise's muscles lit: main ones solid,
-    auxiliary ones lighter, or the given regions. With a workout's activation
-    (WorkoutActivation), its shades instead: the small version of workout.activation-map.
-    Size it with a height class; the width follows.
-    The drawing is one cached file (public/images/body-map.svg) shared through
-    <use>, so a list of exercises does not repeat the paths.
---}}
 @props(['exercise' => null, 'regions' => null, 'activation' => null])
 
 @php

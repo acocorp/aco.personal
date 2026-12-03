@@ -7,11 +7,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * A program template (Cronograma) is a reusable phase for the team. Its workouts
-     * and exercises live in the same workouts and workout_items tables as a student's
-     * phase: a workout belongs to exactly one of a program or a template.
-     */
     public function up(): void
     {
         Schema::create('program_templates', function (Blueprint $table) {

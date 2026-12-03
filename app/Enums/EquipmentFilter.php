@@ -2,10 +2,6 @@
 
 namespace App\Enums;
 
-/**
- * Equipment as personals group it, over the gym API equipment types.
- * Values are the URL form (?equipamento=livre).
- */
 enum EquipmentFilter: string
 {
     case Free = 'livre';
@@ -28,8 +24,6 @@ enum EquipmentFilter: string
     }
 
     /**
-     * Gym API equipment types in this group. Barbells count as free weights.
-     *
      * @return list<string>
      */
     public function types(): array

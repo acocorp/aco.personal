@@ -2,9 +2,6 @@
 
 namespace App\Enums;
 
-/**
- * Day a workout is planned for, ISO numbered (1 = Monday). No day means any day.
- */
 enum Weekday: int
 {
     case Monday = 1;

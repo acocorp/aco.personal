@@ -9,14 +9,9 @@ use Illuminate\Support\Collection;
 
 class SummarizeLoadProgression
 {
-    /** Loads kept per exercise for the trend line. */
     public const POINTS = 8;
 
     /**
-     * The load lifted in each exercise over time, from the logged workouts: first,
-     * latest and heaviest load, how many sessions had a load, and the latest loads
-     * in order. Exercises done most often come first.
-     *
      * @return Collection<int, array{key: string, name: string, sessions: int, first: float, last: float, max: float, lastOn: CarbonImmutable, series: list<float>}>
      */
     public function handle(Student $student, int $limit = 12): Collection

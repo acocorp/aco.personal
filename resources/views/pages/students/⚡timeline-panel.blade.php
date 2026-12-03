@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\Students\AddStudentNote;
+use App\Actions\Students\AddNote;
 use App\Actions\Students\DescribeActivity;
 use App\Enums\TeamRole;
 use App\Models\Student;
@@ -26,7 +26,7 @@ new class extends Component {
         $this->student = $student;
     }
 
-    public function addNote(AddStudentNote $addNote): void
+    public function addNote(AddNote $addNote): void
     {
         Gate::authorize('update', $this->student);
 
@@ -57,15 +57,11 @@ new class extends Component {
     #[On('student-history-changed')]
     public function refreshEntries(): void
     {
-        // The consent may have changed in the health panel.
         $this->student->refresh();
         unset($this->entries);
     }
 
     /**
-     * Notes and logged events, newest first, each with the icon of its type. Logged workouts
-     * stay out: they have their own list beside this one (a removal still shows here).
-     *
      * @return Collection<int, array{key: string, at: \Illuminate\Support\Carbon, author: ?string, text: string, icon: string, note: bool, deletable: bool, id: ?int}>
      */
     #[Computed]
@@ -114,7 +110,6 @@ new class extends Component {
     }
 }; ?>
 
-{{-- Notes and what changed, by day. "New note" opens the composer, as on the follow-up's notes. --}}
 <x-aco.section
     :title="__('Notes and changes')"
     x-data="{ open: false, write() { this.open = true; setTimeout(() => this.$refs.composer?.querySelector('textarea')?.focus(), 60); } }"

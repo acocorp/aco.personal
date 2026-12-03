@@ -1,4 +1,3 @@
-{{-- A button that is only an icon: the label is required, announced and shown as a tooltip. --}}
 @props([
     'icon',
     'label',

@@ -1,15 +1,15 @@
 <?php
 
-use App\Actions\Tasks\AddTaskComment;
-use App\Actions\Tasks\AttachTaskFile;
-use App\Actions\Tasks\ChangeTaskStatus;
-use App\Actions\Tasks\DescribeTaskActivity;
-use App\Actions\Tasks\RemoveTaskAttachment;
-use App\Actions\Tasks\SaveTask;
+use App\Actions\Tasks\AddComment;
+use App\Actions\Tasks\AttachFile;
+use App\Actions\Tasks\ChangeStatus;
+use App\Actions\Tasks\DescribeActivity;
+use App\Actions\Tasks\RemoveAttachment;
+use App\Actions\Tasks\Save;
 use App\Enums\DurationUnit;
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
-use App\Livewire\Concerns\InteractsWithTeamPersonals;
+use App\Livewire\Concerns\InteractsWithTrainers;
 use App\Models\Program;
 use App\Models\Student;
 use App\Models\Task;
@@ -28,14 +28,8 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use Spatie\Activitylog\Models\Activity;
 
-/**
- * The drawer of one task: create it, edit it, move it, attach files, comment and
- * see its history. Rendered once per page that lists tasks (the board, a student's
- * follow-up), opened with the open-task event (a ulid) or new-task (optionally
- * about a student). Saving tells the page with tasks-changed.
- */
 new class extends Component {
-    use InteractsWithTeamPersonals, WithFileUploads;
+    use InteractsWithTrainers, WithFileUploads;
 
     public const HISTORY = 30;
 
@@ -53,7 +47,6 @@ new class extends Component {
 
     public string $dueOn = '';
 
-    /** '' for no recurrence, or days, weeks or months. */
     public string $recurrenceUnit = '';
 
     public int $recurrenceEvery = 1;
@@ -86,8 +79,6 @@ new class extends Component {
     }
 
     /**
-     * Students to link, by name: the first ones before anything is typed.
-     *
      * @return Collection<int, Student>
      */
     #[Computed]
@@ -135,7 +126,7 @@ new class extends Component {
                 'key' => 'activity-'.$activity->id,
                 'at' => $activity->created_at,
                 'author' => $activity->causer instanceof User ? $activity->causer->name : null,
-                'text' => app(DescribeTaskActivity::class)->handle($activity),
+                'text' => app(DescribeActivity::class)->handle($activity),
             ])
             ->filter(fn (array $event) => $event['text'] !== '')
             ->values();
@@ -153,9 +144,6 @@ new class extends Component {
         Flux::modal('task')->show();
     }
 
-    /**
-     * A new task, about a student when opened from one.
-     */
     #[On('new-task')]
     public function create(?string $student = null): void
     {
@@ -191,7 +179,7 @@ new class extends Component {
         unset($this->workouts);
     }
 
-    public function save(SaveTask $save): void
+    public function save(Save $save): void
     {
         $task = $this->task;
         Gate::authorize($task ? 'update' : 'create', $task ?? Task::class);
@@ -231,7 +219,7 @@ new class extends Component {
         $this->dispatch('tasks-changed');
     }
 
-    public function toggleDone(ChangeTaskStatus $change): void
+    public function toggleDone(ChangeStatus $change): void
     {
         $task = $this->task;
         abort_if($task === null, 404);
@@ -265,7 +253,7 @@ new class extends Component {
         $this->dispatch('tasks-changed');
     }
 
-    public function addComment(AddTaskComment $add): void
+    public function addComment(AddComment $add): void
     {
         $task = $this->task;
         abort_if($task === null, 404);
@@ -280,12 +268,9 @@ new class extends Component {
         $this->dispatch('tasks-changed');
     }
 
-    /**
-     * Files attach as soon as they are picked.
-     */
     public function updatedUploads(): void
     {
-        $attach = app(AttachTaskFile::class);
+        $attach = app(AttachFile::class);
         $task = $this->task;
         abort_if($task === null, 404);
         Gate::authorize('update', $task);
@@ -307,7 +292,7 @@ new class extends Component {
         $this->dispatch('tasks-changed');
     }
 
-    public function removeAttachment(string $ulid, RemoveTaskAttachment $remove): void
+    public function removeAttachment(string $ulid, RemoveAttachment $remove): void
     {
         $task = $this->task;
         abort_if($task === null, 404);
@@ -410,7 +395,6 @@ new class extends Component {
                             @endif
                         </div>
                     @else
-                        {{-- The list opens on focus, with the first students before anything is typed. --}}
                         <div x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape.stop="open = false" x-on:focusin="open = true">
                             <x-aco.search wire:model.live.debounce.250ms="studentSearch" size="sm" :placeholder="__('Search student')" data-test="task-link-search" />
                             <div x-show="open" x-cloak class="mt-1" data-test="task-link-options">
@@ -442,7 +426,7 @@ new class extends Component {
                     </flux:select>
                     <flux:select wire:model="assigneeId" :label="__('Assigned to')" data-test="task-assignee-field">
                         <flux:select.option value="">{{ __('No one') }}</flux:select.option>
-                        @foreach ($this->personals as $member)
+                        @foreach ($this->trainers as $member)
                             <flux:select.option :value="(string) $member->id">{{ $member->name }}</flux:select.option>
                         @endforeach
                     </flux:select>

@@ -17,12 +17,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
- * A session between a personal and a student. Weekly repeats share a series_id.
- *
  * @property int $id
  * @property string $ulid
  * @property int $team_id
- * @property int $personal_id
+ * @property int $trainer_id
  * @property int $student_id
  * @property string|null $series_id
  * @property Carbon $starts_at
@@ -30,7 +28,7 @@ use Illuminate\Support\Carbon;
  * @property AppointmentStatus $status
  * @property string|null $notes
  */
-#[Fillable(['personal_id', 'student_id', 'series_id', 'starts_at', 'ends_at', 'status', 'notes'])]
+#[Fillable(['trainer_id', 'student_id', 'series_id', 'starts_at', 'ends_at', 'status', 'notes'])]
 class Appointment extends Model
 {
     /** @use HasFactory<AppointmentFactory> */
@@ -60,14 +58,12 @@ class Appointment extends Model
     /**
      * @return BelongsTo<User, $this>
      */
-    public function personal(): BelongsTo
+    public function trainer(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'personal_id');
+        return $this->belongsTo(User::class, 'trainer_id');
     }
 
     /**
-     * The workout logged for this appointment, if any.
-     *
      * @return HasOne<WorkoutSession, $this>
      */
     public function session(): HasOne
@@ -76,8 +72,6 @@ class Appointment extends Model
     }
 
     /**
-     * Owners and admins see the whole team's agenda; personals see their own.
-     *
      * @param  Builder<Appointment>  $query
      */
     public function scopeVisibleTo(Builder $query, User $user): void
@@ -88,13 +82,10 @@ class Appointment extends Model
             return;
         }
 
-        $query->where($this->qualifyColumn('personal_id'), $user->id);
+        $query->where($this->qualifyColumn('trainer_id'), $user->id);
     }
 
     /**
-     * Sessions that already ended but are still marked as scheduled: nobody said
-     * whether the student came.
-     *
      * @param  Builder<Appointment>  $query
      */
     public function scopeAwaitingAttendance(Builder $query): void
@@ -104,8 +95,6 @@ class Appointment extends Model
     }
 
     /**
-     * Appointments that overlap the given interval.
-     *
      * @param  Builder<Appointment>  $query
      */
     public function scopeOverlapping(Builder $query, CarbonInterface $start, CarbonInterface $end): void

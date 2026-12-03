@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\Students\AddStudentNote;
+use App\Actions\Students\AddNote;
 use App\Models\Student;
 use App\Services\StudentContext;
 use Illuminate\Support\Facades\Auth;
@@ -10,12 +10,6 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
-/**
- * "What I need to know": the student's contextual memory beside the follow-up.
- * Goal, profile and tags, restrictions, the latest notes and, when missing, the
- * consent. Written as text, not badges. Only a new note is written here; the rest
- * is edited in the Details tab.
- */
 new class extends Component {
     #[Locked]
     public Student $student;
@@ -35,7 +29,7 @@ new class extends Component {
         return StudentContext::for($this->student, Auth::user());
     }
 
-    public function addNote(AddStudentNote $addNote): void
+    public function addNote(AddNote $addNote): void
     {
         Gate::authorize('update', $this->student);
 
@@ -132,7 +126,7 @@ new class extends Component {
                 <p class="mt-1 text-ink-subtle" data-test="memory-consent">
                     {{ __('No consent for health information') }}
                     @if ($canEdit)
-                        · <flux:modal.trigger name="health-consent"><button type="button" class="{{ $link }}" data-test="memory-consent-open">{{ __('Record') }}</button></flux:modal.trigger>
+                        · <a href="#dados" class="{{ $link }}" data-test="memory-consent-ask">{{ __('Ask the student') }}</a>
                     @endif
                 </p>
             @endunless

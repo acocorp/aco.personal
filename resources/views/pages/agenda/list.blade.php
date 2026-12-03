@@ -1,4 +1,3 @@
-{{-- List view: any period, grouped by day. Where filters by date live. --}}
 @php
     $todayKey = now()->toDateString();
 @endphp
@@ -28,7 +27,7 @@
                 @foreach ($dayEvents as $event)
                     @php
                         $description = match ($event->layer) {
-                            App\Enums\AgendaLayer::Sessions => collect([$event->appointment->status->label(), $this->showsPersonals && ! $personalFilter ? $event->appointment->personal?->name : null])->filter()->implode(' · '),
+                            App\Enums\AgendaLayer::Sessions => collect([$event->appointment->status->label(), $this->showsTrainers && ! $trainerFilter ? $event->appointment->trainer?->name : null])->filter()->implode(' · '),
                             App\Enums\AgendaLayer::PhaseStarts => __('Phase :name starts', ['name' => $event->program->name]),
                             App\Enums\AgendaLayer::PhaseEnds => __('Phase :name ends', ['name' => $event->program->name]).($event->attention ? ' · '.__('needs renewal') : ''),
                             App\Enums\AgendaLayer::NewStudents => __('Student registered'),

@@ -1,0 +1,31 @@
+# Segurança e privacidade
+
+O aço.personal guarda dados de saúde de alunos. As regras abaixo explicam por que o código é como é; mudar qualquer uma delas é uma decisão, não um refactor.
+
+## Escopo de time
+
+- `TeamScope` é a fronteira entre times e falha fechado: uma request HTTP sem usuário autenticado não vê nada. Comandos e jobs não têm escopo e filtram por time explicitamente. Os testes se comportam como HTTP, para o caminho fechado continuar coberto.
+- O escopo só é levantado em três lugares: `ShareLink` (o token é a credencial), `SharedLinkController` (só o que o link ativo aponta) e `StudentUserProvider` (login do aluno).
+- Fases não têm `team_id` e dependem do escopo do aluno.
+
+## Links compartilhados
+
+- A URL leva um token aleatório de 32 bytes (base64url), nunca um id. A busca compara o hash SHA-256, que tem o índice único; o token também fica criptografado com a chave do app, só para o personal copiar o link de novo (`ShareLink`).
+- Um link abre por `ShareLink::LIFETIME_HOURS` (o de consentimento, por `CONSENT_LIFETIME_DAYS`). Depois disso, compartilhar gera outro token, e o vencido é apagado após `KEEP_EXPIRED_DAYS`.
+- As páginas públicas de treino (`SharedLinkController`) só mostram conteúdo de modelo: a fase ou o treino de um aluno não pode ser compartilhado, e nada ali lê alunos. O link de consentimento é o único que aponta para um aluno.
+- Token errado, expirado ou digitado errado recebem o mesmo 404.
+- As páginas de link mantêm o token fora do Referer (as fotos dos exercícios vêm de outro host), fora dos buscadores e fora de caches compartilhados (`PrivateLinkHeaders`).
+
+## Dados de saúde
+
+- Anexos de tarefa podem ter exames e laudos: ficam criptografados no disco privado e só saem pela rota de download, que checa a policy da tarefa, sempre como download (nunca abertos no navegador) e sem cache (`TaskAttachment`, `TaskAttachmentController`).
+- `TaskAttachment::MAX_KB` acompanha o limite de 10 MB por request do nginx. As extensões aceitas são imagens, PDFs e documentos de escritório, nada que um navegador execute.
+- Ficam fora do histórico (activity log): objetivo e notas do aluno, e a descrição da tarefa, que também é criptografada (`Student`, `Task`).
+- O termo de saúde é aceito pelo aluno, ou pelo responsável abaixo de `Student::ADULT_AGE`. Ao mudar qualquer texto de consentimento (o diálogo do personal ou o do cadastro), suba `Students\RecordHealthConsent::TERMS_VERSION`, para cada registro dizer qual texto foi aceito.
+- Revogar o termo impede registrar dado de saúde novo; o que já existe fica para o personal revisar e remover.
+- Questão em aberto: se a revogação obriga a apagar os dados já registrados é uma decisão jurídica ainda não tomada.
+- No cadastro, o consentimento vem antes de qualquer campo de saúde, e o campo `website` é uma armadilha para bots.
+
+## Códigos de cadastro
+
+- O alfabeto do código de cadastro (`Membership`) evita caracteres parecidos (0/o, 1/l/i). Com 10 caracteres (cerca de 50 bits), ele só é seguro atrás do throttle da rota.

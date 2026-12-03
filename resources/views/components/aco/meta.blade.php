@@ -1,4 +1,3 @@
-{{-- Facts on one line, "a · b · c", skipping the empty ones. --}}
 @props(['items' => []])
 
 @php($items = array_values(array_filter($items, fn ($item) => filled($item))))

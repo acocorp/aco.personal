@@ -1,7 +1,3 @@
-{{--
-    A group of fields in a long form, with what it is about on the left (on top on
-    phones). Sections follow each other separated by hairlines; no cards inside cards.
---}}
 @props([
     'title',
     'description' => null,

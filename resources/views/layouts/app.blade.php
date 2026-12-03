@@ -1,14 +1,7 @@
-{{--
-    The app shell. Desktop: sidebar with the navigation grouped by what the personal
-    does. Tablet (md to lg): the same sidebar as an icon rail. Phone: a top bar and a
-    bottom tab bar with the daily destinations; the rest is under "More".
---}}
 @php
     $user = auth()->user();
-    // The agenda flags phases to renew on top; the menu counts them.
     $phasesToRenew = app(App\Actions\Agenda\FindPhasesToRenew::class)->count($user);
     $canManageProfiles = $user->can('create', App\Models\ProfileTemplate::class);
-    // Your open tasks, on the Tasks item.
     $myTasks = App\Models\Task::query()->open()->where('assignee_id', $user->id)->count();
 
     $navigation = [

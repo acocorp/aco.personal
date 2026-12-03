@@ -1,9 +1,3 @@
-{{--
-    A centered modal for short forms and decisions. A Flux modal: open it with
-    Flux::modal($name)->show() or flux:modal.trigger. End the content with
-    aco.form-actions (the main action last), inside the <form> when it submits.
-    size xl: a wide working modal (the exercise picker), full screen on phones.
---}}
 @props([
     'name',
     'title' => null,

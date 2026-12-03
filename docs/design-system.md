@@ -47,6 +47,17 @@ significado, sempre a mesma: lima = ativo, feito, em dia · âmbar = atenção e
 vermelho = evitar, faltou, vencido · azul-céu = agendado, futuro · violeta = aluno novo.
 Status nunca é só cor: vem com rótulo (`aco.status`) ou forma (`aco.status-icon`).
 
+Esses significados são os tons do enum `App\Enums\Tone`: `success`, `warning`, `danger`,
+`info`, `accent` (violeta), `solid` (contagem em chip escuro) e `neutral`. O mesmo enum é o
+único lugar que liga tom a classes, uma por superfície: `badge()` (fundo e texto do
+`aco.badge`), `alert()` (borda e fundo do `aco.alert`), `text()` (ícone do `aco.alert`,
+valor do `aco.stat`) e `bar()` (barra do `aco.progress`). Os componentes aceitam o tom como
+texto (`tone="warning"`) ou como `Tone`; tom novo ou classe nova entra só no enum, que o
+Tailwind também lê. Os enums que aparecem como rótulo com tom (`StudentStatus`,
+`ProgramStatus`, `AppointmentStatus`, `SessionStatus`, `TaskStatus`, `TaskPriority`,
+`RestrictionSeverity`) implementam `App\Enums\Toned`: `label()` e `tone()`, que devolve um
+`Tone`. É o que o `aco.status` recebe.
+
 Única exceção ao vermelho: o **mapa de ativação** (`workout.activation-map`) usa uma escala
 de calor própria, `--am-secondary`, `--am-1`, `--am-2`, `--am-3` (só auxiliar, 1, 2 e 3+
 exercícios com a área como músculo principal). Ela sempre vem com legenda e com as contagens
@@ -81,7 +92,7 @@ aparece quando o conteúdo precisa dela.
 | `empty-state` | vazio e "nada encontrado": o que houve, o que fazer, a ação |
 | `loading` | indicador inline de `wire:loading` (use com `wire:target`) |
 | `alert` | aviso contextual (info, warning, danger, success, neutral) com ações |
-| `badge` / `status` / `status-icon` | rótulo com tom / status de enum (`tone()`) / forma por status |
+| `badge` / `status` / `status-icon` | rótulo com tom (`Tone`) / status de um enum `Toned` (`label()` no tom de `tone()`) / forma por status |
 | `stat` | um número que leva a algum lugar (link opcional) |
 | `progress`, `bars`, `sparkline` | andamento, contagens por período, tendência (série única, tinta neutra) |
 | `filter-chip` | filtro liga/desliga (botão, ou `as="checkbox"` para listas de valores); `as="radio"` para uma escolha entre opções que quebram linha (perfil inicial do aluno); `as="checkbox" choice` para várias escolhas de um campo de formulário, com a cara do rádio (objetivos do aluno) |
@@ -109,8 +120,7 @@ aparece quando o conteúdo precisa dela.
 
 Gavetas e diálogos que mais de uma aba abre ficam **fora das abas**, no nível da página: um
 `flux:modal` dentro de um `tab-panel` escondido (`x-show`) não aparece. No perfil do aluno:
-`students.session-drawer` (evento `open-workout-session`) e `students.consent-dialog`
-(`flux:modal.trigger name="health-consent"`).
+`students.session-drawer` (evento `open-workout-session`).
 
 ### Drawer ou dialog
 
@@ -170,11 +180,8 @@ resultado (empty-state com "Limpar filtros"), erro de API (`alert` warning), suc
 
 Referência de interação: [xevrion/ui-lab](https://github.com/xevrion/ui-lab) (MIT, © 2026 Yash Bavadiya).
 O ui-lab é React; o aço.personal porta o comportamento para Blade + Alpine quando o Flux não tem
-a peça, preservando teclado, ARIA e `prefers-reduced-motion`, com o cabeçalho de licença:
-
-```blade
-{{-- Ported from xevrion/ui-lab (<slug>), MIT © 2026 Yash Bavadiya. --}}
-```
+a peça, preservando teclado, ARIA e `prefers-reduced-motion`. Cada port é listado em
+[`NOTICE`](../NOTICE), com a licença do ui-lab, e as decisões estão no [`ADR.md`](../ADR.md).
 
 | Componente | Arquivo | Usado em | Diferenças do original |
 |---|---|---|---|

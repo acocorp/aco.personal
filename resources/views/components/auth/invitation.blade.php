@@ -1,4 +1,3 @@
-{{-- Shown on sign in and sign up when the visitor came from a team invitation. --}}
 @props([
     'invitation',
     'action',

@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
-use App\Actions\ProfileTemplates\CreateDefaultProfileTemplates;
-use App\Actions\Tasks\CreateDefaultTaskRules;
+use App\Actions\ProfileTemplates\CreateDefaults;
+use App\Actions\Tasks\CreateRules;
+use App\Auth\StudentUserProvider;
+use App\Http\Middleware\AuthenticateStudent;
 use App\Jobs\ReconcileStudentTasks;
 use App\Models\Appointment;
 use App\Models\Program;
@@ -18,42 +20,39 @@ use App\Services\ExerciseCatalog;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Number;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
-        // One instance per request, so the catalog and aliases are loaded once.
         $this->app->scoped(AcoApi::class);
         $this->app->scoped(ExerciseCatalog::class);
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         $this->configureDefaults();
 
+        Auth::provider('students', fn ($app, array $config) => new StudentUserProvider($app['hash'], $config['model']));
+        Livewire::addPersistentMiddleware([AuthenticateStudent::class]);
+
         Team::created(function (Team $team) {
-            app(CreateDefaultProfileTemplates::class)->handle($team);
-            app(CreateDefaultTaskRules::class)->handle($team);
+            app(CreateDefaults::class)->handle($team);
+            app(CreateRules::class)->handle($team);
         });
 
-        // A change to a student's data reconciles their automated tasks (ReconcileStudentTasks).
         foreach ([Student::class, Program::class, Workout::class, WorkoutItem::class, WorkoutSession::class, Appointment::class] as $model) {
             $model::saved(fn (Model $record) => ReconcileStudentTasks::after($record));
             $model::deleted(fn (Model $record) => ReconcileStudentTasks::after($record));
         }
 
-        // Short names for what a share link points to, so a class rename does not break links.
         Relation::morphMap([
             'program_template' => ProgramTemplate::class,
             'workout' => Workout::class,
@@ -61,12 +60,11 @@ class AppServiceProvider extends ServiceProvider
         ]);
     }
 
-    /**
-     * Configure default behaviors for production-ready applications.
-     */
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        Number::useLocale(config('app.locale'));
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

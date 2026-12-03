@@ -8,9 +8,6 @@ use Illuminate\Support\Facades\Gate;
 
 class ProgramPolicy
 {
-    /**
-     * A program belongs to its student: whoever can see or edit the student can do the same here.
-     */
     public function view(User $user, Program $program): bool
     {
         return $program->student !== null && Gate::forUser($user)->allows('view', $program->student);

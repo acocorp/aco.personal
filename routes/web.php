@@ -1,23 +1,43 @@
 <?php
 
 use App\Http\Controllers\SharedLinkController;
+use App\Http\Controllers\StudentLogoutController;
 use App\Http\Controllers\TaskAttachmentController;
+use App\Http\Middleware\AuthenticateStudent;
 use App\Http\Middleware\EnsureTeamMembership;
 use App\Http\Middleware\PrivateLinkHeaders;
+use App\Models\Membership;
 use App\Models\ShareLink;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 
-// Public pages behind a share link: no login, the token is the key. All read only,
-// except the sign-up form of an invited student, which writes that student once.
 Route::middleware(['throttle:60,1', PrivateLinkHeaders::class])
-    ->where(['token' => ShareLink::TOKEN_PATTERN, 'letter' => '[A-Z]'])
+    ->where(['token' => ShareLink::TOKEN_PATTERN, 'letter' => '[A-Z]', 'code' => Membership::SIGNUP_CODE_PATTERN])
     ->group(function () {
         Route::get('c/{token}', [SharedLinkController::class, 'template'])->name('shared.template');
         Route::get('c/{token}/{letter}', [SharedLinkController::class, 'templateWorkout'])->name('shared.template.workout');
         Route::get('t/{token}', [SharedLinkController::class, 'workout'])->name('shared.workout');
-        Route::livewire('a/{token}', 'pages::shared.signup')->name('shared.signup');
+        Route::livewire('cadastro/{code}', 'pages::shared.signup')->name('shared.signup');
+        Route::livewire('autorizar/{token}', 'pages::shared.consent')->name('shared.consent');
+    });
+
+Route::prefix('aluno')
+    ->name('student.')
+    ->middleware(PrivateLinkHeaders::class)
+    ->group(function () {
+        Route::livewire('entrar', 'pages::student.login')->middleware('throttle:60,1')->name('login');
+        Route::livewire('acesso/{student}/{token}', 'pages::student.access')
+            ->middleware('throttle:60,1')
+            ->where(['student' => '[0-9A-Za-z]{26}', 'token' => '[0-9a-f]{64}'])
+            ->name('access');
+        Route::livewire('perfis', 'pages::student.profiles')->name('profiles');
+
+        Route::middleware(AuthenticateStudent::class)->group(function () {
+            Route::livewire('/', 'pages::student.home')->name('home');
+            Route::livewire('treino/{label}', 'pages::student.workout')->where('label', '[A-Za-z0-9]{1,3}')->name('workout');
+            Route::post('sair', StudentLogoutController::class)->name('logout');
+        });
     });
 
 Route::prefix('{current_team}')

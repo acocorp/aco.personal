@@ -1,11 +1,3 @@
-{{--
-    The frame of every page: an optional context line (breadcrumbs or a back link),
-    the title with its actions on the right, a description or meta line, then the content.
-
-    width: full (tools: lists, agenda, the workout builder), wide (profiles, the dashboard),
-    form (forms and settings). Slots: context, leading (e.g. an avatar), badges (next to
-    the title), actions, meta (replaces the description), and the content.
---}}
 @props([
     'title' => null,
     'description' => null,

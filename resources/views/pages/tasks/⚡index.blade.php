@@ -1,9 +1,9 @@
 <?php
 
-use App\Actions\Tasks\ChangeTaskStatus;
-use App\Actions\Tasks\MoveTask;
+use App\Actions\Tasks\ChangeStatus;
+use App\Actions\Tasks\Move;
 use App\Enums\TaskStatus;
-use App\Livewire\Concerns\InteractsWithTeamPersonals;
+use App\Livewire\Concerns\InteractsWithTrainers;
 use App\Models\Student;
 use App\Models\Task;
 use Flux\Flux;
@@ -16,15 +16,9 @@ use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-/**
- * The team's tasks, as a board (To do · Doing · Done, dragged between columns) or
- * as a list by due date. Filters by who does it, overdue and student. A task opens
- * in tasks.task-drawer, where it is created and edited.
- */
 new class extends Component {
-    use InteractsWithTeamPersonals;
+    use InteractsWithTrainers;
 
-    /** Done tasks shown at first, the latest done first. */
     public const DONE_SHOWN = 20;
 
     #[Url(as: 'visao', keep: true)]
@@ -33,7 +27,6 @@ new class extends Component {
     #[Url(as: 'busca')]
     public string $search = '';
 
-    /** '' everyone, 'eu' me, 'ninguem' unassigned, or a member's id. */
     #[Url(as: 'responsavel')]
     public string $assignee = '';
 
@@ -65,8 +58,6 @@ new class extends Component {
     }
 
     /**
-     * Open tasks, in column order.
-     *
      * @return Collection<int, Task>
      */
     #[Computed]
@@ -76,8 +67,6 @@ new class extends Component {
     }
 
     /**
-     * Done tasks, the latest first; one more than shown, to know if there are more.
-     *
      * @return Collection<int, Task>
      */
     #[Computed]
@@ -105,9 +94,6 @@ new class extends Component {
     }
 
     /**
-     * Open tasks by when they are due: overdue, today, the next 7 days, later and
-     * without a date; the most urgent first in each.
-     *
      * @return array<string, array{label: string, tasks: Collection<int, Task>}>
      */
     #[Computed]
@@ -137,10 +123,7 @@ new class extends Component {
         return $this->filtered(overdue: false)->overdue()->count();
     }
 
-    /**
-     * From the board: the task dropped in a column (wire:sort:group-id) at a position.
-     */
-    public function moveTask(int $id, int $position, string $status, MoveTask $move): void
+    public function moveTask(int $id, int $position, string $status, Move $move): void
     {
         $task = Task::query()->findOrFail($id);
         Gate::authorize('update', $task);
@@ -149,7 +132,7 @@ new class extends Component {
         $this->afterChange($next);
     }
 
-    public function setStatus(string $ulid, string $status, ChangeTaskStatus $change): void
+    public function setStatus(string $ulid, string $status, ChangeStatus $change): void
     {
         $task = Task::query()->where('ulid', $ulid)->firstOrFail();
         Gate::authorize('update', $task);
@@ -158,7 +141,7 @@ new class extends Component {
         $this->afterChange($next);
     }
 
-    public function toggleDone(string $ulid, ChangeTaskStatus $change): void
+    public function toggleDone(string $ulid, ChangeStatus $change): void
     {
         $task = Task::query()->where('ulid', $ulid)->firstOrFail();
 
@@ -243,7 +226,7 @@ new class extends Component {
                 <flux:select.option value="">{{ __('Everyone') }}</flux:select.option>
                 <flux:select.option value="eu">{{ __('Mine') }}</flux:select.option>
                 <flux:select.option value="ninguem">{{ __('Unassigned') }}</flux:select.option>
-                @foreach ($this->personals as $member)
+                @foreach ($this->trainers as $member)
                     @if ($member->id !== auth()->id())
                         <flux:select.option :value="(string) $member->id">{{ $member->name }}</flux:select.option>
                     @endif
@@ -276,7 +259,6 @@ new class extends Component {
                 </x-slot:actions>
             </x-aco.empty-state>
         @elseif ($view === 'quadro')
-            {{-- On phones the columns scroll sideways, one at a time. --}}
             <div class="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0" data-test="task-board">
                 @foreach ($this->columns as $status => $tasks)
                     @php($column = App\Enums\TaskStatus::from($status))

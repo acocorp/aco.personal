@@ -1,7 +1,3 @@
-{{--
-    Basic details of a program template, shared by "New schedule" (library) and
-    "Edit details" (editor). The component provides $name, $description, $weeks and $tags.
---}}
 <flux:input wire:model="name" :label="__('Name')" :placeholder="__('e.g., Hypertrophy · Beginner')" maxlength="120" required data-test="template-name" />
 
 <flux:textarea wire:model="description" :label="__('Description')" :placeholder="__('e.g., Building a base for beginners.')" rows="2" maxlength="500" data-test="template-description" />

@@ -1,8 +1,10 @@
 <?php
 
+use App\Actions\Students\CreateConsentLink;
 use App\Actions\Students\RevokeHealthConsent;
 use App\Enums\RestrictionSeverity;
 use App\Enums\RestrictionTarget;
+use App\Models\ShareLink;
 use App\Models\Student;
 use App\Models\StudentRestriction;
 use App\Services\AcoApi;
@@ -16,16 +18,9 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 use Spatie\Activitylog\Models\Activity;
 
-/**
- * The student's health area: the consent on record, then the restrictions. New
- * health information needs the consent first (StudentPolicy::recordHealth), so
- * the consent is asked here, where health information comes in, not at sign-up.
- * Recording it happens in students.consent-dialog, rendered once per profile.
- */
 new class extends Component {
     public Student $student;
 
-    /** Option key in the form "{target_type}:{slug}". */
     public string $target = '';
 
     public string $severity = 'avoid';
@@ -41,7 +36,21 @@ new class extends Component {
     public function refreshConsent(): void
     {
         $this->student->refresh();
-        unset($this->consentRecord);
+        unset($this->consentRecord, $this->consentLink);
+    }
+
+    public function createConsentLink(CreateConsentLink $createConsentLink): void
+    {
+        Gate::authorize('update', $this->student);
+
+        if ($this->student->consent_at !== null) {
+            return;
+        }
+
+        $createConsentLink->handle($this->student, Auth::user());
+
+        unset($this->consentLink);
+        Flux::toast(variant: 'success', text: __('Link created. Copy it and send it to the student.'));
     }
 
     public function revokeConsent(RevokeHealthConsent $revokeConsent): void
@@ -97,9 +106,6 @@ new class extends Component {
         unset($this->restrictions);
     }
 
-    /**
-     * Timeline entry on the student. The free-text note stays out of the log.
-     */
     private function logRestriction(string $event, StudentRestriction $restriction): void
     {
         activity()
@@ -116,8 +122,6 @@ new class extends Component {
     }
 
     /**
-     * Selectable targets: muscle groups first, then individual muscles.
-     *
      * @return Collection<string, string>
      */
     #[Computed]
@@ -140,15 +144,16 @@ new class extends Component {
         return $this->student->restrictions()->get();
     }
 
-    /**
-     * The latest consent recorded in the student's history: who recorded it, and
-     * whether a legal guardian gave it. Students signed up before the consent moved
-     * here have none; their consent came with the sign-up.
-     */
     #[Computed]
     public function consentRecord(): ?Activity
     {
         return Activity::query()->forSubject($this->student)->where('event', 'consent_recorded')->with('causer')->latest('id')->first();
+    }
+
+    #[Computed]
+    public function consentLink(): ?ShareLink
+    {
+        return $this->student->consentLinks()->active()->latest('id')->first();
     }
 }; ?>
 
@@ -156,22 +161,52 @@ new class extends Component {
     $canEdit = auth()->user()->can('update', $student);
     $minor = $student->isMinor();
     $record = $student->consent_at ? $this->consentRecord : null;
+    $consentDate = $student->consent_at?->format('d/m/Y');
+    $byStudent = $record !== null && ($record->getProperty('at_signup') || $record->getProperty('through_link'));
+    $consentLine = match (true) {
+        $record === null => __('Consent recorded on :date.', ['date' => $consentDate]),
+        $byStudent => $record->getProperty('by_guardian')
+            ? __('Consent given by the legal guardian on :date.', ['date' => $consentDate])
+            : __('Consent given by the student on :date.', ['date' => $consentDate]),
+        $record->getProperty('at_creation') && $record->causer !== null => __('Consent confirmed by :name when adding the student, on :date.', ['name' => $record->causer->name, 'date' => $consentDate]),
+        $record->causer !== null => __('Consent recorded on :date by :name.', ['date' => $consentDate, 'name' => $record->causer->name]),
+        default => __('Consent recorded on :date.', ['date' => $consentDate]),
+    };
+    $byGuardian = $record?->getProperty('by_guardian') && ! $byStudent;
+    $consentLink = $canEdit && ! $student->consent_at ? $this->consentLink : null;
 @endphp
 
-{{--
-    With consent, one surface: the restrictions, "Add restriction" opening the form, and the
-    consent as a footnote. Without it, the alert asks for the consent first; restrictions kept
-    from before a withdrawal still show below it.
---}}
 <x-aco.section :title="__('Health and restrictions')" :description="__('Checked when you build a workout.')">
     @unless ($student->consent_at)
-        <x-aco.alert tone="neutral" icon="shield-check" :title="__('No consent for health information yet')" data-test="health-consent">
-            {{ $minor ? __('This student is under :age. Brazilian law (LGPD) requires the consent of a parent or legal guardian before recording injuries and restrictions.', ['age' => App\Models\Student::ADULT_AGE]) : __('Brazilian law (LGPD) requires the student\'s consent before recording injuries and restrictions.') }}
-            @if ($canEdit)
+        <x-aco.alert tone="neutral" icon="shield-check" :title="__('No consent for health information')" data-test="health-consent">
+            {{ $minor ? __('This student is under :age: only a parent or legal guardian can authorize it. Without it, Brazilian law (LGPD) does not allow recording injuries and restrictions.', ['age' => App\Models\Student::ADULT_AGE]) : __('Only the student can authorize it. Without it, Brazilian law (LGPD) does not allow recording injuries and restrictions.') }}
+
+            @if ($consentLink)
+                <div class="mt-3 space-y-2" data-test="consent-link">
+                    <flux:input :value="$consentLink->url()" :aria-label="__('Authorization link')" readonly copyable data-test="consent-link-url" />
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="flex items-center gap-1.5 text-xs text-ink-subtle" data-test="consent-link-expires">
+                            <flux:icon.clock variant="micro" class="size-3.5 shrink-0" />
+                            {{ __('Send it to the student. Opens until :date at :time, once.', ['date' => $consentLink->expires_at->format('d/m'), 'time' => $consentLink->expires_at->format('H:i')]) }}
+                        </p>
+                        @if ($whatsapp = $student->whatsappUrl())
+                            <flux:button
+                                size="xs"
+                                variant="ghost"
+                                icon="chat-bubble-left-ellipsis"
+                                :href="$whatsapp.'?text='.rawurlencode(__('Hi, :name! To record your health information (injuries, pain and limitations) and take it into account in your workouts, I need your authorization: :url', ['name' => Illuminate\Support\Str::before($student->name, ' ') ?: $student->name, 'url' => $consentLink->url()]))"
+                                target="_blank"
+                                rel="noopener"
+                                data-test="consent-link-whatsapp"
+                            >{{ __('Send on WhatsApp') }}</flux:button>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
+            @if ($canEdit && ! $consentLink)
                 <x-slot:actions>
-                    <flux:modal.trigger name="health-consent">
-                        <flux:button size="sm" data-test="consent-open">{{ __('Record consent') }}</flux:button>
-                    </flux:modal.trigger>
+                    <flux:button size="sm" icon="link" wire:click="createConsentLink" data-test="consent-link-create">{{ __('Create authorization link') }}</flux:button>
                 </x-slot:actions>
             @endif
         </x-aco.alert>
@@ -245,8 +280,8 @@ new class extends Component {
                     <p class="flex items-start gap-1.5">
                         <flux:icon.shield-check variant="micro" class="mt-px size-3.5 shrink-0 text-success" />
                         <span>
-                            {{ $record?->causer ? __('Consent recorded on :date by :name.', ['date' => $student->consent_at->format('d/m/Y'), 'name' => $record->causer->name]) : __('Consent recorded on :date.', ['date' => $student->consent_at->format('d/m/Y')]) }}
-                            @if ($record?->getProperty('by_guardian'))
+                            {{ $consentLine }}
+                            @if ($byGuardian)
                                 {{ __('Given by the legal guardian.') }}
                             @endif
                         </span>
@@ -257,7 +292,7 @@ new class extends Component {
                             variant="ghost"
                             wire:click="revokeConsent"
                             wire:aco-confirm="{{ __('Withdraw the health consent?') }}"
-                            data-confirm-body="{{ __('You will not be able to record new health information. What is already recorded stays until you remove it.') }}"
+                            data-confirm-body="{{ __('You will not be able to record new health information until the student authorizes again, on a new link. What is already recorded stays until you remove it.') }}"
                             data-confirm-label="{{ __('Withdraw') }}"
                             data-test="consent-revoke"
                         >{{ __('Withdraw consent') }}</flux:button>

@@ -1,4 +1,3 @@
-{{-- A shared workout of a program template: its exercises in order and the areas they train. --}}
 <x-layouts::public :title="$title">
     <div class="space-y-8">
         <header class="space-y-2">

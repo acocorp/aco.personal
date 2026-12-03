@@ -1,7 +1,3 @@
-{{--
-    Reference picture of an exercise; without one, the body map stands in.
-    Interactive thumbs open the exercise details (livewire:exercise-preview).
---}}
 @props(['exercise' => null, 'size' => 'md', 'interactive' => true])
 
 @php
@@ -12,14 +8,11 @@
             'sm' => 'size-9 rounded-md ring-1 ring-line',
             'lg' => 'size-16 rounded-md ring-1 ring-line',
             'wide' => 'h-14 w-20 rounded-md ring-1 ring-line',
-            // A list row: square on phones, wide from sm up.
             'row' => 'size-12 rounded-md ring-1 ring-line sm:h-14 sm:w-20',
-            // The top of a card: edge to edge, the card gives the corners.
             'fill' => 'aspect-[4/3] w-full border-b border-line',
             default => 'size-12 rounded-md ring-1 ring-line',
         },
         'relative grid shrink-0 place-items-center overflow-hidden',
-        // Pictures have a white background, so they keep it in dark mode too.
         'bg-white' => $src,
         'bg-surface-2' => ! $src,
     ];

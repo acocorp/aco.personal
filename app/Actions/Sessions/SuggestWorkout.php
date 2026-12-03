@@ -8,11 +8,6 @@ use Carbon\CarbonInterface;
 
 class SuggestWorkout
 {
-    /**
-     * The workout planned for that day of the week, if any. Otherwise the one that
-     * follows the last one logged in this program (A, B, C, A...), or the first
-     * workout when nothing was logged yet.
-     */
     public function handle(Program $program, ?CarbonInterface $on = null): ?Workout
     {
         $workouts = $program->workouts()->get();

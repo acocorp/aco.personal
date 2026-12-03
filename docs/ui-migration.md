@@ -116,4 +116,4 @@ alunos sem fase (`students` sem `programs`), treinos sem exercícios (`workouts`
 - **Logo e favicon** ainda são os do starter kit do Laravel (`aco/logo-mark`).
 - Seletor de aluno com busca no novo atendimento e date picker próprio exigem Flux Pro ou componente novo; hoje são `select`/`input date` nativos.
 - Foto do aluno: não há campo.
-- Container sem ICU completo: números saem com ponto em vez de vírgula em pt_BR (falha pré-existente em `SessionActionsTest`).
+- Container sem ICU completo: números saem com ponto em vez de vírgula em pt_BR (falha pré-existente em `Sessions/ActionsTest`).

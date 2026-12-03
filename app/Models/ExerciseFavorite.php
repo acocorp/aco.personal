@@ -8,9 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * An exercise a personal keeps at hand in the library. Each personal has their
- * own, within the team (custom exercise keys only mean something in one team).
- *
  * @property int $id
  * @property int $team_id
  * @property int $user_id
@@ -22,8 +19,6 @@ class ExerciseFavorite extends Model
     use BelongsToTeam;
 
     /**
-     * The signed-in personal's favorites, as a set of exercise keys.
-     *
      * @return array<string, true>
      */
     public static function keysForCurrentUser(): array
@@ -31,9 +26,6 @@ class ExerciseFavorite extends Model
         return array_fill_keys(self::query()->where('user_id', Auth::id())->pluck('exercise_key')->all(), true);
     }
 
-    /**
-     * Favorite the exercise, or take it out when it already is one. Returns whether it is now a favorite.
-     */
     public static function toggleForCurrentUser(string $key): bool
     {
         $existing = self::query()->where('user_id', Auth::id())->where('exercise_key', $key);

@@ -1,7 +1,3 @@
-{{--
-    Shown while a Livewire request runs: target names the actions or properties
-    it waits for (wire:target). Inline, next to what is loading.
---}}
 @props(['target' => null])
 
 <span

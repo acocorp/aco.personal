@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\Teams\CreateTeam;
+use App\Actions\Teams\Create;
 use App\Data\UserTeam;
 use App\Models\Team;
 use App\Rules\TeamName;
@@ -15,7 +15,7 @@ use Livewire\Component;
 new #[Title('Teams')] class extends Component {
     public string $name = '';
 
-    public function createTeam(CreateTeam $createTeam): void
+    public function createTeam(Create $createTeam): void
     {
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255', new TeamName],

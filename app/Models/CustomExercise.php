@@ -10,9 +10,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An exercise a team created because the catalog lacks it.
- * Muscles hold the same shape as the catalog: slug, name and group.
- *
  * @property int $id
  * @property int $team_id
  * @property string $name

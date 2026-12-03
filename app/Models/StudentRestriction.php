@@ -9,11 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A muscle or muscle group the student must avoid or train with caution.
- * target_name is a snapshot, so the restriction stays readable if the gym API changes.
- *
- * Always reached through its student, which carries the team scope and policy.
- *
  * @property int $id
  * @property int $student_id
  * @property RestrictionTarget $target_type

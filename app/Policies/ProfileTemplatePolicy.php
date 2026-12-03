@@ -8,9 +8,6 @@ use App\Models\User;
 
 class ProfileTemplatePolicy
 {
-    /**
-     * Every member uses the team's profiles; only owners and admins manage them.
-     */
     public function viewAny(User $user): bool
     {
         return $user->current_team_id !== null;

@@ -8,9 +8,6 @@ use Illuminate\Support\Facades\Gate;
 
 class AppointmentPolicy
 {
-    /**
-     * Sessions follow their student: whoever manages the student manages the agenda.
-     */
     public function view(User $user, Appointment $appointment): bool
     {
         return $appointment->student !== null && Gate::forUser($user)->allows('view', $appointment->student);

@@ -1,8 +1,3 @@
-{{--
-    One destination of the main navigation. The current one is marked with a bar and
-    aria-current. On tablets (md to lg) the sidebar is a rail: only the icon shows,
-    the label stays for screen readers and as the tooltip. badge: a count that needs attention.
---}}
 @props([
     'href',
     'icon',

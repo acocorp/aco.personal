@@ -1,7 +1,3 @@
-{{--
-    Shared sections of the create and edit student pages. Expects the InteractsWithTeamPersonals trait.
-    withTemplate adds the starting profile (create, with a templates computed); withStatus adds the status (edit).
---}}
 @php
     $withTemplate = $withTemplate ?? false;
     $withStatus = $withStatus ?? false;
@@ -9,10 +5,9 @@
 @endphp
 
 <x-aco.form-section :title="__('Who they are')" :description="__('How to find and reach the student.')">
-    <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="off" data-test="student-name" />
+    <flux:input wire:model="form.name" :label="__('Name')" type="text" required autofocus autocomplete="off" data-test="student-name" />
 
     <div class="grid gap-5 sm:grid-cols-2">
-        {{-- Minors: the hint says who will consent to health information later. --}}
         <div
             x-data="{
                 minor: false,
@@ -23,17 +18,17 @@
                     this.minor = born > new Date();
                 },
             }"
-            x-effect="check($wire.birthDate)"
+            x-effect="check($wire.form.birthDate)"
         >
-            <x-aco.date-input wire:model="birthDate" :label="__('Birth date')" data-test="student-birth-date" />
+            <x-aco.date-input wire:model="form.birthDate" :label="__('Birth date')" data-test="student-birth-date" />
             <p x-show="minor" x-cloak class="mt-2 text-xs text-ink-muted" data-test="student-minor-hint">
-                {{ __('Under :age: health information will need the consent of a legal guardian.', ['age' => $adultAge]) }}
+                {{ __('Under :age: the consent for health information is the legal guardian\'s.', ['age' => $adultAge]) }}
             </p>
         </div>
 
         <div>
             <flux:input
-                wire:model="phone"
+                wire:model="form.phone"
                 :label="__('Phone / WhatsApp')"
                 type="tel"
                 inputmode="tel"
@@ -50,8 +45,8 @@
     <x-student.goal-picker />
 
     <flux:textarea
-        wire:model="goal"
-        :label="in_array(App\Enums\StudentGoal::Other->value, $this->goals, true) ? __('What is the other goal? And any details') : __('Goal details')"
+        wire:model="form.goal"
+        :label="in_array(App\Enums\StudentGoal::Other->value, $this->form->goals, true) ? __('What is the other goal? And any details') : __('Goal details')"
         :placeholder="__('e.g., lose 10 kg by summer, run a 10k')"
         rows="2"
         data-test="student-goal"
@@ -91,12 +86,12 @@
     @endif
 </x-aco.form-section>
 
-@if ($this->choosesPersonal || $withStatus)
+@if ($this->choosesTrainer || $withStatus)
     <x-aco.form-section :title="__('Follow-up')" :description="$withStatus ? __('Who trains them, and whether they are active.') : __('Who trains them.')">
-        @if ($this->choosesPersonal)
-            <flux:select wire:model="personalId" :label="__('Personal trainer')" data-test="student-personal">
-                @foreach ($this->personals as $personal)
-                    <flux:select.option :value="$personal->id">{{ $personal->name }}</flux:select.option>
+        @if ($this->choosesTrainer)
+            <flux:select wire:model="trainerId" :label="__('Personal trainer')" data-test="student-trainer">
+                @foreach ($this->trainers as $trainer)
+                    <flux:select.option :value="$trainer->id">{{ $trainer->name }}</flux:select.option>
                 @endforeach
             </flux:select>
         @endif
@@ -104,7 +99,7 @@
         @if ($withStatus)
             <flux:field>
                 <flux:label>{{ __('Status') }}</flux:label>
-                <x-aco.segmented wire:model="status" size="base" :label="__('Status')" :options="collect(App\Enums\StudentStatus::editable())->mapWithKeys(fn ($case) => [$case->value => $case->label()])->all()" />
+                <x-aco.segmented wire:model="status" size="base" :label="__('Status')" :options="collect(App\Enums\StudentStatus::cases())->mapWithKeys(fn ($case) => [$case->value => $case->label()])->all()" />
                 <flux:description>{{ __('Inactive students leave the lists and the agenda, and keep their history.') }}</flux:description>
             </flux:field>
         @endif

@@ -14,12 +14,6 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
-/**
- * One workout of a program template, built like a student's workout: the exercises,
- * reordered and set up in place (the same item component), the areas they train
- * beside them, and the same exercise picker. There is no student here, so nothing
- * is flagged against restrictions; that happens once it is applied.
- */
 new class extends Component {
     use BuildsWorkout, ManagesWorkoutForm;
 
@@ -38,9 +32,6 @@ new class extends Component {
         $this->workout = $workout;
     }
 
-    /**
-     * The letter of this workout in the template's order.
-     */
     #[Computed]
     public function letter(): string
     {

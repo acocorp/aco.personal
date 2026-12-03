@@ -6,10 +6,6 @@ use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-/**
- * One exercise row of the workout editor, for a student's phase or a template.
- * Saves itself when a field changes.
- */
 new class extends Component {
     #[Locked]
     public WorkoutItem $item;
@@ -41,7 +37,6 @@ new class extends Component {
 
     public function updated(string $property): void
     {
-        // The phase or the template the workout belongs to; both answer "update".
         $owner = $this->item->workout?->owner();
         abort_if($owner === null, 404);
         Gate::authorize('update', $owner);
@@ -62,7 +57,6 @@ new class extends Component {
             'notes' => blank($this->notes) ? null : $this->notes,
         ]);
 
-        // The library shows when a template last changed; a phase has no such list.
         if ($owner instanceof ProgramTemplate) {
             $owner->touch();
         }
@@ -98,13 +92,11 @@ new class extends Component {
             @endif
         </div>
 
-        {{-- Without a picture the thumb already is the body map. --}}
         @if (app(App\Services\ExerciseCatalog::class)->thumbnailFor($exercise))
             <span class="hidden xl:block"><x-exercise.body-map :exercise="$exercise" class="h-11" /></span>
         @endif
     </div>
 
-    {{-- Two columns on phones, one row from sm up. --}}
     <div class="grid grid-cols-2 items-end gap-x-3 gap-y-3 sm:flex sm:flex-wrap">
         <div class="space-y-1">
             <div class="{{ $field }}" aria-hidden="true">{{ __('Sets') }}</div>

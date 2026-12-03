@@ -8,9 +8,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A comment on a task. It may hold health details, so it is encrypted at rest.
- * Always reached through its task, which carries the team scope and policy.
- *
  * @property int $id
  * @property int $task_id
  * @property int|null $user_id

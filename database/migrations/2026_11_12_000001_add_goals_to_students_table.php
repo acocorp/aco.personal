@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * The goals a student ticked (App\Enums\StudentGoal values), beside the free-text goal.
-     */
     public function up(): void
     {
         Schema::table('students', function (Blueprint $table) {

@@ -1,8 +1,3 @@
-{{--
-    Ported from xevrion/ui-lab (number-stepper), MIT © 2026 Yash Bavadiya.
-    A number with − and + on each side: hold to repeat faster, arrows, Page Up/Down,
-    Home/End, or type it. Bind with wire:model. size: md (forms) or sm (dense rows).
---}}
 @props([
     'label',
     'min' => 0,

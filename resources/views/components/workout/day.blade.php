@@ -1,4 +1,3 @@
-{{-- The weekday a workout is planned for, as a small tile; "Free" when it is for any day. --}}
 @props(['weekday' => null, 'size' => 'md'])
 
 <span {{ $attributes->class([

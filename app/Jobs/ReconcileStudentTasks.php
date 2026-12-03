@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Actions\Tasks\ReconcileTaskRules;
+use App\Actions\Tasks\ReconcileRules;
 use App\Models\Appointment;
 use App\Models\Program;
 use App\Models\Student;
@@ -15,36 +15,24 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Reconciles one student's automated tasks after their data changed: cloning a
- * phase closes "Clone the phase", logging a workout closes "Contact", without
- * waiting for the scheduler. One at a time per student.
- */
 class ReconcileStudentTasks implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
     public int $uniqueFor = 30;
 
-    public function __construct(public int $teamId, public int $studentId)
-    {
-        //
-    }
+    public function __construct(public int $teamId, public int $studentId) {}
 
     public function uniqueId(): string
     {
         return $this->teamId.':'.$this->studentId;
     }
 
-    public function handle(ReconcileTaskRules $reconcile): void
+    public function handle(ReconcileRules $reconcile): void
     {
         $reconcile->handle($this->teamId, $this->studentId);
     }
 
-    /**
-     * Queue it for the student a saved or deleted record belongs to, once the
-     * transaction commits, when the team has automations on.
-     */
     public static function after(Model $model): void
     {
         if (! config('tasks.automations')) {

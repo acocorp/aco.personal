@@ -1,9 +1,3 @@
-{{--
-    A workout's exercises, read only: order, picture, name, main muscles and the
-    prescription (sets × reps, load, rest, notes). For who can see a workout but not
-    edit it, and for public share pages; the builder edits with programs.workout-item.
-    interactive: thumbs open the exercise details (needs livewire:exercise-preview).
---}}
 @props(['items', 'interactive' => false])
 
 <ol {{ $attributes->class('divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface') }} data-test="exercise-list">

@@ -9,20 +9,12 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 
-/**
- * State of a phase's start and length (pages/programs/period-fields): a start
- * date, then a number of days, weeks or months, or an end date instead. Shared by
- * applying a schedule and renewing a phase.
- */
 trait ChoosesPhasePeriod
 {
     public string $startsOn = '';
 
     public int $durationAmount = 8;
 
-    /**
-     * days, weeks or months (a DurationUnit), or date: an end date instead.
-     */
     public string $durationUnit = 'weeks';
 
     public string $endsOn = '';
@@ -36,10 +28,6 @@ trait ChoosesPhasePeriod
         unset($this->periodEnd);
     }
 
-    /**
-     * Switching how the length is given keeps the period: 4 weeks become 28 days or
-     * 1 month, and picking a date starts from the end the duration gave.
-     */
     public function updatingDurationUnit(string $value): void
     {
         $start = self::periodDay($this->startsOn);
@@ -57,10 +45,6 @@ trait ChoosesPhasePeriod
         }
     }
 
-    /**
-     * Last day of the period, by the duration or the date picked. Null while the
-     * dates are incomplete.
-     */
     #[Computed]
     public function periodEnd(): ?CarbonInterface
     {

@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\Sharing\ShareResource;
+use App\Actions\Sharing\Link;
 use App\Models\ProgramTemplate;
 use App\Models\ShareLink;
 use App\Models\Workout;
@@ -11,11 +11,6 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-/**
- * The "Share" button of a program template or of one of its workouts, and its
- * dialog: create the public link and copy it. The link opens for a day, showing
- * only the template's own content, read only, to anyone who has it.
- */
 new class extends Component {
     #[Locked]
     public ?ProgramTemplate $template = null;
@@ -37,9 +32,6 @@ new class extends Component {
         return $this->workout ?? $this->template;
     }
 
-    /**
-     * The template whose rights decide; a workout follows its template.
-     */
     private function owner(): ProgramTemplate
     {
         return $this->template ?? $this->workout->template;
@@ -50,9 +42,6 @@ new class extends Component {
         return $this->workout ? 'share-workout-'.$this->workout->id : 'share-template';
     }
 
-    /**
-     * The latest link, open or expired: it tells which state the dialog is in.
-     */
     #[Computed]
     public function link(): ?ShareLink
     {
@@ -67,7 +56,7 @@ new class extends Component {
         Flux::modal($this->modalName())->show();
     }
 
-    public function share(ShareResource $share): void
+    public function share(Link $share): void
     {
         Gate::authorize('share', $this->owner());
 

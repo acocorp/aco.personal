@@ -1,16 +1,7 @@
-// Ported from xevrion/ui-lab (reorder-list), MIT © 2026 Yash Bavadiya.
-//
-// Pointer dragging is Livewire's wire:sort. This adds what the ui-lab list does
-// beyond dragging: focus a handle, Space (or Enter) picks the row up, arrows /
-// Home / End move it, Space drops it and Escape puts it back. Without a row
-// held, the arrows move between handles. Every step is announced.
-
 export default ({ handler, messages }) => ({
     grabbed: null,
     before: null,
     announcement: '',
-    // A server round trip re-renders the rows and briefly blurs the handle;
-    // that blur must not drop the row.
     moving: false,
 
     rows() {
@@ -97,8 +88,6 @@ export default ({ handler, messages }) => ({
         run();
     },
 
-    // Tabbing or clicking away sets the row down where it is. Checked a frame
-    // later, because a reorder can blur the handle before focus is restored.
     onHandleBlur(event) {
         const id = event.currentTarget.closest('[data-reorder-id]')?.dataset.reorderId;
         requestAnimationFrame(() => {

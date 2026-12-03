@@ -1,13 +1,3 @@
-{{--
-    A filter that turns on and off. As a button (aria-pressed, with wire:click), or
-    as="checkbox" for a value of a list bound with wire:model, where several are usually on
-    (layers of the agenda): on is a quiet raised chip, off fades. as="radio" for one choice
-    among options that wrap (a starting profile), bound with wire:model and a shared name;
-    the native radio keeps arrow keys and the group's ARIA. choice: a checkbox that is one of
-    the options of a form field (a student's goals), styled like the radio chips, since off
-    there means not picked, not hidden. size="lg": a taller chip that fills its cell, to tap on
-    phones (the student's sign-up), the label allowed to wrap. count: a number after the label.
---}}
 @props([
     'active' => false,
     'as' => 'button',

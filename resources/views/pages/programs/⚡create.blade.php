@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\Programs\CreateProgram;
+use App\Actions\Programs\Create;
 use App\Models\Program;
 use App\Models\Student;
 use Flux\Flux;
@@ -30,7 +30,7 @@ new class extends Component {
         $this->endsOn = now()->addDays(29)->toDateString();
     }
 
-    public function save(CreateProgram $createProgram): void
+    public function save(Create $createProgram): void
     {
         Gate::authorize('update', $this->student);
 

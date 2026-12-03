@@ -2,9 +2,9 @@
 
 use App\Actions\Programs\AddWorkout;
 use App\Actions\Programs\AddWorkoutItem;
-use App\Actions\Programs\CreateProgram;
-use App\Actions\ProgramTemplates\ApplyProgramTemplate;
-use App\Actions\Sharing\ShareResource;
+use App\Actions\Programs\Create;
+use App\Actions\ProgramTemplates\Apply;
+use App\Actions\Sharing\Link;
 use App\Enums\TeamRole;
 use App\Models\ProgramTemplate;
 use App\Models\ShareLink;
@@ -32,8 +32,7 @@ beforeEach(function () {
     app(AddWorkoutItem::class)->handle($this->workoutA, $catalog->find('api:barbell-squat'));
     $this->workoutB = app(AddWorkout::class)->handle($this->template, 'Pernas');
 
-    // A phase from the template, so there is student data around that must never leak.
-    app(ApplyProgramTemplate::class)->handle($this->template, $this->student, now()->toDateString(), now()->addDays(55)->toDateString());
+    app(Apply::class)->handle($this->template, $this->student, now()->toDateString(), now()->addDays(55)->toDateString());
 });
 
 function shareTemplateAs(ProgramTemplate $template): ShareLink
@@ -62,23 +61,22 @@ describe('creating a link', function () {
             ->and($raw->token_hash)->toBe(hash('sha256', $token))
             ->and($raw->token)->not->toContain($token)
             ->and($link->url())->toBe(url('c/'.$token))
-            // The path is the token alone: no id, ulid, team or student in it.
             ->and(parse_url($link->url(), PHP_URL_PATH))->toBe('/c/'.$token);
     });
 
     it('keeps one active link: sharing again returns it', function () {
-        $first = app(ShareResource::class)->handle($this->template, $this->owner);
-        $again = app(ShareResource::class)->handle($this->template, $this->owner);
+        $first = app(Link::class)->handle($this->template, $this->owner);
+        $again = app(Link::class)->handle($this->template, $this->owner);
 
         expect($again->id)->toBe($first->id)
             ->and(ShareLink::count())->toBe(1);
     });
 
     it('never shares a student’s workout', function () {
-        $phase = app(CreateProgram::class)->handle($this->student, ['name' => 'Fase', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
+        $phase = app(Create::class)->handle($this->student, ['name' => 'Fase', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
         $phaseWorkout = app(AddWorkout::class)->handle($phase, 'Do aluno');
 
-        expect(fn () => app(ShareResource::class)->handle($phaseWorkout, $this->owner))->toThrow(InvalidArgumentException::class);
+        expect(fn () => app(Link::class)->handle($phaseWorkout, $this->owner))->toThrow(InvalidArgumentException::class);
 
         Livewire::test('pages::templates.share-link', ['workout' => $phaseWorkout])->assertNotFound();
     });
@@ -175,7 +173,7 @@ describe('the public schedule page', function () {
     });
 
     it('answers 404 to unknown, malformed and wrong-kind tokens', function () {
-        $workoutToken = tokenOf(app(ShareResource::class)->handle($this->workoutA, $this->owner));
+        $workoutToken = tokenOf(app(Link::class)->handle($this->workoutA, $this->owner));
         Auth::logout();
 
         $this->get('/c/'.ShareLink::newToken())->assertNotFound();
@@ -186,7 +184,7 @@ describe('the public schedule page', function () {
 
     it('dies with the template', function () {
         $token = tokenOf(shareTemplateAs($this->template));
-        $workoutToken = tokenOf(app(ShareResource::class)->handle($this->workoutA, $this->owner));
+        $workoutToken = tokenOf(app(Link::class)->handle($this->workoutA, $this->owner));
 
         Livewire::test('pages::templates.show', ['template' => $this->template])->call('delete');
         Auth::logout();
@@ -223,8 +221,8 @@ describe('the public workout page', function () {
     });
 
     it('stops opening after a day, and when the workout is deleted', function () {
-        $link = app(ShareResource::class)->handle($this->workoutA, $this->owner);
-        $second = app(ShareResource::class)->handle($this->workoutB, $this->owner);
+        $link = app(Link::class)->handle($this->workoutA, $this->owner);
+        $second = app(Link::class)->handle($this->workoutB, $this->owner);
         Livewire::test('pages::templates.show', ['template' => $this->template])->call('deleteWorkout', $this->workoutB->id);
         Auth::logout();
 

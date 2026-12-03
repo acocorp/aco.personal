@@ -1,8 +1,3 @@
-{{--
-    A titled block inside a page: title (with an optional count), description and
-    actions on one line, the content below. No border of its own; put a panel or
-    rows inside when the content needs a surface.
---}}
 @props([
     'title' => null,
     'description' => null,

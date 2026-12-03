@@ -7,10 +7,6 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 
-/**
- * A session that already ended is still only scheduled: nobody said whether the
- * student came. Over once it is marked (done, missed or canceled).
- */
 class AttendancePending extends Trigger
 {
     public function key(): string
@@ -50,11 +46,11 @@ class AttendancePending extends Trigger
             ->where('a.team_id', $teamId)
             ->where('a.status', AppointmentStatus::Scheduled->value)
             ->where('a.ends_at', '<', $now)
-            ->get(['a.id', 'a.starts_at', 's.id as student_id', 's.name as student_name', 's.personal_id'])
+            ->get(['a.id', 'a.starts_at', 's.id as student_id', 's.name as student_name', 's.trainer_id'])
             ->mapWithKeys(fn (object $row) => ['appointment:'.$row->id => new TriggerMatch(
                 key: 'appointment:'.$row->id,
                 studentId: (int) $row->student_id,
-                personalId: $row->personal_id !== null ? (int) $row->personal_id : null,
+                trainerId: $row->trainer_id !== null ? (int) $row->trainer_id : null,
                 values: ['aluno' => $row->student_name, 'data' => Date::parse($row->starts_at)->format('d/m H:i')],
             )]);
     }

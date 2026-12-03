@@ -1,8 +1,3 @@
-{{--
-    A phase's start and length, for a component using ChoosesPhasePeriod: the start,
-    then Days · Weeks · Months with a stepper and the day it ends, or Date with an
-    end date field. startsHint (optional) says why the start is that day.
---}}
 <flux:field>
     <flux:label>{{ __('Starts on') }}</flux:label>
     <x-aco.date-input wire:model.live="startsOn" required data-test="period-starts-on" />

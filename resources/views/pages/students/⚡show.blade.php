@@ -2,7 +2,7 @@
 
 use App\Enums\AppointmentStatus;
 use App\Enums\StudentStatus;
-use App\Livewire\Concerns\InteractsWithTeamPersonals;
+use App\Livewire\Concerns\InteractsWithTrainers;
 use App\Models\Appointment;
 use App\Models\Student;
 use App\Services\StudentContext;
@@ -12,16 +12,8 @@ use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
-/**
- * A student's profile, the personal's operational memory of them. The header says
- * who they are; Follow-up (students.follow-up beside students.memory) says what
- * needs the personal, what the student does now and what happened lately. Phases
- * (students.phases-panel), History, Progress and Details keep their own panels.
- * The logged workout drawer and the consent dialog sit outside the tabs, so any
- * tab can open them.
- */
 new class extends Component {
-    use InteractsWithTeamPersonals;
+    use InteractsWithTrainers;
 
     public Student $student;
 
@@ -29,7 +21,7 @@ new class extends Component {
     {
         Gate::authorize('view', $student);
 
-        $this->student = $student->load(['personal:id,name', 'profileTemplate:id,name']);
+        $this->student = $student->load(['trainer:id,name', 'profileTemplate:id,name']);
     }
 
     #[Computed]
@@ -38,9 +30,6 @@ new class extends Component {
         return StudentContext::for($this->student, Auth::user());
     }
 
-    /**
-     * Phases on now or coming, the count on the Phases tab.
-     */
     #[Computed]
     public function phasesOnCount(): int
     {
@@ -48,8 +37,6 @@ new class extends Component {
     }
 
     /**
-     * Sessions of the last 30 days, newest first (History tab).
-     *
      * @return Collection<int, Appointment>
      */
     #[Computed]
@@ -74,7 +61,7 @@ new class extends Component {
     $today = $this->context->current()['today'];
     $facts = array_values(array_filter([
         $student->age() !== null ? trans_choice(':count year|:count years', $student->age()) : null,
-        $this->choosesPersonal ? __('With :name', ['name' => $student->personal?->name]) : null,
+        $this->choosesTrainer ? __('With :name', ['name' => $student->trainer?->name]) : null,
         $student->profileTemplate?->name,
     ]));
 @endphp
@@ -114,7 +101,6 @@ new class extends Component {
 
     @if ($canEdit)
         <x-slot:actions>
-            {{-- Today's session still to log goes with the workout, so saving marks the attendance. --}}
             <flux:button size="sm" variant="primary" icon="clipboard-document-check" :href="route('sessions.create', array_filter(['student' => $student, 'agenda' => $today?->ulid]))" wire:navigate data-test="student-log">{{ __('Log workout') }}</flux:button>
             <flux:button size="sm" icon="calendar" wire:click="$dispatch('new-appointment', { student: '{{ $student->ulid }}' })" data-test="student-schedule">{{ __('Schedule') }}</flux:button>
             <flux:dropdown align="end">
@@ -129,10 +115,6 @@ new class extends Component {
         </x-slot:actions>
     @endif
 
-    @if ($student->status === StudentStatus::Invited && $canEdit)
-        <livewire:pages::students.signup-link :student="$student" :key="'signup-link-'.$student->ulid" />
-    @endif
-
     <x-aco.tabs
         :label="__('Student')"
         :live="['acompanhamento']"
@@ -145,7 +127,6 @@ new class extends Component {
         ]"
     >
         <x-aco.tab-panel name="acompanhamento" first>
-            {{-- On phones "What I need to know" follows Recent: the columns stack in this order. --}}
             <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
                 <div class="min-w-0 space-y-8">
                     <livewire:pages::students.follow-up :student="$student" :key="'follow-up-'.$student->ulid" />
@@ -160,7 +141,6 @@ new class extends Component {
         </x-aco.tab-panel>
 
         <x-aco.tab-panel name="historico">
-            {{-- Workouts and sessions on one side, notes and changes on the other. --}}
             <div class="grid items-start gap-8 lg:grid-cols-2">
                 <div class="min-w-0 space-y-8">
                     <livewire:pages::students.sessions-panel :student="$student" />
@@ -219,7 +199,6 @@ new class extends Component {
                             </x-slot:actions>
                         @endif
 
-                        {{-- A data sheet: the label on the left, the value on the right (stacked on phones). --}}
                         @php
                             $field = 'grid gap-1 px-4 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4';
                             $link = 'underline-offset-2 hover:underline focus-ring';
@@ -270,7 +249,7 @@ new class extends Component {
                             @if ($this->managesTeam)
                                 <div class="{{ $field }}">
                                     <dt class="text-ink-subtle">{{ __('Personal trainer') }}</dt>
-                                    <dd class="text-ink">{{ $student->personal?->name }}</dd>
+                                    <dd class="text-ink">{{ $student->trainer?->name }}</dd>
                                 </div>
                             @endif
                             <div class="{{ $field }}">
@@ -281,6 +260,8 @@ new class extends Component {
                     </x-aco.section>
 
                     <livewire:pages::students.profile-panel :student="$student" />
+
+                    <livewire:pages::students.access-panel :student="$student" />
                 </div>
 
                 <livewire:pages::students.restrictions-panel :student="$student" />
@@ -289,6 +270,5 @@ new class extends Component {
     </x-aco.tabs>
 
     <livewire:pages::students.session-drawer :student="$student" />
-    <livewire:pages::students.consent-dialog :student="$student" />
     <livewire:pages::tasks.task-drawer />
 </x-aco.page>

@@ -1,7 +1,7 @@
 <?php
 
 use App\Enums\StudentStatus;
-use App\Livewire\Concerns\InteractsWithTeamPersonals;
+use App\Livewire\Concerns\InteractsWithTrainers;
 use App\Models\Student;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,15 +14,9 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-/**
- * The personal's students as a working list: find one fast, see where each one
- * stands (phase, last workout, next session) and act from the row. The attention
- * filters are the same lists the dashboard counts.
- */
 new #[Title('Students')] class extends Component {
-    use InteractsWithTeamPersonals, WithPagination;
+    use InteractsWithTrainers, WithPagination;
 
-    /** Attention filter => the Student scope behind it. */
     public const ATTENTION = [
         'renovar' => 'withPhaseToRenew',
         'sem-fase' => 'withoutPhase',
@@ -38,8 +32,8 @@ new #[Title('Students')] class extends Component {
     #[Url(as: 'atencao', except: '')]
     public string $attention = '';
 
-    #[Url(as: 'personal', except: null)]
-    public ?int $personalFilter = null;
+    #[Url(as: 'trainer', except: null)]
+    public ?int $trainerFilter = null;
 
     public function mount(): void
     {
@@ -48,7 +42,7 @@ new #[Title('Students')] class extends Component {
 
     public function updated(string $property): void
     {
-        if (in_array($property, ['search', 'status', 'attention', 'personalFilter'], true)) {
+        if (in_array($property, ['search', 'status', 'attention', 'trainerFilter'], true)) {
             $this->resetPage();
         }
     }
@@ -64,7 +58,7 @@ new #[Title('Students')] class extends Component {
 
         return $this->visible()
             ->with([
-                'personal:id,name',
+                'trainer:id,name',
                 'programs' => fn ($query) => $query->select(['id', 'ulid', 'student_id', 'name', 'starts_on', 'ends_on']),
             ])
             ->withMax('sessions', 'performed_on')
@@ -72,18 +66,13 @@ new #[Title('Students')] class extends Component {
                 ->where('starts_at', '>=', now())
                 ->where('status', App\Enums\AppointmentStatus::Scheduled)], 'starts_at')
             ->when(trim($this->search) !== '', fn ($query) => $query->whereLike('name', '%'.trim($this->search).'%'))
-            // Invited students are on their way in: they show with the active ones, with a badge.
-            ->when($status, fn ($query) => $status === StudentStatus::Active
-                ? $query->whereIn('status', [StudentStatus::Active, StudentStatus::Invited])
-                : $query->where('status', $status))
+            ->when($status, fn ($query) => $query->where('status', $status))
             ->when($scope, fn ($query) => $query->{$scope}())
             ->orderBy('name')
             ->paginate(20);
     }
 
     /**
-     * How many active students each attention filter holds.
-     *
      * @return array<string, int>
      */
     #[Computed]
@@ -94,9 +83,6 @@ new #[Title('Students')] class extends Component {
             ->all();
     }
 
-    /**
-     * A session scheduled from a row changes that student's next session.
-     */
     #[On('appointments-scheduled')]
     public function refreshStudents(): void
     {
@@ -105,7 +91,7 @@ new #[Title('Students')] class extends Component {
 
     public function clearFilters(): void
     {
-        $this->reset('search', 'attention', 'personalFilter');
+        $this->reset('search', 'attention', 'trainerFilter');
         $this->status = 'active';
         $this->resetPage();
     }
@@ -117,20 +103,21 @@ new #[Title('Students')] class extends Component {
     {
         return Student::query()
             ->visibleTo(Auth::user())
-            ->when($this->managesTeam && $this->personalFilter, fn ($query) => $query->where('personal_id', $this->personalFilter));
+            ->when($this->managesTeam && $this->trainerFilter, fn ($query) => $query->where('trainer_id', $this->trainerFilter));
     }
 }; ?>
 
 @php
-    $filtered = trim($search) !== '' || $attention !== '' || $status !== 'active' || $personalFilter;
-    $showsPersonals = $this->managesTeam && $this->personals->count() > 1;
+    $filtered = trim($search) !== '' || $attention !== '' || $status !== 'active' || $trainerFilter;
+    $showsTrainers = $this->managesTeam && $this->trainers->count() > 1;
 @endphp
 
 <x-aco.page :title="__('Students')" :description="__('Everyone you train, with their context in one place.')">
     <x-slot:actions>
+        <livewire:pages::students.signup-link />
         @can('create', App\Models\Student::class)
             <flux:button variant="primary" icon="plus" size="sm" :href="route('students.create')" wire:navigate data-test="new-student-button">
-                {{ __('New student') }}
+                {{ __('Add student') }}
             </flux:button>
         @endcan
     </x-slot:actions>
@@ -141,11 +128,11 @@ new #[Title('Students')] class extends Component {
 
             <x-aco.segmented wire:model.live="status" :label="__('Status')" :options="['active' => __('Active'), 'inactive' => __('Inactive'), 'all' => __('All')]" />
 
-            @if ($showsPersonals)
-                <flux:select wire:model.live="personalFilter" size="sm" class="sm:max-w-48" :aria-label="__('Personal trainer')">
-                    <flux:select.option value="">{{ __('All personals') }}</flux:select.option>
-                    @foreach ($this->personals as $personal)
-                        <flux:select.option :value="$personal->id">{{ $personal->name }}</flux:select.option>
+            @if ($showsTrainers)
+                <flux:select wire:model.live="trainerFilter" size="sm" class="sm:max-w-48" :aria-label="__('Personal trainer')">
+                    <flux:select.option value="">{{ __('All trainers') }}</flux:select.option>
+                    @foreach ($this->trainers as $trainer)
+                        <flux:select.option :value="$trainer->id">{{ $trainer->name }}</flux:select.option>
                     @endforeach
                 </flux:select>
             @endif
@@ -156,14 +143,14 @@ new #[Title('Students')] class extends Component {
             @foreach (['renovar' => __('Phase to renew'), 'sem-fase' => __('No phase'), 'ausentes' => __('Absent')] as $value => $label)
                 <x-aco.filter-chip :active="$attention === $value" wire:click="$set('attention', '{{ $value }}')" :count="$this->attentionCounts[$value] ?: null" data-test="attention-{{ $value }}">{{ $label }}</x-aco.filter-chip>
             @endforeach
-            <x-aco.loading target="search,status,attention,personalFilter" class="ms-2" />
+            <x-aco.loading target="search,status,attention,trainerFilter" class="ms-2" />
         </div>
 
         @if ($this->students->isEmpty())
             <x-aco.empty-state
                 :icon="$filtered ? 'magnifying-glass' : 'users'"
                 :title="$filtered ? __('No students match your search.') : __('No students yet.')"
-                :description="$filtered ? __('Try another name, or clear the filters.') : __('Add your first student to start tracking their context and workouts.')"
+                :description="$filtered ? __('Try another name, or clear the filters.') : __('Add your first student, or share your sign-up link and let them fill it in.')"
                 data-test="students-empty"
             >
                 <x-slot:actions>
@@ -171,7 +158,8 @@ new #[Title('Students')] class extends Component {
                         <flux:button size="sm" wire:click="clearFilters">{{ __('Clear filters') }}</flux:button>
                     @else
                         @can('create', App\Models\Student::class)
-                            <flux:button size="sm" variant="primary" icon="plus" :href="route('students.create')" wire:navigate>{{ __('New student') }}</flux:button>
+                            <flux:button size="sm" icon="link" x-on:click="$dispatch('open-signup-link')">{{ __('Sign-up link') }}</flux:button>
+                            <flux:button size="sm" variant="primary" icon="plus" :href="route('students.create')" wire:navigate>{{ __('Add student') }}</flux:button>
                         @endcan
                     @endif
                 </x-slot:actions>
@@ -186,9 +174,9 @@ new #[Title('Students')] class extends Component {
                     <span class="w-26"></span>
                 </div>
 
-                <ul role="list" class="divide-y divide-line transition-opacity duration-150" wire:loading.class="opacity-60" wire:target="search,status,attention,personalFilter,gotoPage,nextPage,previousPage">
+                <ul role="list" class="divide-y divide-line transition-opacity duration-150" wire:loading.class="opacity-60" wire:target="search,status,attention,trainerFilter,gotoPage,nextPage,previousPage">
                     @foreach ($this->students as $student)
-                        <x-student.row :student="$student" :personal="$showsPersonals" wire:key="student-{{ $student->ulid }}" />
+                        <x-student.row :student="$student" :trainer="$showsTrainers" wire:key="student-{{ $student->ulid }}" />
                     @endforeach
                 </ul>
             </div>

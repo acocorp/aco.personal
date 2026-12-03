@@ -1,9 +1,3 @@
-{{--
-    Public pages behind a share link: the brand and one readable column. No
-    navigation, no account, nothing about the team. The token is in the URL, so the
-    page sends no referrer (exercise pictures load from another host) and asks
-    search engines to stay away. footer replaces the read-only note (the sign-up form is not read only).
---}}
 @props(['title' => null, 'footer' => null])
 
 <!DOCTYPE html>

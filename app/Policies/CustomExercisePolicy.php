@@ -8,9 +8,6 @@ use App\Models\User;
 
 class CustomExercisePolicy
 {
-    /**
-     * Any member adds exercises to the team library; owners and admins curate it.
-     */
     public function create(User $user): bool
     {
         return $user->current_team_id !== null;

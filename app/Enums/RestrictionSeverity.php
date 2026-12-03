@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum RestrictionSeverity: string
+enum RestrictionSeverity: string implements Toned
 {
     case Avoid = 'avoid';
     case Caution = 'caution';
@@ -15,14 +15,11 @@ enum RestrictionSeverity: string
         };
     }
 
-    /**
-     * Tone of the severity badge (components/aco/badge).
-     */
-    public function tone(): string
+    public function tone(): Tone
     {
         return match ($this) {
-            self::Avoid => 'danger',
-            self::Caution => 'warning',
+            self::Avoid => Tone::Danger,
+            self::Caution => Tone::Warning,
         };
     }
 }

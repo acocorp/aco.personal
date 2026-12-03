@@ -9,10 +9,6 @@ use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * The only way a task's file leaves the server: decrypted for someone who can see
- * the task, always as a download (never rendered by the browser), and not cached.
- */
 class TaskAttachmentController
 {
     public function __invoke(string $currentTeam, Task $task, TaskAttachment $attachment): Response

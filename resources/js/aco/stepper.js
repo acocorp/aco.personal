@@ -1,9 +1,3 @@
-// Ported from xevrion/ui-lab (number-stepper), MIT © 2026 Yash Bavadiya.
-//
-// Holding a button waits before repeating, then repeats faster and faster, so
-// a long hold covers big ranges without overshooting small ones. Hitting a
-// limit nudges the value toward the wall instead of silently doing nothing.
-
 const HOLD_DELAY = 400;
 const FIRST_REPEAT = 150;
 const ACCELERATION = 0.85;
@@ -27,7 +21,6 @@ export default ({ min = 0, max = 99, step = 1 } = {}) => ({
 
     bump(direction) {
         if (reducedMotion()) return;
-        // A 3px nudge toward the wall it hit: felt more than seen.
         this.$refs.value.animate(
             { translate: ['0', `${direction * 3}px`, '0'] },
             { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
@@ -48,7 +41,6 @@ export default ({ min = 0, max = 99, step = 1 } = {}) => ({
         return this.setTo(Number(this.value) + delta, delta > 0 ? 1 : -1);
     },
 
-    // Increasing rolls up: the new number rises from below. Decreasing mirrors it.
     roll() {
         if (reducedMotion() || !this.$refs.display) return;
         this.$refs.display.animate(

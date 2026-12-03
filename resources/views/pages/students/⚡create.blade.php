@@ -1,9 +1,9 @@
 <?php
 
-use App\Actions\Students\CreateStudent;
-use App\Actions\Students\InviteStudent;
+use App\Actions\Students\Create;
 use App\Concerns\StudentValidationRules;
-use App\Livewire\Concerns\InteractsWithTeamPersonals;
+use App\Livewire\Concerns\InteractsWithTrainers;
+use App\Livewire\Forms;
 use App\Models\ProfileTemplate;
 use App\Models\Student;
 use Flux\Flux;
@@ -15,32 +15,15 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-/**
- * A quick sign-up: who the student is, how to reach them and what the personal
- * already knows. Health, restrictions, phases and the agenda come later, on the
- * profile, where the first steps are offered. Or the personal sends the sign-up
- * link and the student fills in the rest, health and consent included.
- */
 new #[Title('New student')] class extends Component {
-    use InteractsWithTeamPersonals, StudentValidationRules;
+    use InteractsWithTrainers, StudentValidationRules;
 
-    public string $name = '';
+    public Forms\Student $form;
 
-    public string $phone = '';
+    public ?int $trainerId = null;
 
-    public string $birthDate = '';
-
-    public string $goal = '';
-
-    /** @var list<string> Ticked StudentGoal values. */
-    public array $goals = [];
-
-    public ?int $personalId = null;
-
-    /** Starting profile template, '' for none. */
     public string $templateId = '';
 
-    /** Where Cancel goes: the page the personal came from. */
     #[Locked]
     public string $backUrl = '';
 
@@ -48,7 +31,7 @@ new #[Title('New student')] class extends Component {
     {
         Gate::authorize('create', Student::class);
 
-        $this->personalId = Auth::id();
+        $this->trainerId = Auth::id();
 
         $fallback = route('students.index');
         $previous = url()->previous($fallback);
@@ -64,16 +47,21 @@ new #[Title('New student')] class extends Component {
         return ProfileTemplate::orderBy('name')->get(['id', 'name', 'tags']);
     }
 
-    public function save(CreateStudent $createStudent): void
+    protected function rules(): array
+    {
+        $teamId = Auth::user()->current_team_id;
+
+        return [
+            'trainerId' => $this->trainerRules($teamId),
+            'templateId' => $this->profileTemplateRules($teamId),
+        ];
+    }
+
+    public function save(Create $createStudent): void
     {
         Gate::authorize('create', Student::class);
 
-        $teamId = Auth::user()->current_team_id;
-
-        $validated = $this->validate([
-            ...$this->studentRules($teamId, $this->goals),
-            'templateId' => $this->profileTemplateRules($teamId),
-        ], $this->studentMessages());
+        $validated = $this->validate();
 
         $student = $createStudent->handle(Auth::user(), [
             ...$validated,
@@ -81,32 +69,6 @@ new #[Title('New student')] class extends Component {
         ]);
 
         Flux::toast(variant: 'success', text: __('Student created.'));
-
-        $this->redirectRoute('students.show', $student, navigate: true);
-    }
-
-    /**
-     * Instead of filling everything in: create the student as Invited with what is
-     * typed so far (only the name is required) and go to the profile, which shows
-     * the sign-up link to send.
-     */
-    public function invite(InviteStudent $inviteStudent): void
-    {
-        Gate::authorize('create', Student::class);
-
-        $teamId = Auth::user()->current_team_id;
-
-        $validated = $this->validate([
-            ...$this->studentRules($teamId, $this->goals),
-            'templateId' => $this->profileTemplateRules($teamId),
-        ], $this->studentMessages());
-
-        $student = $inviteStudent->handle(Auth::user(), [
-            ...$validated,
-            'templateId' => filled($validated['templateId'] ?? null) ? (int) $validated['templateId'] : null,
-        ]);
-
-        Flux::toast(variant: 'success', text: __('Sign-up link created. Copy it and send it to the student.'));
 
         $this->redirectRoute('students.show', $student, navigate: true);
     }
@@ -124,16 +86,11 @@ new #[Title('New student')] class extends Component {
 
         <p class="mt-6 flex items-start gap-2 text-xs text-ink-subtle">
             <flux:icon.shield-check variant="micro" class="mt-px size-3.5 shrink-0" />
-            {{ __('Health information, such as injuries and restrictions, is recorded later on the profile, with the student\'s consent.') }}
-        </p>
-        <p class="mt-2 flex items-start gap-2 text-xs text-ink-subtle">
-            <flux:icon.link variant="micro" class="mt-px size-3.5 shrink-0" />
-            {{ __('Or send a sign-up link: with only the name typed, the student fills in the rest, including health and consent.') }}
+            {{ __('By adding the student, you confirm they (or their legal guardian, when a minor) agreed to have health information, such as injuries and restrictions, recorded here.') }}
         </p>
 
         <x-aco.form-actions divided>
             <flux:button variant="ghost" :href="$backUrl" wire:navigate>{{ __('Cancel') }}</flux:button>
-            <flux:button icon="link" wire:click="invite" data-test="student-invite">{{ __('Send link to the student') }}</flux:button>
             <flux:button variant="primary" type="submit" data-test="student-save">{{ __('Add student') }}</flux:button>
         </x-aco.form-actions>
     </form>

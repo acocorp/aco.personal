@@ -1,11 +1,3 @@
-{{--
-    Tabs over one context (the student's profile): every panel is rendered and the
-    tabs only switch which one shows, so switching is instant and nothing reloads.
-    The open tab lives in the URL hash (#historico), so it survives a reload and can
-    be linked. tabs: [key => label] or [key => [label, count]]. Panels: aco.tab-panel.
-    live: keys whose count follows the aco-tab-count window event ({ tab, count }) and
-    hides at zero, for counts that change on the page (pending items).
---}}
 @props([
     'tabs' => [],
     'label',

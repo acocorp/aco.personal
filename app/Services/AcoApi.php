@@ -11,15 +11,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Client for aco_api, the exercise catalog service.
- *
- * Catalog data changes rarely, so responses are cached. Failures return an
- * empty collection instead of breaking the page; callers decide how to degrade.
- */
 class AcoApi
 {
-    /** Versioned: bump it when the compacted row shape changes, so stale rows are not reused. */
     public const EXERCISES_CACHE_KEY = 'aco_api:exercises:v3';
 
     /**
@@ -41,11 +34,6 @@ class AcoApi
     }
 
     /**
-     * The whole exercise catalog, compacted (no instructions) and cached.
-     *
-     * The API has no name search and pages at most 100 items, so the catalog is
-     * fetched page by page and searched locally. A partial failure caches nothing.
-     *
      * @return Collection<int, CatalogExercise>
      */
     public function exercises(): Collection
@@ -63,9 +51,6 @@ class AcoApi
     }
 
     /**
-     * Old slug => current slug, for exercises the catalog merged into another one
-     * (duplicates across its sources). Stored keys may still carry the old slug.
-     *
      * @return Collection<string, string>
      */
     public function redirects(): Collection
@@ -76,9 +61,6 @@ class AcoApi
         return collect($data['dados'] ?? [])->mapWithKeys(fn (array $row) => [$row['de'] => $row['para']]);
     }
 
-    /**
-     * Drop cached catalog data so the next read fetches fresh data.
-     */
     public function flush(): void
     {
         Cache::forget('aco_api:muscles');
@@ -145,8 +127,6 @@ class AcoApi
     }
 
     /**
-     * Muscle groups derived from the muscle list, keyed by slug.
-     *
      * @return Collection<string, string>
      */
     public function muscleGroups(): Collection

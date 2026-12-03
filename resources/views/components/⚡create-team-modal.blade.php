@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\Teams\CreateTeam;
+use App\Actions\Teams\Create;
 use App\Rules\TeamName;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
@@ -9,7 +9,7 @@ use Livewire\Component;
 new class extends Component {
     public string $teamName = '';
 
-    public function createTeam(CreateTeam $createTeam): void
+    public function createTeam(Create $createTeam): void
     {
         $validated = $this->validate([
             'teamName' => ['required', 'string', 'max:255', new TeamName],

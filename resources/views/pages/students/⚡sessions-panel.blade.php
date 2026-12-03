@@ -8,9 +8,6 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
-/**
- * The logged workouts of the history tab. Each row opens students.session-drawer.
- */
 new class extends Component {
     public const PAGE = 10;
 
@@ -24,8 +21,6 @@ new class extends Component {
     }
 
     /**
-     * One more than shown, to know whether there is a next page.
-     *
      * @return Collection<int, WorkoutSession>
      */
     #[Computed]
@@ -37,9 +32,6 @@ new class extends Component {
             ->get();
     }
 
-    /**
-     * Workouts done or partly done in the last 30 days, today included.
-     */
     #[Computed]
     public function recentCount(): int
     {
@@ -61,7 +53,6 @@ new class extends Component {
     }
 }; ?>
 
-{{-- Logging a workout is the page header's primary action, right above: no second button here. --}}
 <x-aco.section :title="__('Logged workouts')" :description="$this->sessions->isNotEmpty() ? trans_choice(':count workout in the last 30 days.|:count workouts in the last 30 days.', $this->recentCount) : null">
     @if ($this->sessions->isEmpty())
         <x-aco.empty-state icon="clipboard-document-check" :title="__('No workouts logged yet.')" :description="__('Log each session with the load lifted, and the history builds up here.')" />

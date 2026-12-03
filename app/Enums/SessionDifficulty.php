@@ -2,9 +2,6 @@
 
 namespace App\Enums;
 
-/**
- * How hard the session felt to the student, from 1 (very easy) to 5 (very hard).
- */
 enum SessionDifficulty: int
 {
     case VeryEasy = 1;

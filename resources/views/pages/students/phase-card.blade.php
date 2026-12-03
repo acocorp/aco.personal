@@ -1,4 +1,3 @@
-{{-- One phase in the Phases tab (students.phases-panel): the card opens its drawer, Open goes to its page. --}}
 @php
     $status = $phase->status();
 @endphp

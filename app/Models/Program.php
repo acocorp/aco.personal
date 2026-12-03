@@ -15,11 +15,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * A training program: a set of workouts (A, B, C...) valid between two dates.
- *
- * Programs have no team_id; they are visible only through a student the current
- * user can see, so the student's team scope covers them too.
- *
  * @property int $id
  * @property string $ulid
  * @property int $student_id
@@ -36,7 +31,6 @@ class Program extends Model
 {
     use HasUlids;
 
-    /** A program shows as "expiring" this many days before it ends. */
     public const EXPIRING_DAYS = 7;
 
     protected static function booted(): void
@@ -82,8 +76,6 @@ class Program extends Model
     }
 
     /**
-     * Who created, applied or renewed it. Empty for phases made before this was kept.
-     *
      * @return BelongsTo<User, $this>
      */
     public function author(): BelongsTo
@@ -92,9 +84,6 @@ class Program extends Model
     }
 
     /**
-     * The schedule it was applied from, while that schedule exists (the id stays
-     * after it is deleted, so the phase still reads as applied).
-     *
      * @return BelongsTo<ProgramTemplate, $this>
      */
     public function template(): BelongsTo
@@ -102,11 +91,6 @@ class Program extends Model
         return $this->belongsTo(ProgramTemplate::class, 'program_template_id');
     }
 
-    /**
-     * Where it came from, when not made from scratch: "Renewed", "From the schedule
-     * Hypertrophy", or "From a schedule" once that schedule is deleted. Who did it is
-     * the author. Needs template loaded to avoid a query.
-     */
     public function source(): ?string
     {
         return match (true) {
@@ -118,10 +102,6 @@ class Program extends Model
     }
 
     /**
-     * Phases that call for a new one: the student's latest phase, ending within
-     * EXPIRING_DAYS or already over, for a student still active. Renewing adds a
-     * later phase, which takes the student off this list.
-     *
      * @param  Builder<Program>  $query
      */
     public function scopeNeedsRenewal(Builder $query, ?CarbonInterface $today = null): void
@@ -148,9 +128,6 @@ class Program extends Model
         };
     }
 
-    /**
-     * Whole days left until the end date, zero once it has passed.
-     */
     public function daysLeft(?CarbonInterface $today = null): int
     {
         $today = ($today ?? now())->copy()->startOfDay();
@@ -158,9 +135,6 @@ class Program extends Model
         return max(0, (int) $today->diffInDays($this->ends_on, false));
     }
 
-    /**
-     * Its length as said: "8 weeks", "1 month", "45 days".
-     */
     public function lengthLabel(): string
     {
         [$unit, $amount] = DurationUnit::fit($this->starts_on, $this->ends_on);
@@ -168,9 +142,6 @@ class Program extends Model
         return $unit->count($amount);
     }
 
-    /**
-     * Length in days, from the stored duration or the date span.
-     */
     public function lengthInDays(): int
     {
         return $this->duration_days ?? (int) $this->starts_on->diffInDays($this->ends_on) + 1;

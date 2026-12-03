@@ -8,9 +8,6 @@ use App\Models\WorkoutItem;
 
 class AddWorkoutItem
 {
-    /**
-     * Append an exercise to the end of the workout, frozen as a snapshot.
-     */
     public function handle(Workout $workout, CatalogExercise $exercise): WorkoutItem
     {
         return $workout->items()->create([

@@ -2,10 +2,6 @@
 
 namespace App\Enums;
 
-/**
- * What a student usually comes for, ticked on their sign-up or by the personal.
- * Several at once; the free-text goal keeps the details (and says what Other is).
- */
 enum StudentGoal: string
 {
     case LoseWeight = 'lose_weight';
@@ -28,8 +24,6 @@ enum StudentGoal: string
     }
 
     /**
-     * The ticked values as goals: known ones only, once each, in the order of the cases.
-     *
      * @param  array<int, string>  $values
      * @return list<string>
      */

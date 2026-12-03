@@ -7,11 +7,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Free-text observation about a student. The body may hold health details,
- * so it is encrypted at rest.
- *
- * Always reached through its student, which carries the team scope and policy.
- *
  * @property int $id
  * @property int $student_id
  * @property int|null $author_id

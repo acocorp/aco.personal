@@ -1,13 +1,13 @@
 <?php
 
 use App\Actions\Agenda\FindPhasesToRenew;
-use App\Actions\Agenda\ListAgendaEvents;
-use App\Actions\Appointments\DeleteAppointments;
-use App\Actions\Programs\RenewProgram;
+use App\Actions\Agenda\ListEvents;
+use App\Actions\Appointments\Delete;
+use App\Actions\Programs\Renew;
 use App\Data\AgendaEvent;
 use App\Enums\AgendaLayer;
 use App\Enums\AppointmentStatus;
-use App\Livewire\Concerns\InteractsWithTeamPersonals;
+use App\Livewire\Concerns\InteractsWithTrainers;
 use App\Livewire\Concerns\MarksAppointments;
 use App\Models\Appointment;
 use App\Models\Program;
@@ -26,48 +26,37 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-/**
- * The personal's agenda: the day (what to run now), the week, the month or a list
- * over any period, with sessions, phases starting and ending and students joining
- * as layers that turn on and off. Phases to renew are flagged on top.
- */
 new #[Title('Agenda')] class extends Component {
-    use InteractsWithTeamPersonals, MarksAppointments;
+    use InteractsWithTrainers, MarksAppointments;
 
     public const MODES = ['dia', 'semana', 'mes', 'lista'];
 
-    /** Longest period the list shows at once, in days. */
     public const MAX_LIST_DAYS = 366;
 
-    /** Height of one hour in the week grid, in pixels. */
     public const HOUR_HEIGHT = 48;
 
     #[Url(as: 'visao', keep: true)]
     public string $mode = 'semana';
 
-    /** Whether the URL chose the mode; if not, phones start on the day. */
     #[Locked]
     public bool $modeChosen = false;
 
-    /** Any day of the month or week shown, Y-m-d. */
     #[Url(as: 'data', except: '')]
     public string $day = '';
 
-    /** Period of the list, Y-m-d. */
     #[Url(as: 'de', except: '')]
     public string $from = '';
 
     #[Url(as: 'ate', except: '')]
     public string $to = '';
 
-    /** @var list<string> Layers shown (AgendaLayer values). */
+    /** @var list<string> */
     #[Url(as: 'mostrar')]
     public array $layers = [];
 
-    #[Url(as: 'personal', except: null)]
-    public ?int $personalFilter = null;
+    #[Url(as: 'trainer', except: null)]
+    public ?int $trainerFilter = null;
 
-    // Selected appointment.
     public ?string $selectedUlid = null;
 
     public string $status = '';
@@ -83,20 +72,16 @@ new #[Title('Agenda')] class extends Component {
         $this->to = $this->parseDay($this->to ?: now()->addDays(30)->toDateString())->toDateString();
         $this->layers = $this->layers === [] ? AgendaLayer::values() : $this->layers;
 
-        // ?aluno= opens the new session dialog for that student (links from outside the app).
         if (($ulid = request()->query('aluno')) && Student::visibleTo(Auth::user())->where('ulid', $ulid)->exists()) {
             $this->dispatch('new-appointment', student: (string) $ulid);
         }
 
-        // ?atendimento= opens that session's drawer, e.g. from the student's follow-up.
         if (($ulid = request()->query('atendimento')) && Appointment::visibleTo(Auth::user())->where('ulid', $ulid)->exists()) {
             $this->open((string) $ulid);
         }
     }
 
     /**
-     * First and last day shown. Not #[Computed]: navigating changes it mid-request.
-     *
      * @return array{0: CarbonInterface, 1: CarbonInterface}
      */
     public function period(): array
@@ -145,7 +130,7 @@ new #[Title('Agenda')] class extends Component {
     {
         [$start, $end] = $this->period();
 
-        return app(ListAgendaEvents::class)->handle(Auth::user(), $start, $end, $this->activeLayers(), $this->personalScope());
+        return app(ListEvents::class)->handle(Auth::user(), $start, $end, $this->activeLayers(), $this->trainerScope());
     }
 
     /**
@@ -157,13 +142,10 @@ new #[Title('Agenda')] class extends Component {
         return $this->events->groupBy(fn (AgendaEvent $event) => $event->day->toDateString());
     }
 
-    /**
-     * Personal names and the personal filter only help in a team with several personals.
-     */
     #[Computed]
-    public function showsPersonals(): bool
+    public function showsTrainers(): bool
     {
-        return $this->managesTeam && $this->personals->count() > 1;
+        return $this->managesTeam && $this->trainers->count() > 1;
     }
 
     /**
@@ -172,12 +154,10 @@ new #[Title('Agenda')] class extends Component {
     #[Computed]
     public function renewals(): Collection
     {
-        return app(FindPhasesToRenew::class)->handle(Auth::user(), $this->personalScope());
+        return app(FindPhasesToRenew::class)->handle(Auth::user(), $this->trainerScope());
     }
 
     /**
-     * Hours the week grid spans: 6h to 22h, stretched to fit earlier or later sessions.
-     *
      * @return array{0: int, 1: int}
      */
     public function hours(): array
@@ -191,9 +171,7 @@ new #[Title('Agenda')] class extends Component {
     }
 
     /**
-     * Side-by-side lanes for sessions that overlap on one day, like Google Calendar.
-     *
-     * @param  Collection<int, AgendaEvent>  $events  timed events of one day
+     * @param  Collection<int, AgendaEvent>  $events
      * @return list<array{event: AgendaEvent, lane: int, lanes: int}>
      */
     public function lanes(Collection $events): array
@@ -235,7 +213,6 @@ new #[Title('Agenda')] class extends Component {
     public function selected(): ?Appointment
     {
         return $this->selectedUlid
-            // Full student: the policy needs its team and personal, not just the name.
             ? Appointment::visibleTo(Auth::user())->with(['student', 'session:id,appointment_id,workout_label,status'])->where('ulid', $this->selectedUlid)->first()
             : null;
     }
@@ -266,18 +243,12 @@ new #[Title('Agenda')] class extends Component {
         }
     }
 
-    /**
-     * Everything on one day, in the list.
-     */
     public function showDay(string $day): void
     {
         $this->mode = 'lista';
         $this->day = $this->from = $this->to = $this->parseDay($day)->toDateString();
     }
 
-    /**
-     * The list of every phase end that needs renewing.
-     */
     public function showRenewals(): void
     {
         $this->mode = 'lista';
@@ -286,7 +257,7 @@ new #[Title('Agenda')] class extends Component {
         $this->to = now()->addDays(Program::EXPIRING_DAYS)->toDateString();
     }
 
-    public function renewPhase(string $ulid, RenewProgram $renew): void
+    public function renewPhase(string $ulid, Renew $renew): void
     {
         $program = Program::query()->with('student')->where('ulid', $ulid)->firstOrFail();
         Gate::authorize('update', $program);
@@ -301,9 +272,6 @@ new #[Title('Agenda')] class extends Component {
         unset($this->renewals, $this->events, $this->eventsByDay);
     }
 
-    /**
-     * A session scheduled in the dialog: show its day and redraw.
-     */
     #[On('appointments-scheduled')]
     public function scheduled(string $date): void
     {
@@ -356,7 +324,7 @@ new #[Title('Agenda')] class extends Component {
         abort_if($appointment === null, 404);
         Gate::authorize('delete', $appointment);
 
-        $count = app(DeleteAppointments::class)->handle($appointment, $following);
+        $count = app(Delete::class)->handle($appointment, $following);
 
         Flux::modal('appointment')->close();
         Flux::toast(variant: 'success', text: trans_choice(':count session removed.|:count sessions removed.', $count));
@@ -378,9 +346,9 @@ new #[Title('Agenda')] class extends Component {
         return array_values(array_filter(array_map(fn ($value) => AgendaLayer::tryFrom((string) $value), $this->layers)));
     }
 
-    private function personalScope(): ?int
+    private function trainerScope(): ?int
     {
-        return $this->managesTeam ? $this->personalFilter : null;
+        return $this->managesTeam ? $this->trainerFilter : null;
     }
 
     private function shift(int $direction): void
@@ -415,7 +383,6 @@ new #[Title('Agenda')] class extends Component {
 
 @php
     [$periodStart, $periodEnd] = $this->period();
-    // Phones start on the day, unless the URL chose a view.
     $phoneDefault = $modeChosen ? '' : "if (window.matchMedia('(max-width: 639px)').matches) \$wire.set('mode', 'dia')";
 @endphp
 
@@ -425,11 +392,11 @@ new #[Title('Agenda')] class extends Component {
     </x-slot:meta>
 
     <x-slot:actions>
-        @if ($this->showsPersonals)
-            <flux:select wire:model.live="personalFilter" size="sm" class="max-w-44" :aria-label="__('Personal trainer')">
-                <flux:select.option value="">{{ __('All personals') }}</flux:select.option>
-                @foreach ($this->personals as $personal)
-                    <flux:select.option :value="$personal->id">{{ $personal->name }}</flux:select.option>
+        @if ($this->showsTrainers)
+            <flux:select wire:model.live="trainerFilter" size="sm" class="max-w-44" :aria-label="__('Personal trainer')">
+                <flux:select.option value="">{{ __('All trainers') }}</flux:select.option>
+                @foreach ($this->trainers as $trainer)
+                    <flux:select.option :value="$trainer->id">{{ $trainer->name }}</flux:select.option>
                 @endforeach
             </flux:select>
         @endif
@@ -489,7 +456,7 @@ new #[Title('Agenda')] class extends Component {
                     :options="['dia' => __('Day'), 'semana' => __('Week'), 'mes' => __('Month'), 'lista' => __('List')]"
                 />
 
-                <x-aco.loading target="previous,next,today,mode,layers,personalFilter,from,to,showDay" />
+                <x-aco.loading target="previous,next,today,mode,layers,trainerFilter,from,to,showDay" />
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="{{ __('Show on the agenda') }}">
@@ -502,7 +469,7 @@ new #[Title('Agenda')] class extends Component {
             </div>
         </div>
 
-        <div wire:loading.class="opacity-60" wire:target="previous,next,today,mode,layers,personalFilter,from,to,showDay" class="transition-opacity duration-150">
+        <div wire:loading.class="opacity-60" wire:target="previous,next,today,mode,layers,trainerFilter,from,to,showDay" class="transition-opacity duration-150">
             @switch($mode)
                 @case('dia')
                     @include('pages.agenda.day')

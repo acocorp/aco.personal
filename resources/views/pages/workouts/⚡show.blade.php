@@ -21,12 +21,6 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
-/**
- * The workout builder: the workout's exercises, reordered by drag or keyboard and
- * set up in place, with the areas they train beside them. Exercises come from the
- * exercise picker (a modal with the whole catalog and its filters), each result
- * flagged when it hits a student restriction; one the student must avoid asks first.
- */
 new class extends Component {
     use BuildsWorkout, ManagesWorkoutForm;
 
@@ -39,7 +33,6 @@ new class extends Component {
     #[Locked]
     public Workout $workout;
 
-    /** Exercise waiting for confirmation because it hits an "avoid" restriction. */
     public ?string $pendingKey = null;
 
     public function mount(Student $student, Program $program, Workout $workout): void
@@ -68,8 +61,6 @@ new class extends Component {
     }
 
     /**
-     * Conflicts of one item, shaped for the item component.
-     *
      * @return list<array{name: string, severity: string, label: string, primary: bool}>
      */
     public function conflictsFor(WorkoutItem $item): array
@@ -107,7 +98,6 @@ new class extends Component {
 
         $addItem->handle($this->workout, $exercise);
 
-        // The picker stays open, so the next exercise is one click away.
         $this->reset('pendingKey');
         Flux::modal('confirm-conflict')->close();
         Flux::toast(variant: 'success', text: __(':name added to :workout.', ['name' => $exercise->name, 'workout' => $this->workout->title()]));

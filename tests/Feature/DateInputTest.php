@@ -3,10 +3,6 @@
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
 
-/**
- * A native date input shows the date in the browser's language (11/28/2026 in an
- * English Chrome), so dates are typed as dd/mm/aaaa in x-aco.date-input instead.
- */
 it('types the date as dd/mm/aaaa and keeps the value bound as Y-m-d', function () {
     $html = Blade::render('<x-aco.date-input wire:model.live="startsOn" wire:key="start" :label="$label" min="2026-01-01" required data-test="start" />', ['label' => 'Starts on']);
 

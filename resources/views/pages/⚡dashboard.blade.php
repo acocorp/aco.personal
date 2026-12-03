@@ -1,11 +1,11 @@
 <?php
 
 use App\Actions\Agenda\FindPhasesToRenew;
-use App\Actions\Programs\RenewProgram;
+use App\Actions\Programs\Renew;
 use App\Enums\AppointmentStatus;
 use App\Enums\SessionStatus;
 use App\Enums\StudentStatus;
-use App\Livewire\Concerns\InteractsWithTeamPersonals;
+use App\Livewire\Concerns\InteractsWithTrainers;
 use App\Livewire\Concerns\MarksAppointments;
 use App\Models\Appointment;
 use App\Models\Program;
@@ -23,15 +23,9 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-/**
- * The personal's day: today's sessions to run and mark, what needs them
- * (phases to renew, students without a phase or without training), the next
- * days and the latest logged workouts. Every number links to where it comes from.
- */
 new #[Title('Dashboard')] class extends Component {
-    use InteractsWithTeamPersonals, MarksAppointments;
+    use InteractsWithTrainers, MarksAppointments;
 
-    /** Items of each kind in the "needs you" list. */
     public const ATTENTION_LIMIT = 4;
 
     /**
@@ -44,8 +38,6 @@ new #[Title('Dashboard')] class extends Component {
     }
 
     /**
-     * The next six days, by day.
-     *
      * @return Collection<string, Collection<int, Appointment>>
      */
     #[Computed]
@@ -68,8 +60,6 @@ new #[Title('Dashboard')] class extends Component {
     }
 
     /**
-     * Active students with no phase at all: their training has not been planned yet.
-     *
      * @return Collection<int, Student>
      */
     #[Computed]
@@ -79,8 +69,6 @@ new #[Title('Dashboard')] class extends Component {
     }
 
     /**
-     * Workouts of current or upcoming phases that have no exercises yet.
-     *
      * @return Collection<int, Workout>
      */
     #[Computed]
@@ -90,8 +78,6 @@ new #[Title('Dashboard')] class extends Component {
     }
 
     /**
-     * Active students who trained before but not lately (Student::ABSENT_AFTER_DAYS), longest absence first.
-     *
      * @return Collection<int, Student>
      */
     #[Computed]
@@ -120,8 +106,6 @@ new #[Title('Dashboard')] class extends Component {
     }
 
     /**
-     * Totals behind the lists, which show only the first few of each.
-     *
      * @return array{students: int, week: int, withoutPhase: int, emptyWorkouts: int, absent: int}
      */
     #[Computed]
@@ -145,7 +129,7 @@ new #[Title('Dashboard')] class extends Component {
         return $this->renewals->count() + $this->counts['withoutPhase'] + $this->counts['emptyWorkouts'] + $this->counts['absent'];
     }
 
-    public function renew(string $ulid, RenewProgram $renew): void
+    public function renew(string $ulid, Renew $renew): void
     {
         $program = Program::query()->with('student')->where('ulid', $ulid)->firstOrFail();
         Gate::authorize('update', $program);
@@ -183,8 +167,7 @@ new #[Title('Dashboard')] class extends Component {
     {
         return Appointment::query()
             ->visibleTo(Auth::user())
-            // Whole student: the policy behind the row actions reads its team and personal.
-            ->with(['student', 'personal:id,name', 'session:id,appointment_id,workout_label,status'])
+            ->with(['student', 'trainer:id,name', 'session:id,appointment_id,workout_label,status'])
             ->whereBetween('starts_at', [$from, $to])
             ->orderBy('starts_at');
     }
@@ -230,7 +213,7 @@ new #[Title('Dashboard')] class extends Component {
     $done = $today->where('status', App\Enums\AppointmentStatus::Done)->count();
     $open = $today->reject(fn ($appointment) => $appointment->status === App\Enums\AppointmentStatus::Canceled);
     $attention = $this->attentionCount();
-    $showsPersonals = $this->managesTeam && $this->personals->count() > 1;
+    $showsTrainers = $this->managesTeam && $this->trainers->count() > 1;
 @endphp
 
 <x-aco.page width="wide" :title="$this->greeting()">
@@ -291,7 +274,7 @@ new #[Title('Dashboard')] class extends Component {
                 @else
                     <x-aco.rows data-test="dashboard-today">
                         @foreach ($today as $appointment)
-                            <x-agenda.session-row :appointment="$appointment" :personal="$showsPersonals" wire:key="today-{{ $appointment->ulid }}" />
+                            <x-agenda.session-row :appointment="$appointment" :trainer="$showsTrainers" wire:key="today-{{ $appointment->ulid }}" />
                         @endforeach
                     </x-aco.rows>
                 @endif

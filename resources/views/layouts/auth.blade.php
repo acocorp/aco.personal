@@ -1,4 +1,3 @@
-{{-- Sign in, sign up and account recovery: the brand, one column, nothing else to look at. --}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
     <head>

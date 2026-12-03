@@ -7,18 +7,9 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/*
- * aço.personal design system: tokens. See docs/design-system.md.
- *
- * Flux is themed only through its own extension points: the neutral `zinc`
- * scale and the `accent` colors. Everything aço.personal draws on top uses the
- * semantic tokens below (bg-canvas, bg-surface, border-line, text-ink...),
- * which switch between light and dark on their own, so views need no dark: variants.
- */
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
-    /* Neutral grays: Flux's base scale, kept free of the default blue tint. */
     --color-zinc-50: #fafafa;
     --color-zinc-100: #f5f5f5;
     --color-zinc-200: #e5e5e5;
@@ -31,24 +22,19 @@
     --color-zinc-900: #161616;
     --color-zinc-950: #0b0b0b;
 
-    /* The primary action is monochrome: near black on light, white on dark. */
     --color-accent: var(--color-neutral-800);
     --color-accent-content: var(--color-neutral-800);
     --color-accent-foreground: var(--color-white);
 
-    /* 11px labels above groups and columns. */
     --text-2xs: 0.6875rem;
     --text-2xs--line-height: 1rem;
 
-    /* One ease-out for every transition: quick to respond, soft to land. */
     --ease-fluid: cubic-bezier(0.23, 1, 0.32, 1);
 
-    /* Controls that sit on a surface (stepper, segmented thumb). */
     --shadow-raised:
         0 0 0 1px oklch(0 0 0 / 0.06),
         0 1px 2px oklch(0 0 0 / 0.06),
         0 6px 16px -6px oklch(0 0 0 / 0.12);
-    /* Floating layers: menus, drawers, the selection bar. */
     --shadow-float:
         0 0 0 1px oklch(0 0 0 / 0.06),
         0 12px 32px -8px oklch(0 0 0 / 0.18);
@@ -68,7 +54,6 @@
     --color-selected: var(--aco-selected);
     --color-focus: var(--aco-focus);
 
-    /* Status text: one step per mode, legible on every surface. */
     --color-success: var(--aco-success);
     --color-warning: var(--aco-warning);
     --color-danger: var(--aco-danger);
@@ -79,11 +64,9 @@
     :root {
         color-scheme: light;
 
-        /* Page, panels, and what sits on panels (row hovers, table heads, insets). */
         --aco-canvas: #f6f6f6;
         --aco-surface: #ffffff;
         --aco-surface-2: #f4f4f4;
-        /* Layers above the page: drawers, dialogs, the side panel as a drawer. */
         --aco-overlay: #ffffff;
         --aco-line: oklch(0 0 0 / 0.085);
         --aco-line-strong: oklch(0 0 0 / 0.15);
@@ -98,23 +81,12 @@
         --aco-danger: var(--color-red-600);
         --aco-info: var(--color-sky-700);
 
-        /*
-         * Body map (components/exercise/body-map): translucent so it reads on any surface.
-         * Neutral on purpose: red and amber already mean "avoid" and "caution" for restrictions.
-         */
         --bm-idle: oklch(0 0 0 / 0.07);
         --bm-stroke: oklch(0 0 0 / 0.3);
         --bm-secondary: oklch(0 0 0 / 0.32);
         --bm-primary: var(--color-zinc-900);
         --bm-hover: oklch(0 0 0 / 0.2);
 
-        /*
-         * Activation map (components/workout/activation-map): how many exercises of a workout
-         * train an area as a main muscle, 1, 2 and 3+, and the faintest shade for areas reached
-         * only as auxiliary. A count, not effort. Red here is a heat scale, never "avoid":
-         * the map always comes with its legend and the counts in words. Steps of about 0.12
-         * in lightness, so each level (and auxiliary against 1) reads apart in both themes.
-         */
         --am-secondary: var(--color-red-200);
         --am-1: var(--color-red-400);
         --am-2: var(--color-red-600);
@@ -147,7 +119,6 @@
         --bm-primary: var(--color-white);
         --bm-hover: oklch(1 0 0 / 0.24);
 
-        /* Brighter means more on a dark page; chroma rises with it, so 3+ is the most saturated red. */
         --am-secondary: oklch(0.33 0.06 25);
         --am-1: oklch(0.44 0.14 26);
         --am-2: oklch(0.55 0.2 27);
@@ -186,13 +157,11 @@
         -webkit-font-smoothing: antialiased;
     }
 
-    /* Search fields clear with their own button (aco/search). */
     input[type='search']::-webkit-search-cancel-button {
         appearance: none;
     }
 }
 
-/* Keyboard focus for aço.personal's own controls; Flux controls bring theirs. */
 @utility focus-ring {
     &:focus-visible {
         outline: 2px solid var(--aco-focus);
@@ -200,7 +169,6 @@
     }
 }
 
-/* Uppercase micro label above a group of fields, a column or a list. */
 @utility eyebrow {
     font-size: var(--text-2xs);
     line-height: var(--text-2xs--line-height);
@@ -210,11 +178,6 @@
     color: var(--aco-ink-subtle);
 }
 
-/*
- * Flux primitives, tuned to aço.personal's density: a tighter label and a visible
- * focus ring on text controls. Unlayered on purpose, so Flux's utilities give
- * way without !important. Keep this list short.
- */
 [data-flux-field]:not(ui-radio, ui-checkbox) {
     display: grid;
     gap: 0.5rem;
@@ -230,12 +193,10 @@
     outline-offset: 1px;
 }
 
-/* Checkbox groups laid out as a grid or a row space their options with the gap alone. */
 [data-flux-checkbox-group]:is(.grid, .flex) > [data-flux-field] {
     margin-bottom: 0;
 }
 
-/* aco/drawer and aco/dialog lay out their own header, body and footer. */
 ui-modal:is([data-aco-drawer], [data-aco-dialog]) > dialog {
     padding: 0;
     background-color: var(--aco-overlay);

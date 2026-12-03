@@ -2,9 +2,6 @@
 
 namespace App\Enums;
 
-/**
- * Difficulty level, as the gym API tags it. Many catalog exercises are untagged.
- */
 enum ExerciseLevel: string
 {
     case Beginner = 'iniciante';

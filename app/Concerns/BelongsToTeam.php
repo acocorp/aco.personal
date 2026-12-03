@@ -10,8 +10,6 @@ use Illuminate\Support\Facades\Auth;
 use LogicException;
 
 /**
- * Scopes a model to the authenticated user's current team and fills team_id on create.
- *
  * @mixin Model
  */
 trait BelongsToTeam
@@ -25,7 +23,7 @@ trait BelongsToTeam
                 return;
             }
 
-            $teamId = Auth::user()?->current_team_id;
+            $teamId = Auth::guard('web')->user()?->current_team_id;
 
             if ($teamId === null) {
                 throw new LogicException(sprintf('Cannot create %s without a team.', $model::class));

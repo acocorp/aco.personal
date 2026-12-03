@@ -15,23 +15,12 @@ use Livewire\Attributes\On;
 use Livewire\Attributes\Reactive;
 use Livewire\Component;
 
-/**
- * The exercise picker of the workout builders: the whole catalog with the same
- * search and filters as the Exercises page (muscle group, favorites, body map
- * areas, equipment, mechanic, level, sort), in a wide modal. Each result says what
- * it works and, for a student's workout, which restriction it hits. "Add" hands
- * the exercise to the builder page (exercise-picked), which adds it and asks
- * first when the student must avoid it; the modal stays open for the next one.
- * Opened with the open-exercise-picker event.
- */
 new class extends Component {
     use FiltersExerciseCatalog;
 
-    /** How many times each exercise is already in the workout, by key; follows the page. */
     #[Reactive]
     public array $inWorkout = [];
 
-    /** The student the workout is for, to flag restrictions; none for a template. */
     #[Locked]
     public ?string $studentUlid = null;
 
@@ -60,7 +49,6 @@ new class extends Component {
 
     public int $limit = ExerciseCatalog::DEFAULT_LIMIT;
 
-    /** The catalog is only searched once the picker opens. */
     public bool $ready = false;
 
     #[On('open-exercise-picker')]
@@ -80,8 +68,6 @@ new class extends Component {
     }
 
     /**
-     * The student's restrictions an exercise hits.
-     *
      * @return Collection<int, StudentRestriction>
      */
     public function conflicts(CatalogExercise $exercise): Collection
@@ -119,7 +105,6 @@ new class extends Component {
             <x-aco.segmented x-model="tab" :label="__('Panel')" :options="['results' => __('Exercises'), 'filters' => $chips ? __('Filters').' · '.count($chips) : __('Filters')]" class="w-full *:flex-1 lg:hidden" />
 
             <div class="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-                {{-- Filters: the same ones as the Exercises page. --}}
                 <div class="space-y-4 lg:sticky lg:top-0 lg:max-h-[70dvh] lg:overflow-y-auto lg:pe-2" :class="tab === 'filters' || 'max-lg:hidden'" data-test="picker-filters">
                     <x-exercise.filter-section :title="__('Muscles')" :clear="$picked ? 'area' : null">
                         <x-exercise.body-map-picker handler="toggleArea" :selected="$picked" class="mx-auto h-72" />
@@ -156,7 +141,6 @@ new class extends Component {
                     </x-exercise.filter-section>
                 </div>
 
-                {{-- Search and results. --}}
                 <div class="min-w-0 space-y-3" :class="tab === 'results' || 'max-lg:hidden'">
                     <x-aco.search
                         wire:model.live.debounce.250ms="search"

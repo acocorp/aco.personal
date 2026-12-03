@@ -9,9 +9,6 @@ use Illuminate\Support\Facades\DB;
 
 class MoveWorkout
 {
-    /**
-     * Move a workout to a zero-based position among its siblings and renumber the rest.
-     */
     public function handle(Program|ProgramTemplate $owner, int $workoutId, int $position): void
     {
         DB::transaction(function () use ($owner, $workoutId, $position) {

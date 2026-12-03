@@ -1,7 +1,3 @@
-{{--
-    A vertical history, newest first. Items are aco.timeline-item.
-    icons: the items carry icons (28px circles), so the line runs through their centre.
---}}
 @props(['icons' => false])
 
 <ol {{ $attributes->class([

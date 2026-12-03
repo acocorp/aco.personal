@@ -1,11 +1,3 @@
-{{--
-    A phase or a schedule in a list: a cover from its exercises' pictures (one, or four
-    when there are enough), the name, facts, its workouts A, B, C... with small
-    pictures, and who created it and when. The whole card opens it: href (a link)
-    or action (a Livewire call). Slots: badges (by the name), description, tags
-    (before the author) and actions (on the right, above the card's link).
-    workouts: with their items loaded. meta: facts for one line, "a · b · c".
---}}
 @props([
     'workouts',
     'title',

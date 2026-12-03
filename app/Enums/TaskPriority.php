@@ -2,10 +2,7 @@
 
 namespace App\Enums;
 
-/**
- * How urgent a task is. Backed by its rank, so ordering by it puts the most urgent last.
- */
-enum TaskPriority: int
+enum TaskPriority: int implements Toned
 {
     case Low = 1;
     case Normal = 2;
@@ -22,15 +19,12 @@ enum TaskPriority: int
         };
     }
 
-    /**
-     * Tone of the priority badge: only high and urgent call for attention.
-     */
-    public function tone(): string
+    public function tone(): Tone
     {
         return match ($this) {
-            self::Low, self::Normal => 'neutral',
-            self::High => 'warning',
-            self::Urgent => 'danger',
+            self::Low, self::Normal => Tone::Neutral,
+            self::High => Tone::Warning,
+            self::Urgent => Tone::Danger,
         };
     }
 

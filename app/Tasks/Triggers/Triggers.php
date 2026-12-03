@@ -2,9 +2,6 @@
 
 namespace App\Tasks\Triggers;
 
-/**
- * The automations the system offers. A new one is a Trigger class listed here.
- */
 class Triggers
 {
     /**

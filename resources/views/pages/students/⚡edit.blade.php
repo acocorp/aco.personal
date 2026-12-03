@@ -1,10 +1,10 @@
 <?php
 
-use App\Actions\Students\UpdateStudent;
+use App\Actions\Students\Update;
 use App\Concerns\StudentValidationRules;
 use App\Enums\StudentGoal;
-use App\Enums\StudentStatus;
-use App\Livewire\Concerns\InteractsWithTeamPersonals;
+use App\Livewire\Concerns\InteractsWithTrainers;
+use App\Livewire\Forms;
 use App\Models\Student;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
@@ -12,22 +12,13 @@ use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 new class extends Component {
-    use InteractsWithTeamPersonals, StudentValidationRules;
+    use InteractsWithTrainers, StudentValidationRules;
 
     public Student $student;
 
-    public string $name = '';
+    public Forms\Student $form;
 
-    public string $phone = '';
-
-    public string $birthDate = '';
-
-    public string $goal = '';
-
-    /** @var list<string> Ticked StudentGoal values. */
-    public array $goals = [];
-
-    public ?int $personalId = null;
+    public ?int $trainerId = null;
 
     public string $status = '';
 
@@ -36,28 +27,30 @@ new class extends Component {
         Gate::authorize('update', $student);
 
         $this->student = $student;
-        $this->name = $student->name;
-        $this->phone = (string) $student->phone;
-        $this->birthDate = (string) $student->birth_date?->toDateString();
-        $this->goal = (string) $student->goal;
-        $this->goals = $student->goals->map(fn (StudentGoal $goal) => $goal->value)->values()->all();
-        $this->personalId = $student->personal_id;
+        $this->form->name = $student->name;
+        $this->form->phone = (string) $student->phone;
+        $this->form->birthDate = (string) $student->birth_date?->toDateString();
+        $this->form->goal = (string) $student->goal;
+        $this->form->goals = $student->goals->map(fn (StudentGoal $goal) => $goal->value)->values()->all();
+        $this->trainerId = $student->trainer_id;
         $this->status = $student->status->value;
     }
 
-    public function save(UpdateStudent $updateStudent): void
+    protected function rules(): array
+    {
+        return [
+            'trainerId' => $this->trainerRules($this->student->team_id),
+            'status' => $this->studentStatusRules(),
+        ];
+    }
+
+    public function save(Update $updateStudent): void
     {
         Gate::authorize('update', $this->student);
 
-        // An invited student stays Invited until they complete the sign-up link.
-        $invited = $this->student->status === StudentStatus::Invited;
+        $validated = $this->validate();
 
-        $validated = $this->validate([
-            ...$this->studentRules($this->student->team_id, $this->goals),
-            ...($invited ? [] : ['status' => $this->studentStatusRules()]),
-        ], $this->studentMessages());
-
-        $updateStudent->handle(Auth::user(), $this->student, [...$validated, 'status' => $invited ? StudentStatus::Invited->value : $validated['status']]);
+        $updateStudent->handle(Auth::user(), $this->student, $validated);
 
         Flux::toast(variant: 'success', text: __('Student updated.'));
 
@@ -89,7 +82,7 @@ new class extends Component {
     </x-slot:context>
 
     <form wire:submit="save">
-        @include('pages.students.form-fields', ['withStatus' => $student->status !== StudentStatus::Invited])
+        @include('pages.students.form-fields', ['withStatus' => true])
 
         <x-aco.form-actions divided>
             <flux:button variant="ghost" :href="route('students.show', $student)" wire:navigate>{{ __('Cancel') }}</flux:button>

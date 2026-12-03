@@ -1,9 +1,3 @@
-{{--
-    One entry of a aco.timeline: when and by whom on top, what below.
-    strong: the dot is solid (something written, like a note), otherwise hollow (a recorded event).
-    icon: a circle with the entry's type instead of the dot (use with aco.timeline icons);
-    then the entry reads what first, with when and by whom below it.
---}}
 @props([
     'when' => null,
     'strong' => false,

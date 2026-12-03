@@ -1,9 +1,3 @@
-{{--
-    A task's facts on one wrapping line: priority when it calls for attention, the due
-    date (in red once overdue), whether it repeats, what it is about, comments,
-    files and, at the end, who does it. Needs student, program, workout and assignee
-    loaded, and comments_count and attachments_count.
---}}
 @props(['task'])
 
 @php

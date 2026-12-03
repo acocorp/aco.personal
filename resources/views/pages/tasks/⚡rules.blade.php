@@ -1,9 +1,9 @@
 <?php
 
-use App\Actions\Tasks\ReconcileTaskRules;
+use App\Actions\Tasks\ReconcileRules;
 use App\Enums\TaskAssignTo;
 use App\Enums\TaskPriority;
-use App\Livewire\Concerns\InteractsWithTeamPersonals;
+use App\Livewire\Concerns\InteractsWithTrainers;
 use App\Models\TaskRule;
 use App\Tasks\Triggers\Triggers;
 use Flux\Flux;
@@ -14,13 +14,8 @@ use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
-/**
- * The team's automations: what opens a task on its own (a phase ending, a student
- * absent), the task it opens, for whom and due when. Everyone sees them; owners and
- * admins switch them on and off, edit, add and delete them, and can run them now.
- */
 new class extends Component {
-    use InteractsWithTeamPersonals;
+    use InteractsWithTrainers;
 
     public ?string $editingUlid = null;
 
@@ -35,7 +30,7 @@ new class extends Component {
 
     public int $priority = 2;
 
-    public string $assignTo = 'personal';
+    public string $assignTo = 'trainer';
 
     public string $assigneeId = '';
 
@@ -102,9 +97,6 @@ new class extends Component {
         Flux::modal('rule-form')->show();
     }
 
-    /**
-     * A new rule starts from its trigger's suggested task.
-     */
     public function updatedTrigger(): void
     {
         if ($this->editingUlid === null) {
@@ -117,7 +109,7 @@ new class extends Component {
         $rule = $this->editingUlid ? TaskRule::query()->where('ulid', $this->editingUlid)->firstOrFail() : null;
         Gate::authorize($rule ? 'update' : 'create', $rule ?? TaskRule::class);
 
-        $members = $this->personals->pluck('id')->all();
+        $members = $this->trainers->pluck('id')->all();
 
         $this->validate([
             'trigger' => ['required', Rule::in(array_keys(Triggers::all()))],
@@ -182,7 +174,7 @@ new class extends Component {
         Flux::toast(variant: 'success', text: __('Automation deleted. Tasks it opened stay as they are.'));
     }
 
-    public function runNow(ReconcileTaskRules $reconcile): void
+    public function runNow(ReconcileRules $reconcile): void
     {
         Gate::authorize('create', TaskRule::class);
 
@@ -314,7 +306,7 @@ new class extends Component {
                 @if ($assignTo === App\Enums\TaskAssignTo::Member->value)
                     <flux:select wire:model="assigneeId" :label="__('Team member')" data-test="rule-assignee">
                         <flux:select.option value="">{{ __('Pick someone') }}</flux:select.option>
-                        @foreach ($this->personals as $member)
+                        @foreach ($this->trainers as $member)
                             <flux:select.option :value="(string) $member->id">{{ $member->name }}</flux:select.option>
                         @endforeach
                     </flux:select>

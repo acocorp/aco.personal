@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\ProfileTemplates\ApplyProfileTemplate;
+use App\Actions\ProfileTemplates\Apply;
 use App\Actions\ProfileTemplates\StudentTagName;
 use App\Models\ProfileTemplate;
 use App\Models\Student;
@@ -25,7 +25,7 @@ new class extends Component {
         $this->templateId = $student->profile_template_id;
     }
 
-    public function applyTemplate(ApplyProfileTemplate $apply): void
+    public function applyTemplate(Apply $apply): void
     {
         Gate::authorize('update', $this->student);
 
@@ -86,7 +86,6 @@ new class extends Component {
     $canEdit = auth()->user()->can('update', $student);
 @endphp
 
-{{-- One surface, two blocks: the profile (applied from a template) and the student's tags. --}}
 <x-aco.section :title="__('Profile and tags')">
     <div class="divide-y divide-line rounded-lg border border-line bg-surface">
         <div class="space-y-2 p-4">
@@ -122,7 +121,6 @@ new class extends Component {
             </div>
 
             @if ($canEdit)
-                {{-- Form and error in one block, so the empty error takes no space of its own. --}}
                 <div>
                     <form wire:submit="addTag" class="flex gap-2">
                         <flux:input wire:model="newTag" :aria-label="__('Add tag')" :placeholder="__('Add a tag, e.g., prefers mornings')" :maxlength="App\Actions\ProfileTemplates\StudentTagName::MAX_LENGTH" class="min-w-0 flex-1" data-test="tag-input" />

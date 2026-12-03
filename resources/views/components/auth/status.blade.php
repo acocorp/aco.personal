@@ -1,4 +1,3 @@
-{{-- A confirmation from the server (reset link sent, and so on). --}}
 @props(['status'])
 
 @if ($status)
