@@ -42,7 +42,7 @@
 </x-aco.form-section>
 
 <x-aco.form-section :title="__('Initial context')" :description="__('What you already know. The rest comes as you train them.')">
-    <x-student.goal-picker />
+    <x-student.goal-picker :label="__('Goals')" />
 
     <flux:textarea
         wire:model="form.goal"
