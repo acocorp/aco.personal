@@ -106,18 +106,19 @@ aparece quando o conteúdo precisa dela.
 | `dialog` | confirmações e formulários curtos (Flux modal); `size="xl"` é o modal de trabalho largo (tela cheia no celular), usado pelo seletor de exercícios |
 | `side-panel` | contexto ao lado (filtros, dados do aluno): coluna fixa ≥lg, gaveta abaixo |
 | `form-section` + `form-actions` | formulário longo em seções; ações no fim (fixas no celular) |
-| `steps` | andamento de um formulário em passos ("Passo 2 de 5" e a barra); ver Formulário em passos |
+| `steps` + `step` | formulário em passos: `steps` é o andamento ("Passo 2 de 5" e a barra), `step` é um passo (título, campos, Voltar ou Cancelar, Continuar ou o envio); ver Formulário em passos |
 | `new-password` | senha nova: "Sugerir uma senha" gera uma legível, mostra para copiar e leva o usuário (`username`) junto para o aparelho salvar; a página dispara `password-saved` quando a conta existe ([ADR-005](../ADR.md)) |
 | `confirm-dialog` | a confirmação do app (ver abaixo), renderizada uma vez pelo layout |
 | `timeline` + `timeline-item` | histórico (notas fortes, eventos vazados); `icons` + `icon` trocam o ponto por um círculo com o tipo do evento (notas e alterações do aluno) |
 | `date-tile` | a data puxando a linha de uma lista datada (dia da semana sobre dd/mm): treinos realizados, atendimentos |
 | `date-input` | campo de data: digita dd/mm/aaaa, botão (ou Alt + ↓) abre o calendário; `wire:model` continua Y-m-d, `min`/`max` limitam o calendário. Nunca `type="date"` nem `type="time"`: seguem o idioma do navegador (11/28/2026, 07:00 AM num Chrome em inglês). Horário é `flux:input mask="99:99"` (`DateInputTest`) |
-| `turnstile` | captcha do Cloudflare Turnstile nas telas públicas (login, cadastro e esqueci senha do personal; login e cadastro do aluno), validado pela regra `Turnstile`. Em formulário comum o widget manda `cf-turnstile-response`; com `wire:model` o token vai para a propriedade, que o componente zera depois de validar (cada token vale uma vez) e o widget gera outro |
+| `turnstile` | captcha do Cloudflare Turnstile nas telas públicas (login, cadastro e esqueci senha do personal; login do aluno), validado pela regra `Turnstile`. Em formulário comum o widget manda `cf-turnstile-response`; com `wire:model` o token vai para a propriedade, que o componente zera depois de validar (cada token vale uma vez) e o widget gera outro |
 | `stepper`, `reorder-list`, `reorder-handle` | portados do ui-lab (ver abaixo) |
 | `workout.activation-map` | boneco de um treino: tom por quantidade de exercícios com a área como principal (1, 2, 3+), auxiliar à parte e mais fraco; toque ou hover mostra os exercícios, chips repetem em texto |
 | `workout.exercise-list` | exercícios de um treino só para leitura (quem não edita, páginas públicas) |
 | `workout.phase-card` | uma fase ou um cronograma numa lista: capa com as fotos dos exercícios, treinos A/B/C com miniaturas, quem criou (avatar e nome) e 📅 data de criação; o card todo abre (`href` ou `action`), ações à direita |
 | `task.card` | uma tarefa no quadro: arrasta entre colunas (`wire:sort` com `wire:sort:group`), clique abre, menu move sem arrastar (teclado e celular) |
+| `student.share-link` | o link do aluno para copiar, com "Enviar pelo WhatsApp" (só se o telefone é WhatsApp) e "Enviar por e-mail" e a mensagem pronta; no perfil e no fim do cadastro do aluno |
 | `task.meta` | fatos da tarefa numa linha: prioridade alta/urgente, prazo (vermelho se atrasada), repetição, aluno/fase/treino, comentários, arquivos e o responsável |
 | `livewire:exercise-picker` | seletor de exercícios dos montadores de treino: o catálogo com a busca e os filtros da aba Exercícios (`FiltersExerciseCatalog`), num `dialog` xl; "Adicionar" manda `exercise-picked` para a página |
 | `nav-item`, `user-menu`, `brand`, `logo-mark` | casca |
@@ -136,13 +137,14 @@ Gavetas e diálogos que mais de uma aba abre ficam **fora das abas**, no nível 
 
 ### Formulário em passos
 
-Formulário público com muitas perguntas vira passos, uma ideia por passo (cadastro pelo link):
-`aco.steps` em cima, título do passo em `h2` com uma linha de descrição, e `form-actions` com
-Voltar (ghost, `me-auto`) e Continuar (primário; Enviar no último). Cada passo é um `<form>`
-com `wire:key` próprio, então entra com a transição `starting:`. O servidor guarda o passo
-(`#[Locked]`), valida só os campos dele antes de avançar e, se o envio final falhar, volta
-para o passo do primeiro erro. Pergunta de sim ou não com "não" sem desdobramento avança
-sozinha ao marcar "não".
+Formulário com muitas perguntas vira passos, uma ideia por passo (novo aluno, link do aluno):
+`aco.steps` em cima e um `aco.step` por vez, com o título do passo, os campos e as ações:
+Voltar (ou Cancelar no primeiro) e Continuar, ou o envio no último. Cada `aco.step` é um `<form>`
+com `wire:key` próprio, então entra com a transição `starting:`. A página usa
+`App\Livewire\Concerns\WithSteps`: diz os campos de cada passo em `steps()`, guarda o passo
+(`#[Locked]`), valida só os campos dele antes de avançar (`advance()`) e, se o envio final
+falhar, volta para o passo do primeiro erro (`backTo()`). Pergunta de sim ou não com "não" sem
+desdobramento avança sozinha ao marcar "não".
 
 ### Confirmação
 

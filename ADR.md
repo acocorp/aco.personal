@@ -60,7 +60,7 @@ A licença fica em `NOTICE`.
 
 ### Contexto
 
-O cadastro do aluno pelo link pede uma senha, e o aluno entra depois só com o WhatsApp e ela. O Flux não sugere senha, e o `Str::password()` do Laravel mistura maiúsculas, minúsculas e símbolos, ruim de digitar no celular. O navegador só oferece salvar quando reconhece o par usuário e senha, e o formulário do Livewire não navega ao enviar.
+O cadastro do aluno pelo link dele pede uma senha, e o aluno entra depois com o WhatsApp, o telefone ou o e-mail e ela. O Flux não sugere senha, e o `Str::password()` do Laravel mistura maiúsculas, minúsculas e símbolos, ruim de digitar no celular. O navegador só oferece salvar quando reconhece o par usuário e senha, e o formulário do Livewire não navega ao enviar.
 
 ### Decisão
 
