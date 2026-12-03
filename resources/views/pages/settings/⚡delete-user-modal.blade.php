@@ -30,13 +30,19 @@ new class extends Component {
     focusable
 >
     <form method="POST" wire:submit="deleteUser">
-        <flux:input wire:model="password" :label="__('Password')" type="password" viewable />
+        @if (auth()->user()->hasPassword())
+            <flux:input wire:model="password" :label="__('Password')" type="password" viewable />
+        @else
+            <x-aco.alert tone="warning" data-test="delete-user-needs-password">{{ __('You sign in with Google. Create a password in Security first, then use it here.') }}</x-aco.alert>
+        @endif
 
         <x-aco.form-actions>
             <flux:modal.close>
                 <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
             </flux:modal.close>
-            <flux:button variant="danger" type="submit" data-test="confirm-delete-user-button">{{ __('Delete account') }}</flux:button>
+            @if (auth()->user()->hasPassword())
+                <flux:button variant="danger" type="submit" data-test="confirm-delete-user-button">{{ __('Delete account') }}</flux:button>
+            @endif
         </x-aco.form-actions>
     </form>
 </x-aco.dialog>

@@ -8,6 +8,8 @@
             <x-auth.invitation :invitation="$teamInvitation" :action="__('Register')" />
         @endif
 
+        <x-auth.google :separator="__('Or sign up with email')" />
+
         <form method="POST" action="{{ route('register.store') }}" class="flex flex-col gap-6">
             @csrf
             <flux:input
