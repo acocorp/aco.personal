@@ -1288,7 +1288,7 @@
     "Health consent confirmed when adding the student": "Consentimento de saúde confirmado no cadastro do aluno",
     "Signed up on your sign-up link": "Cadastrou-se pelo seu link de cadastro",
     "Your WhatsApp is how :trainer reaches you.": "É pelo WhatsApp que :trainer vai falar com você.",
-    "Too many sign-ups from this connection. Try again in :minutes min.": "Muitos cadastros a partir desta conexão. Tente de novo em :minutes min.",
+    "Too many tries from this connection. Try again in :minutes min.": "Muitas tentativas a partir desta conexão. Tente de novo em :minutes min.",
     "Sign-up with :trainer": "Cadastro com :trainer",
     "Sign up to train with :trainer": "Cadastre-se para treinar com :trainer",
     "Tell a bit about you. It takes a minute.": "Conte um pouco sobre você. Leva um minuto.",

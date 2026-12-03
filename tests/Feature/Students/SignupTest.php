@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
@@ -443,6 +444,7 @@ describe('the sign-up page', function () {
 
         foreach (range(1, 10) as $i) {
             signUp($code, ['name' => 'Aluno '.$i])->assertHasNoErrors();
+            $this->travel(61)->seconds();
         }
 
         signUp($code, ['name' => 'Aluno 11'])
@@ -450,6 +452,54 @@ describe('the sign-up page', function () {
             ->assertSeeHtml('data-test="signup-throttled"');
 
         expect(Student::query()->withoutGlobalScopes()->count())->toBe(10);
+    });
+
+    it('stops a connection that keeps sending, before asking Cloudflare about the captcha', function () {
+        $code = signupCodeOf($this->trainer);
+        Auth::logout();
+
+        $send = fn () => signupAt($code, 'password')
+            ->set('form.password', 'senha-forte-1')
+            ->set('form.captcha', 'turnstile-token')
+            ->call('save');
+
+        turnstile(passes: false);
+
+        foreach (range(1, 10) as $i) {
+            $send()->assertHasErrors(['form.captcha']);
+        }
+
+        $send()
+            ->assertHasErrors(['form'])
+            ->assertSeeHtml('data-test="signup-throttled"');
+
+        Http::assertSentCount(10);
+        expect(Student::query()->withoutGlobalScopes()->count())->toBe(0);
+
+        $this->travel(61)->seconds();
+        $send()->assertHasErrors(['form.captcha'])->assertDontSeeHtml('data-test="signup-throttled"');
+
+        Http::assertSentCount(11);
+    });
+
+    it('stops a connection that keeps going through the steps', function () {
+        $code = signupCodeOf($this->trainer);
+        Auth::logout();
+
+        $page = Livewire::test('pages::shared.signup', ['code' => $code]);
+
+        foreach (range(1, 60) as $i) {
+            $page->call('next')->assertHasErrors(['form.name']);
+        }
+
+        $page->set('form.name', 'João Silva')
+            ->set('form.phone', '(11) 98888-7777')
+            ->call('next')
+            ->assertSeeHtml('data-test="signup-throttled"')
+            ->assertSet('step', 'about');
+
+        $this->travel(61)->seconds();
+        $page->call('next')->assertHasNoErrors()->assertSet('step', 'goals');
     });
 });
 

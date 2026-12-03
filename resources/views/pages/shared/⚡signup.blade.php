@@ -17,6 +17,10 @@ use Livewire\Component;
 new class extends Component {
     public const SIGNUPS_PER_HOUR = 10;
 
+    public const SENDS_PER_MINUTE = 10;
+
+    public const STEPS_PER_MINUTE = 60;
+
     #[Locked]
     public string $code = '';
 
@@ -56,6 +60,10 @@ new class extends Component {
 
     public function next(): void
     {
+        if ($this->throttled('steps', self::STEPS_PER_MINUTE, 60)) {
+            return;
+        }
+
         $this->form->validate($this->form->rulesOf($this->step), $this->messages());
         $this->step = Forms\Signup::move($this->step, 1);
     }
@@ -74,7 +82,7 @@ new class extends Component {
 
     public function save(SignUp $signUpStudent, SignIn $signInStudent): void
     {
-        if ($this->state !== 'open') {
+        if ($this->state !== 'open' || $this->throttled('sends', self::SENDS_PER_MINUTE, 60)) {
             return;
         }
 
@@ -88,15 +96,9 @@ new class extends Component {
             $this->form->captcha = '';
         }
 
-        $key = 'student-signup:'.request()->ip();
-
-        if (RateLimiter::tooManyAttempts($key, self::SIGNUPS_PER_HOUR)) {
-            $this->addError('form', __('Too many sign-ups from this connection. Try again in :minutes min.', ['minutes' => (int) ceil(RateLimiter::availableIn($key) / 60)]));
-
+        if ($this->throttled('signups', self::SIGNUPS_PER_HOUR, 3600)) {
             return;
         }
-
-        RateLimiter::hit($key, 3600);
 
         $this->form->password = '';
 
@@ -117,6 +119,21 @@ new class extends Component {
         }
 
         $this->state = $student === null ? 'closed' : 'sent';
+    }
+
+    private function throttled(string $limit, int $max, int $seconds): bool
+    {
+        $key = 'student-signup-'.$limit.':'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($key, $max)) {
+            $this->addError('form', __('Too many tries from this connection. Try again in :minutes min.', ['minutes' => (int) ceil(RateLimiter::availableIn($key) / 60)]));
+
+            return true;
+        }
+
+        RateLimiter::hit($key, $seconds);
+
+        return false;
     }
 
     /**
