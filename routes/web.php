@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\GoogleController;
 use App\Http\Controllers\SharedLinkController;
 use App\Http\Controllers\StudentLogoutController;
 use App\Http\Controllers\TaskAttachmentController;
@@ -21,6 +22,16 @@ Route::middleware(['throttle:60,1', PrivateLinkHeaders::class])
         Route::get('t/{token}', [SharedLinkController::class, 'workout'])->name('shared.workout');
         Route::livewire('cadastro/{code}', 'pages::shared.signup')->name('shared.signup');
         Route::livewire('autorizar/{token}', 'pages::shared.consent')->name('shared.consent');
+    });
+
+Route::middleware('throttle:10,1')
+    ->prefix('auth/google')
+    ->name('google.')
+    ->controller(GoogleController::class)
+    ->group(function () {
+        Route::get('/', 'login')->middleware('guest')->name('login');
+        Route::get('connect', 'connect')->middleware('auth')->name('connect');
+        Route::get('callback', 'callback')->name('callback');
     });
 
 Route::prefix('aluno')

@@ -20,6 +20,15 @@ new #[Title('Security settings')] class extends Component {
     public string $password = '';
     public string $password_confirmation = '';
 
+    #[Locked]
+    public bool $hasPassword;
+
+    #[Locked]
+    public bool $googleConnected;
+
+    #[Locked]
+    public bool $canUseGoogle;
+
     public bool $canManageTwoFactor;
 
     public bool $twoFactorEnabled;
@@ -42,6 +51,9 @@ new #[Title('Security settings')] class extends Component {
 
     public function mount(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void
     {
+        $this->hasPassword = auth()->user()->hasPassword();
+        $this->googleConnected = auth()->user()->google_id !== null;
+        $this->canUseGoogle = filled(config('services.google.client_id'));
         $this->canManageTwoFactor = Features::canManageTwoFactorAuthentication();
 
         if ($this->canManageTwoFactor) {
@@ -64,7 +76,7 @@ new #[Title('Security settings')] class extends Component {
     {
         try {
             $validated = $this->validate([
-                'current_password' => $this->currentPasswordRules(),
+                ...$this->hasPassword ? ['current_password' => $this->currentPasswordRules()] : [],
                 'password' => $this->passwordRules(),
             ]);
         } catch (ValidationException $e) {
@@ -79,7 +91,23 @@ new #[Title('Security settings')] class extends Component {
 
         $this->reset('current_password', 'password', 'password_confirmation');
 
-        Flux::toast(variant: 'success', text: __('Password updated.'));
+        Flux::toast(variant: 'success', text: $this->hasPassword ? __('Password updated.') : __('Password created.'));
+
+        $this->hasPassword = true;
+    }
+
+    public function disconnectGoogle(): void
+    {
+        if (! $this->hasPassword) {
+            $this->addError('google', __('Create a password before disconnecting Google, or you will have no way to sign in.'));
+
+            return;
+        }
+
+        Auth::user()->forceFill(['google_id' => null])->save();
+        $this->googleConnected = false;
+
+        Flux::toast(variant: 'success', text: __('Google disconnected.'));
     }
 
     public function loadPasskeys(): void
@@ -159,9 +187,14 @@ new #[Title('Security settings')] class extends Component {
         </x-aco.alert>
     @endif
 
-    <x-aco.panel :title="__('Update password')" :description="__('Ensure your account is using a long, random password to stay secure')">
+    <x-aco.panel
+        :title="$hasPassword ? __('Update password') : __('Create a password')"
+        :description="$hasPassword ? __('Ensure your account is using a long, random password to stay secure') : __('You sign in with Google. A password lets you sign in without it too.')"
+    >
         <form method="POST" wire:submit="updatePassword" id="password-form" class="space-y-5">
-            <flux:input wire:model="current_password" :label="__('Current password')" type="password" required autocomplete="current-password" viewable />
+            @if ($hasPassword)
+                <flux:input wire:model="current_password" :label="__('Current password')" type="password" required autocomplete="current-password" viewable />
+            @endif
             <flux:input
                 wire:model="password"
                 :label="__('New password')"
@@ -247,6 +280,27 @@ new #[Title('Security settings')] class extends Component {
                 <div class="border-t border-line p-4">
                     <x-passkey-registration />
                 </div>
+            </div>
+        </x-aco.panel>
+    @endif
+
+    @if ($canUseGoogle || $googleConnected)
+        <x-aco.panel :title="__('Google')" :description="__('Sign in with your Google account, without typing a password.')">
+            <div class="space-y-3 text-sm" data-test="google-panel">
+                @if ($googleConnected)
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <x-aco.badge tone="success" icon="check-circle" size="md">{{ __('Connected') }}</x-aco.badge>
+                        <flux:button size="sm" wire:click="disconnectGoogle" wire:aco-confirm="{{ __('Disconnect Google? You will sign in with your email and password.') }}" data-confirm-label="{{ __('Disconnect') }}" :disabled="! $hasPassword" data-test="google-disconnect">{{ __('Disconnect') }}</flux:button>
+                    </div>
+
+                    @unless ($hasPassword)
+                        <p class="text-ink-muted">{{ __('Create a password before disconnecting Google, or you will have no way to sign in.') }}</p>
+                    @endunless
+
+                    <flux:error name="google" />
+                @else
+                    <x-auth.google route="google.connect" :label="__('Connect Google')" size="sm" />
+                @endif
             </div>
         </x-aco.panel>
     @endif

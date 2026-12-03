@@ -60,11 +60,9 @@
                 <p x-show="error" x-text="error" x-cloak class="text-center text-sm text-danger"></p>
             </div>
 
-            <div class="my-6 flex items-center gap-3 text-2xs font-medium tracking-wide text-ink-subtle uppercase">
-                <span class="h-px flex-1 bg-line"></span>
-                {{ $separator }}
-                <span class="h-px flex-1 bg-line"></span>
-            </div>
+            @if ($separator)
+                <x-auth.separator>{{ $separator }}</x-auth.separator>
+            @endif
         </div>
     </template>
 </div>

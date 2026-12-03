@@ -8,7 +8,10 @@
             <x-auth.invitation :invitation="$teamInvitation" :action="__('Log in')" />
         @endif
 
-        <x-passkey-verify />
+        <div class="grid gap-2">
+            <x-auth.google />
+            <x-passkey-verify />
+        </div>
 
         <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-6">
             @csrf

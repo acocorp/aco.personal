@@ -29,3 +29,13 @@ O aço.personal guarda dados de saúde de alunos. As regras abaixo explicam por 
 ## Códigos de cadastro
 
 - O alfabeto do código de cadastro (`Membership`) evita caracteres parecidos (0/o, 1/l/i). Com 10 caracteres (cerca de 50 bits), ele só é seguro atrás do throttle da rota.
+
+## Login do personal
+
+- A 2FA por app autenticador é obrigatória para entrar no app (`RequireTwoFactor`); sem ela, o personal só chega às configurações. Passkey não substitui o código: o login com senha só pede o código do app, então quem tivesse só passkey entraria com um fator.
+- O captcha (Cloudflare Turnstile) falha fechado: sem chave, sem token, token recusado ou Cloudflare fora do ar, o formulário não passa (`Turnstile`). Cobre login, cadastro e esqueci a senha do personal (`VerifyTurnstile`) e o login e o cadastro do aluno. O token vale uma verificação; as telas Livewire o zeram depois de validar.
+- O login com Google só confia no e-mail que o Google marca como confirmado (`Users\FromGoogle`):
+  - Conta nova nasce com o e-mail verificado e sem senha. Ela confirma identidade pelo Google nas telas que pedem senha e só desconecta o Google depois de criar uma senha.
+  - Conta existente com o mesmo e-mail é ligada ao Google só se o e-mail dela já foi confirmado. Uma conta nunca confirmada pode ter sido criada por outra pessoa com o e-mail da vítima; ligar o Google a ela daria a essa pessoa uma conta verificada.
+  - Quem já tem 2FA passa pelo desafio do código depois do Google, como no login com senha.
+  - Ligar o Google a uma conta logada exige senha confirmada há pouco (`GoogleController`); confirmar com o Google só vale para a conta do Google já ligada. Assim uma sessão roubada não liga o Google de outra pessoa para passar pela confirmação de senha.
