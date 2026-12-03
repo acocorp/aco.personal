@@ -188,6 +188,19 @@
     line-height: 1.25;
 }
 
+[data-flux-legend] {
+    display: flex;
+    align-items: center;
+    font-size: var(--text-sm);
+    line-height: 1.25;
+}
+
+:is([data-flux-field]:has(> * :is(input, textarea, select):required) > [data-flux-label], [data-required] > [data-flux-legend])::after {
+    content: "*" / "";
+    margin-inline-start: 0.25rem;
+    color: var(--aco-danger);
+}
+
 :is(input, textarea, select)[data-flux-control]:focus-visible {
     outline: 2px solid var(--aco-focus);
     outline-offset: 1px;

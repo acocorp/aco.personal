@@ -23,6 +23,18 @@ enum StudentGoal: string
         };
     }
 
+    public function icon(): string
+    {
+        return match ($this) {
+            self::LoseWeight => 'fire',
+            self::GainMuscle => 'dumbbell',
+            self::Conditioning => 'bolt',
+            self::Health => 'heart',
+            self::QualityOfLife => 'sun',
+            self::Other => 'ellipsis-horizontal',
+        };
+    }
+
     /**
      * @param  array<int, string>  $values
      * @return list<string>

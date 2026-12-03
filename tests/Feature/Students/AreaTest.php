@@ -65,12 +65,27 @@ function accessLinkParts(string $url): array
 }
 
 describe('signing in', function () {
+    it('signs in with the e-mail, typed any way, when the student has one', function () {
+        $student = studentWithAccess($this->trainer, ['phone' => null, 'email' => 'joao@example.com']);
+        Auth::logout();
+
+        Livewire::test('pages::student.login')
+            ->set('contact', ' Joao@Example.COM ')
+            ->set('password', 'senha-forte-1')
+            ->set('captcha', turnstile())
+            ->call('login')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('student.home'));
+
+        expect(auth('student')->id())->toBe($student->id);
+    });
+
     it('signs in with the WhatsApp, typed any way, and the password', function () {
         $student = studentWithAccess($this->trainer);
         Auth::logout();
 
         Livewire::test('pages::student.login')
-            ->set('phone', '+55 11 98888-7777')
+            ->set('contact', '+55 11 98888-7777')
             ->set('password', 'senha-forte-1')
             ->set('captcha', turnstile())
             ->call('login')
@@ -86,7 +101,7 @@ describe('signing in', function () {
         Auth::logout();
 
         Livewire::test('pages::student.login')
-            ->set('phone', '(11) 98888-7777')
+            ->set('contact', '(11) 98888-7777')
             ->set('password', 'senha-forte-1')
             ->set('captcha', turnstile(passes: false))
             ->call('login')
@@ -102,7 +117,7 @@ describe('signing in', function () {
 
         foreach (range(1, 5) as $try) {
             Livewire::test('pages::student.login')
-                ->set('phone', '(11) 98888-7777')
+                ->set('contact', '(11) 98888-7777')
                 ->set('password', 'errada-'.$try)
                 ->set('captcha', turnstile())
                 ->call('login')
@@ -111,11 +126,11 @@ describe('signing in', function () {
         }
 
         Livewire::test('pages::student.login')
-            ->set('phone', '(11) 98888-7777')
+            ->set('contact', '(11) 98888-7777')
             ->set('password', 'senha-forte-1')
             ->set('captcha', turnstile())
             ->call('login')
-            ->assertHasErrors(['phone']);
+            ->assertHasErrors(['contact']);
 
         expect(auth('student')->check())->toBeFalse();
     });
@@ -128,7 +143,7 @@ describe('signing in', function () {
 
         foreach (['(11) 91111-1111', '(11) 92222-2222', '(11) 93333-3333'] as $phone) {
             Livewire::test('pages::student.login')
-                ->set('phone', $phone)
+                ->set('contact', $phone)
                 ->set('password', 'senha-forte-1')
                 ->set('captcha', turnstile())
                 ->call('login')
@@ -146,7 +161,7 @@ describe('signing in', function () {
         Auth::logout();
 
         Livewire::test('pages::student.login')
-            ->set('phone', '(11) 98888-7777')
+            ->set('contact', '(11) 98888-7777')
             ->set('password', 'senha-forte-1')
             ->set('captcha', turnstile())
             ->call('login')
@@ -254,7 +269,7 @@ describe('the area', function () {
 });
 
 describe('the access link', function () {
-    it('is created on the profile, and lets the student set their password once', function () {
+    it('is created on the profile, and opens the sign-up once', function () {
         $student = Student::factory()->ownedBy($this->trainer)->create(['name' => 'João Silva', 'phone' => '(11) 98888-7777']);
 
         $panel = Livewire::test('pages::students.access-panel', ['student' => $student])
@@ -267,14 +282,21 @@ describe('the access link', function () {
         expect($ulid)->toBe($student->ulid);
         Auth::logout();
 
-        Livewire::test('pages::student.access', ['student' => $ulid, 'token' => $token])
+        $page = Livewire::test('pages::student.access', ['student' => $ulid, 'token' => $token])
             ->assertSee('Hi, João!')
-            ->assertSet('phone', '(11) 98888-7777')
-            ->set('phone', '(11) 97777-6666')
-            ->set('password', 'minha-senha-1')
+            ->assertSeeHtml('data-test="step-about"')
+            ->set('form.phone', '(11) 97777-6666')
+            ->set('form.consent', true)
+            ->set('form.injuries', 'no');
+
+        foreach (range(1, 4) as $i) {
+            $page->call('next')->assertHasNoErrors();
+        }
+
+        $page->set('form.password', 'minha-senha-1')
             ->call('save')
             ->assertHasNoErrors()
-            ->assertRedirect(route('student.home'));
+            ->assertSeeHtml('data-test="access-sent"');
 
         $student = Student::query()->withoutGlobalScopes()->findOrFail($student->id);
         expect($student->hasAccess())->toBeTrue()
@@ -302,20 +324,23 @@ describe('the access link', function () {
         [$ulid, $token] = accessLinkParts($second);
         Livewire::test('pages::student.access', ['student' => $ulid, 'token' => $token])
             ->assertSee('Create a new password to see your workouts again.')
-            ->set('password', 'nova-senha-22')
-            ->call('save')
-            ->assertHasNoErrors();
+            ->assertSee('You sign in with (11) 98888-7777.')
+            ->set('form.password', 'nova-senha-22')
+            ->call('renew')
+            ->assertHasNoErrors()
+            ->assertSeeHtml('data-test="access-sent"')
+            ->assertDispatched('password-saved');
         Auth::guard('student')->logout();
 
         Livewire::test('pages::student.login')
-            ->set('phone', '(11) 98888-7777')
+            ->set('contact', '(11) 98888-7777')
             ->set('password', 'senha-forte-1')
             ->set('captcha', turnstile())
             ->call('login')
             ->assertHasErrors(['password']);
 
         Livewire::test('pages::student.login')
-            ->set('phone', '(11) 98888-7777')
+            ->set('contact', '(11) 98888-7777')
             ->set('password', 'nova-senha-22')
             ->set('captcha', turnstile())
             ->call('login')

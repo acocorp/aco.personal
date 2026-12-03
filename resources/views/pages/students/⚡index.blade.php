@@ -114,7 +114,6 @@ new #[Title('Students')] class extends Component {
 
 <x-aco.page :title="__('Students')" :description="__('Everyone you train, with their context in one place.')">
     <x-slot:actions>
-        <livewire:pages::students.signup-link />
         @can('create', App\Models\Student::class)
             <flux:button variant="primary" icon="plus" size="sm" :href="route('students.create')" wire:navigate data-test="new-student-button">
                 {{ __('Add student') }}
@@ -150,7 +149,7 @@ new #[Title('Students')] class extends Component {
             <x-aco.empty-state
                 :icon="$filtered ? 'magnifying-glass' : 'users'"
                 :title="$filtered ? __('No students match your search.') : __('No students yet.')"
-                :description="$filtered ? __('Try another name, or clear the filters.') : __('Add your first student, or share your sign-up link and let them fill it in.')"
+                :description="$filtered ? __('Try another name, or clear the filters.') : __('Add your first student, then send them their link to finish the sign-up.')"
                 data-test="students-empty"
             >
                 <x-slot:actions>
@@ -158,7 +157,6 @@ new #[Title('Students')] class extends Component {
                         <flux:button size="sm" wire:click="clearFilters">{{ __('Clear filters') }}</flux:button>
                     @else
                         @can('create', App\Models\Student::class)
-                            <flux:button size="sm" icon="link" x-on:click="$dispatch('open-signup-link')">{{ __('Sign-up link') }}</flux:button>
                             <flux:button size="sm" variant="primary" icon="plus" :href="route('students.create')" wire:navigate>{{ __('Add student') }}</flux:button>
                         @endcan
                     @endif

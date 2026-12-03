@@ -26,7 +26,9 @@ trait StudentValidationRules
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30', new PhoneNumber],
+            'phone' => ['nullable', 'required_without:email', 'string', 'max:30', new PhoneNumber],
+            'whatsapp' => ['boolean'],
+            'email' => ['nullable', 'string', 'email', 'max:255'],
             'birthDate' => ['nullable', 'date', 'after:1900-01-01', 'before:today'],
             'goals' => ['array'],
             'goals.*' => [Rule::enum(StudentGoal::class)],
@@ -39,7 +41,10 @@ trait StudentValidationRules
      */
     protected function studentMessages(): array
     {
-        return ['goal.required' => __('Tell what the other goal is.')];
+        return [
+            'goal.required' => __('Tell what the other goal is.'),
+            'phone.required_without' => __('Add a phone or an e-mail.'),
+        ];
     }
 
     /**

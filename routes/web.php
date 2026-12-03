@@ -8,19 +8,17 @@ use App\Http\Middleware\AuthenticateStudent;
 use App\Http\Middleware\EnsureTeamMembership;
 use App\Http\Middleware\PrivateLinkHeaders;
 use App\Http\Middleware\RequireTwoFactor;
-use App\Models\Membership;
 use App\Models\ShareLink;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 
 Route::middleware(['throttle:60,1', PrivateLinkHeaders::class])
-    ->where(['token' => ShareLink::TOKEN_PATTERN, 'letter' => '[A-Z]', 'code' => Membership::SIGNUP_CODE_PATTERN])
+    ->where(['token' => ShareLink::TOKEN_PATTERN, 'letter' => '[A-Z]'])
     ->group(function () {
         Route::get('c/{token}', [SharedLinkController::class, 'template'])->name('shared.template');
         Route::get('c/{token}/{letter}', [SharedLinkController::class, 'templateWorkout'])->name('shared.template.workout');
         Route::get('t/{token}', [SharedLinkController::class, 'workout'])->name('shared.workout');
-        Route::livewire('cadastro/{code}', 'pages::shared.signup')->name('shared.signup');
         Route::livewire('autorizar/{token}', 'pages::shared.consent')->name('shared.consent');
     });
 

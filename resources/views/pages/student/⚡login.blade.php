@@ -2,8 +2,6 @@
 
 use App\Actions\Students\FindByLogin;
 use App\Actions\Students\SignIn;
-use App\Models\Student;
-use App\Rules\PhoneNumber;
 use App\Rules\Turnstile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -13,7 +11,7 @@ use Livewire\Component;
 new class extends Component {
     public const ATTEMPTS_PER_MINUTE = 5;
 
-    public string $phone = '';
+    public string $contact = '';
 
     public string $password = '';
 
@@ -30,7 +28,7 @@ new class extends Component {
     {
         try {
             $this->validate([
-                'phone' => ['required', 'string', 'max:30', new PhoneNumber],
+                'contact' => ['required', 'string', 'max:255'],
                 'password' => ['required', 'string'],
                 'captcha' => [new Turnstile],
             ]);
@@ -38,21 +36,21 @@ new class extends Component {
             $this->captcha = '';
         }
 
-        $key = 'student-login:'.Student::phoneDigits($this->phone).'|'.request()->ip();
+        $key = 'student-login:'.implode(':', FindByLogin::key($this->contact) ?? ['', '']).'|'.request()->ip();
 
         if (RateLimiter::tooManyAttempts($key, self::ATTEMPTS_PER_MINUTE)) {
             $this->password = '';
 
-            throw ValidationException::withMessages(['phone' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($key)])]);
+            throw ValidationException::withMessages(['contact' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($key)])]);
         }
 
-        $students = $findStudents->handle($this->phone, $this->password);
+        $students = $findStudents->handle($this->contact, $this->password);
         $this->password = '';
 
         if ($students->isEmpty()) {
             RateLimiter::hit($key, 60);
 
-            throw ValidationException::withMessages(['password' => __('WhatsApp or password do not match.')]);
+            throw ValidationException::withMessages(['password' => __('Contact or password do not match.')]);
         }
 
         RateLimiter::clear($key);
@@ -78,21 +76,20 @@ new class extends Component {
 <div class="space-y-8">
     <header class="space-y-1.5">
         <h1 class="text-xl font-semibold text-ink sm:text-[1.375rem]">{{ __('Your workouts') }}</h1>
-        <p class="text-sm text-ink-muted">{{ __('Sign in with your WhatsApp and the password you created.') }}</p>
+        <p class="text-sm text-ink-muted">{{ __('Sign in with your WhatsApp, phone or e-mail and the password you created.') }}</p>
     </header>
 
     <form wire:submit="login" class="space-y-5">
         <flux:input
-            wire:model="phone"
-            :label="__('WhatsApp')"
-            type="tel"
-            inputmode="tel"
+            wire:model="contact"
+            :label="__('WhatsApp, phone or e-mail')"
+            type="text"
             autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
             required
             autofocus
-            placeholder="(11) 99999-9999"
-            mask:dynamic="$input.startsWith('+') ? '+999999999999999' : ($input.length > 14 ? '(99) 99999-9999' : '(99) 9999-99999')"
-            data-test="student-login-phone"
+            data-test="student-login-contact"
         />
         <flux:input wire:model="password" :label="__('Password')" type="password" viewable required autocomplete="current-password" data-test="student-login-password" />
 

@@ -24,12 +24,6 @@ it('is on every public form', function (Closure $url) {
     'personal sign-up' => fn () => route('register'),
     'forgotten password' => fn () => route('password.request'),
     'student login' => fn () => route('student.login'),
-    'student sign-up link' => function () {
-        $code = signupCodeOf(User::factory()->create());
-        auth()->logout();
-
-        return route('shared.signup', $code);
-    },
 ]);
 
 it('keeps the personal\'s forms shut without a solved captcha', function (?bool $solved) {

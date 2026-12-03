@@ -22,9 +22,9 @@ class SetPassword
         return $student !== null && Password::broker('students')->tokenExists($student, $token) ? $student : null;
     }
 
-    public function handle(string $ulid, #[\SensitiveParameter] string $token, string $phone, #[\SensitiveParameter] string $password): ?Student
+    public function handle(string $ulid, #[\SensitiveParameter] string $token, #[\SensitiveParameter] string $password): ?Student
     {
-        return DB::transaction(function () use ($ulid, $token, $phone, $password) {
+        return DB::transaction(function () use ($ulid, $token, $password) {
             $student = self::studentFor($ulid, $token);
 
             if ($student === null) {
@@ -33,7 +33,6 @@ class SetPassword
 
             Password::broker('students')->deleteToken($student);
 
-            $student->phone = $phone;
             $student->password = $password;
             $student->save();
 

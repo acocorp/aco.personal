@@ -6,7 +6,7 @@
 
 ## O que faz
 
-- **Alunos**: cadastro pelo personal ou por link, objetivos, restrições, termo de saúde, acompanhamento e histórico.
+- **Alunos**: cadastro pelo personal, completado pelo aluno no link dele, objetivos, restrições, termo de saúde, acompanhamento e histórico.
 - **Área do aluno**: login próprio para ver o treino e aceitar o termo de saúde.
 - **Agenda**: mês, semana e lista; um atendimento pode ser agendado de qualquer página.
 - **Fases e treinos**: fases por aluno, treinos por dia e modelos reaproveitáveis.

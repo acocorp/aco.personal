@@ -54,9 +54,7 @@ new class extends Component {
 <x-aco.section :title="__('Student access')" :description="__('Their phase, workouts and agenda, at :url.', ['url' => $area])" data-test="student-access">
     @if ($canEdit && $active)
         <x-slot:actions>
-            <flux:button size="sm" icon="link" wire:click="createLink" data-test="student-access-link">
-                {{ $student->hasAccess() ? __('Link for a new password') : __('Link to create a password') }}
-            </flux:button>
+            <flux:button size="sm" icon="link" wire:click="createLink" data-test="student-access-link">{{ __('Student link') }}</flux:button>
         </x-slot:actions>
     @endif
 
@@ -66,36 +64,17 @@ new class extends Component {
         @elseif ($student->hasAccess())
             <p class="flex items-start gap-2 text-ink" data-test="student-access-on">
                 <flux:icon.check-circle variant="micro" class="mt-0.5 size-4 shrink-0 text-success" />
-                <span>{{ __('Signs in with the WhatsApp :phone and the password they created.', ['phone' => $student->phone]) }}</span>
+                <span>{{ __('Signs in with :login and the password they created.', ['login' => $student->phone ?: $student->email]) }}</span>
             </p>
             <p class="text-ink-subtle">
                 {{ $student->last_login_at ? __('Last access :when.', ['when' => $student->last_login_at->diffForHumans()]) : __('Has not signed in yet.') }}
             </p>
         @else
-            <p class="text-ink-muted" data-test="student-access-off">{{ __('No password yet. Send the link so :name creates one.', ['name' => $firstName]) }}</p>
+            <p class="text-ink-muted" data-test="student-access-off">{{ __('Sign-up pending. Send the link: :name checks their details, authorizes the health information and creates a password.', ['name' => $firstName]) }}</p>
         @endif
 
         @if ($link)
-            <div class="space-y-2 border-t border-line pt-3" data-test="student-access-new-link">
-                <flux:input :value="$link" :aria-label="__('Access link')" readonly copyable data-test="student-access-url" />
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <p class="flex items-center gap-1.5 text-xs text-ink-subtle">
-                        <flux:icon.clock variant="micro" class="size-3.5 shrink-0" />
-                        {{ __('Opens once, for 7 days. A new link cancels this one.') }}
-                    </p>
-                    @if ($whatsapp = $student->whatsappUrl())
-                        <flux:button
-                            size="xs"
-                            variant="ghost"
-                            icon="chat-bubble-left-ellipsis"
-                            :href="$whatsapp.'?text='.rawurlencode(__('Hi, :name! To see your workouts and agenda, create your password on this link: :url', ['name' => $firstName, 'url' => $link]))"
-                            target="_blank"
-                            rel="noopener"
-                            data-test="student-access-whatsapp"
-                        >{{ __('Send on WhatsApp') }}</flux:button>
-                    @endif
-                </div>
-            </div>
+            <x-student.share-link :student="$student" :link="$link" class="border-t border-line pt-3" />
         @endif
 
         @if ($canEdit && $student->hasAccess())

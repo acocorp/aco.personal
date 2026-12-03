@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use LogicException;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -37,6 +38,8 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $name
  * @property string|null $phone
  * @property string|null $phone_digits
+ * @property bool $whatsapp
+ * @property string|null $email
  * @property string|null $password
  * @property Carbon|null $last_login_at
  * @property Carbon|null $birth_date
@@ -45,7 +48,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property StudentStatus $status
  * @property Carbon|null $consent_at
  */
-#[Fillable(['trainer_id', 'profile_template_id', 'name', 'phone', 'birth_date', 'goal', 'goals', 'status', 'consent_at'])]
+#[Fillable(['trainer_id', 'profile_template_id', 'name', 'phone', 'whatsapp', 'email', 'birth_date', 'goal', 'goals', 'status', 'consent_at'])]
 #[Hidden(['password', 'remember_token'])]
 class Student extends Model implements AuthenticatableContract, CanResetPassword
 {
@@ -60,6 +63,7 @@ class Student extends Model implements AuthenticatableContract, CanResetPassword
 
     protected $attributes = [
         'goals' => '[]',
+        'whatsapp' => true,
     ];
 
     protected static function booted(): void
@@ -67,6 +71,10 @@ class Student extends Model implements AuthenticatableContract, CanResetPassword
         static::saving(function (Student $student) {
             if ($student->isDirty('phone') || ($student->phone !== null && $student->phone_digits === null)) {
                 $student->phone_digits = self::phoneDigits($student->phone);
+            }
+
+            if ($student->isDirty('email')) {
+                $student->email = blank($student->email) ? null : Str::lower(trim($student->email));
             }
         });
     }
@@ -262,7 +270,7 @@ class Student extends Model implements AuthenticatableContract, CanResetPassword
     {
         $digits = preg_replace('/\D/', '', (string) $this->phone);
 
-        if ($digits === null || strlen($digits) < 10) {
+        if (! $this->whatsapp || $digits === null || strlen($digits) < 10) {
             return null;
         }
 
@@ -296,6 +304,7 @@ class Student extends Model implements AuthenticatableContract, CanResetPassword
             'goals' => AsEnumCollection::of(StudentGoal::class),
             'status' => StudentStatus::class,
             'consent_at' => 'datetime',
+            'whatsapp' => 'boolean',
             'password' => 'hashed',
             'last_login_at' => 'datetime',
         ];

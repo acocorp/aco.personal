@@ -24,20 +24,28 @@ O aço.personal guarda dados de saúde de alunos. As regras abaixo explicam por 
 - O termo de saúde é aceito pelo aluno, ou pelo responsável abaixo de `Student::ADULT_AGE`. Ao mudar qualquer texto de consentimento (o diálogo do personal ou o do cadastro), suba `Students\RecordHealthConsent::TERMS_VERSION`, para cada registro dizer qual texto foi aceito.
 - Revogar o termo impede registrar dado de saúde novo; o que já existe fica para o personal revisar e remover.
 - Questão em aberto: se a revogação obriga a apagar os dados já registrados é uma decisão jurídica ainda não tomada.
-- No cadastro, o consentimento vem antes de qualquer campo de saúde, e o campo `website` é uma armadilha para bots.
+- No cadastro pelo link do aluno, a autorização tem passo próprio, antes da pergunta de saúde, e é registrada como dada pelo aluno, mesmo que o personal já tenha confirmado ao cadastrá-lo.
 
 ## Sessões
 
 - A sessão guarda o hash da senha do personal (`authenticateSessions()` em `bootstrap/app.php`). Quando a senha muda, toda outra sessão daquela conta cai no próximo request, inclusive a de quem tinha cadastrado o e-mail de outra pessoa antes do dono redefinir a senha. A sessão que fez a troca continua, porque grava o hash novo no fim do próprio request. As sessões ficam no redis, que não deixa listar as sessões de um usuário para apagar; por isso a checagem é por request.
 
-## Códigos de cadastro
+## Link do aluno
 
-- O alfabeto do código de cadastro (`Membership`) evita caracteres parecidos (0/o, 1/l/i). Com 10 caracteres (cerca de 50 bits), ele só é seguro atrás do throttle da rota.
+- O personal cadastra o aluno, com um telefone ou um e-mail, e manda o link dele: `/aluno/acesso/{ulid}/{token}`. O token é o da troca de senha do Laravel (broker `students`): aleatório, guardado só como hash, de uso único, vence em 7 dias, e um link novo cancela o anterior. Não existe link de cadastro aberto, então ninguém cria aluno sem o personal.
+- Sem senha, o link abre o cadastro em passos; com senha, só a troca de senha. Concluir o cadastro consome o token e trava a linha do aluno (`Students\Onboard`), então o mesmo link aberto em duas abas só vale numa.
+- O aluno entra com o WhatsApp, o telefone ou o e-mail, e a senha (`FindByLogin`). Um mesmo contato pode abrir mais de um aluno (personais diferentes), e o login oferece a escolha de perfil.
+
+## Abuso e IP do cliente
+
+- O código limita o que custa caro; o volume (DDoS) fica na borda (Cloudflare na frente, `limit_req` no nginx), porque chega antes do PHP.
+- As páginas de link abrem com `throttle:60,1` por IP. Os cliques do link do aluno vão pelo endpoint do Livewire, fora desse throttle, então a página limita por IP: 60 passos e 10 envios por minuto, contados antes da validação.
+- Todos os limites usam `request()->ip()`. Atrás de proxy (Cloudflare, balanceador), `TRUSTED_PROXIES` lista os IPs ou faixas dele, separados por vírgula (as da Cloudflare estão em https://www.cloudflare.com/ips/); sem isso, todo mundo vira o IP do proxy e divide o mesmo limite. Nunca `*` com o servidor acessível direto: qualquer um forjaria o `X-Forwarded-For` e escaparia dos limites por IP.
 
 ## Login do personal
 
 - A 2FA por app autenticador é obrigatória para entrar no app (`RequireTwoFactor`); sem ela, o personal só chega às configurações. Passkey não substitui o código: o login com senha só pede o código do app, então quem tivesse só passkey entraria com um fator.
-- O captcha (Cloudflare Turnstile) falha fechado: sem chave, sem token, token recusado ou Cloudflare fora do ar, o formulário não passa (`Turnstile`). Cobre login, cadastro e esqueci a senha do personal (`VerifyTurnstile`) e o login e o cadastro do aluno. O token vale uma verificação; as telas Livewire o zeram depois de validar.
+- O captcha (Cloudflare Turnstile) falha fechado: sem chave, sem token, token recusado ou Cloudflare fora do ar, o formulário não passa (`Turnstile`). Cobre login, cadastro e esqueci a senha do personal (`VerifyTurnstile`) e o login do aluno. O link do aluno não tem captcha: o token secreto e de uso único já é a credencial. O token vale uma verificação; as telas Livewire o zeram depois de validar.
 - O login com Google só confia no e-mail que o Google marca como confirmado (`Users\FromGoogle`):
   - Conta nova nasce com o e-mail verificado e sem senha. Ela confirma identidade pelo Google nas telas que pedem senha e só desconecta o Google depois de criar uma senha.
   - Conta existente com o mesmo e-mail é ligada ao Google só se o e-mail dela já foi confirmado. Uma conta nunca confirmada pode ter sido criada por outra pessoa com o e-mail da vítima; ligar o Google a ela daria a essa pessoa uma conta verificada.

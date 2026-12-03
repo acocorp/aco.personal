@@ -7,25 +7,42 @@ use App\Models\Scopes\TeamScope;
 use App\Models\Student;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class FindByLogin
 {
     private const MAX_CANDIDATES = 10;
 
     /**
+     * @return array{0: string, 1: string}|null
+     */
+    public static function key(string $contact): ?array
+    {
+        $contact = trim($contact);
+
+        if (str_contains($contact, '@')) {
+            return ['email', Str::lower($contact)];
+        }
+
+        $digits = Student::phoneDigits($contact);
+
+        return $digits === null ? null : ['phone_digits', $digits];
+    }
+
+    /**
      * @return Collection<int, Student>
      */
-    public function handle(string $phone, #[\SensitiveParameter] string $password): Collection
+    public function handle(string $contact, #[\SensitiveParameter] string $password): Collection
     {
-        $digits = Student::phoneDigits($phone);
+        $key = self::key($contact);
 
-        if ($digits === null) {
+        if ($key === null) {
             return collect();
         }
 
         return Student::query()
             ->withoutGlobalScope(TeamScope::class)
-            ->where('phone_digits', $digits)
+            ->where($key[0], $key[1])
             ->where('status', StudentStatus::Active)
             ->whereNotNull('password')
             ->whereHas('team')

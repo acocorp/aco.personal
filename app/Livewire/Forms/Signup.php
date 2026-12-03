@@ -2,10 +2,7 @@
 
 namespace App\Livewire\Forms;
 
-use App\Actions\Students;
 use App\Models;
-use App\Rules\PhoneNumber;
-use App\Rules\Turnstile;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -19,10 +16,6 @@ class Signup extends Student
 
     public string $password = '';
 
-    public string $website = '';
-
-    public string $captcha = '';
-
     /**
      * @return array<string, array<int, mixed>>
      */
@@ -30,12 +23,10 @@ class Signup extends Student
     {
         return [
             ...parent::rules(),
-            'phone' => ['required', 'string', 'max:30', new PhoneNumber],
-            'injuries' => ['nullable', Rule::in(['no', ...Students\SignUp::INJURY_ANSWERS])],
+            'injuries' => ['required', Rule::in(['no', 'yes'])],
             'consent' => ['accepted'],
-            'health' => ['nullable', 'string', 'max:2000'],
+            'health' => [Rule::requiredIf($this->injuries === 'yes'), 'nullable', 'string', 'max:2000'],
             'password' => ['required', 'string', Password::min(Models\Student::PASSWORD_MIN_LENGTH)],
-            'captcha' => [new Turnstile],
         ];
     }
 
@@ -46,6 +37,8 @@ class Signup extends Student
     {
         return [
             ...parent::messages(),
+            'injuries.required' => __('Answer yes or no.'),
+            'health.required' => __('Tell what it is.'),
             'consent.accepted' => __('Tick the authorization to send your sign-up.'),
         ];
     }

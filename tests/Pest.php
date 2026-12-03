@@ -1,8 +1,10 @@
 <?php
 
-use App\Actions\Students\CreateSignupLink;
-use App\Models\User;
+use App\Models\Student;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Password;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -60,10 +62,32 @@ function turnstile(bool $passes = true): string
     return 'turnstile-token';
 }
 
-function signupCodeOf(User $user): string
+/**
+ * @return array{student: string, token: string}
+ */
+function accessParams(Student $student): array
 {
-    $membership = $user->teamMemberships()->where('team_id', $user->current_team_id)->sole();
-    app(CreateSignupLink::class)->handle($membership);
+    return ['student' => $student->ulid, 'token' => Password::broker('students')->createToken($student)];
+}
 
-    return (string) $membership->signup_code;
+/**
+ * @param  array<string, mixed>  $fields
+ */
+function onboardingAt(Student $student, string $step, array $fields = []): Testable
+{
+    $page = Livewire::test('pages::student.access', accessParams($student));
+
+    foreach (['consent' => true, 'injuries' => 'no', ...$fields] as $field => $value) {
+        $page->set('form.'.$field, $value);
+    }
+
+    foreach (range(1, 4) as $i) {
+        if ($page->get('step') === $step) {
+            break;
+        }
+
+        $page->call('next')->assertHasNoErrors();
+    }
+
+    return $page->assertSet('step', $step);
 }
