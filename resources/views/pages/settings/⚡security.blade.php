@@ -147,6 +147,18 @@ new #[Title('Security settings')] class extends Component {
 @endphp
 
 <x-pages::settings.layout :heading="__('Security')" :subheading="__('Password, two-factor authentication and passkeys.')">
+    @if ($canManageTwoFactor && ! $twoFactorEnabled)
+        <x-aco.alert tone="warning" :title="__('Two-factor authentication is required')" data-test="two-factor-required">
+            {{ __('Enable it to use :app. Your account holds your students\' health data, so a password alone is not enough.', ['app' => config('app.name', 'aço.personal')]) }}
+
+            <x-slot:actions>
+                <flux:modal.trigger name="two-factor-setup-modal">
+                    <flux:button variant="primary" size="sm" icon="shield-check" wire:click="$dispatch('start-two-factor-setup')">{{ __('Enable 2FA') }}</flux:button>
+                </flux:modal.trigger>
+            </x-slot:actions>
+        </x-aco.alert>
+    @endif
+
     <x-aco.panel :title="__('Update password')" :description="__('Ensure your account is using a long, random password to stay secure')">
         <form method="POST" wire:submit="updatePassword" id="password-form" class="space-y-5">
             <flux:input wire:model="current_password" :label="__('Current password')" type="password" required autocomplete="current-password" viewable />

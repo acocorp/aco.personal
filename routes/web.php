@@ -6,6 +6,7 @@ use App\Http\Controllers\TaskAttachmentController;
 use App\Http\Middleware\AuthenticateStudent;
 use App\Http\Middleware\EnsureTeamMembership;
 use App\Http\Middleware\PrivateLinkHeaders;
+use App\Http\Middleware\RequireTwoFactor;
 use App\Models\Membership;
 use App\Models\ShareLink;
 use Illuminate\Support\Facades\Route;
@@ -41,7 +42,7 @@ Route::prefix('aluno')
     });
 
 Route::prefix('{current_team}')
-    ->middleware(['auth', 'verified', EnsureTeamMembership::class])
+    ->middleware(['auth', 'verified', RequireTwoFactor::class, EnsureTeamMembership::class])
     ->group(function () {
         Route::livewire('dashboard', 'pages::dashboard')->name('dashboard');
 

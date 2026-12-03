@@ -53,6 +53,13 @@ function fakeAcoApi(): void
     ]);
 }
 
+function turnstile(bool $passes = true): string
+{
+    Http::fake(['challenges.cloudflare.com/*' => Http::response(['success' => $passes])]);
+
+    return 'turnstile-token';
+}
+
 function signupCodeOf(User $user): string
 {
     $membership = $user->teamMemberships()->where('team_id', $user->current_team_id)->sole();
