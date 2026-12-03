@@ -14,8 +14,6 @@ class SignUp
 {
     public function __construct(private RecordHealthConsent $recordHealthConsent) {}
 
-    public const INJURY_ANSWERS = ['yes', 'unsure'];
-
     /**
      * @param  array{name: string, phone?: ?string, birthDate?: ?string, goal?: ?string, goals?: array<int, string>, injuries?: ?string, consent: bool, health?: ?string, password: string}  $data
      *
@@ -56,10 +54,8 @@ class SignUp
 
             $this->recordHealthConsent->handle(null, $student);
 
-            $injuries = $data['injuries'] ?? null;
-
-            if (in_array($injuries, self::INJURY_ANSWERS, true)) {
-                $answer = $injuries === 'yes' ? __('has an injury, pain or limitation') : __('not sure about an injury, pain or limitation');
+            if (($data['injuries'] ?? null) === 'yes') {
+                $answer = __('has an injury, pain or limitation');
                 $student->notes()->create([
                     'author_id' => null,
                     'body' => filled($data['health'] ?? null)

@@ -9,6 +9,7 @@ use App\Models\Student;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -26,6 +27,9 @@ new class extends Component {
 
     #[Locked]
     public string $state = 'open';
+
+    #[Locked]
+    public string $step = 'about';
 
     public function mount(string $code): void
     {
@@ -50,9 +54,22 @@ new class extends Component {
         }
     }
 
-    public function tellsHealth(): bool
+    public function next(): void
     {
-        return in_array($this->form->injuries, SignUp::INJURY_ANSWERS, true);
+        $this->form->validate($this->form->rulesOf($this->step), $this->messages());
+        $this->step = Forms\Signup::move($this->step, 1);
+    }
+
+    public function back(): void
+    {
+        $this->step = Forms\Signup::move($this->step, -1);
+    }
+
+    public function updatedFormInjuries(string $value): void
+    {
+        if ($value === 'no' && $this->step === 'health') {
+            $this->next();
+        }
     }
 
     public function save(SignUp $signUpStudent, SignIn $signInStudent): void
@@ -62,10 +79,11 @@ new class extends Component {
         }
 
         try {
-            $validated = $this->form->validate(messages: [
-                ...$this->form->messages(),
-                'phone.required' => __('Your WhatsApp is how :trainer reaches you.', ['trainer' => $this->trainerName ?: __('your personal trainer')]),
-            ]);
+            $validated = $this->form->validate(messages: $this->messages());
+        } catch (ValidationException $e) {
+            $this->step = Forms\Signup::stepOf((string) array_key_first($e->errors())) ?? $this->step;
+
+            throw $e;
         } finally {
             $this->form->captcha = '';
         }
@@ -90,15 +108,26 @@ new class extends Component {
 
         $student = $signUpStudent->handle($this->code, [
             ...$validated,
-            'injuries' => $this->tellsHealth() ? $this->form->injuries : null,
             'consent' => true,
         ]);
 
         if ($student !== null) {
             $signInStudent->handle($student);
+            $this->dispatch('password-saved');
         }
 
         $this->state = $student === null ? 'closed' : 'sent';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            ...$this->form->messages(),
+            'phone.required' => __('Your WhatsApp is how :trainer reaches you.', ['trainer' => $this->trainerName ?: __('your personal trainer')]),
+        ];
     }
 
     public function render()
@@ -112,6 +141,15 @@ new class extends Component {
 @php
     $firstName = Str::before(Str::squish($form->name), ' ') ?: $form->name;
     $trainer = $trainerName !== '' ? $trainerName : __('your personal trainer');
+    $steps = array_keys(Forms\Signup::STEPS);
+    $last = $step === end($steps);
+    [$title, $description] = match ($step) {
+        'about' => [__('About you'), __('Tell a bit about you. It takes a minute.')],
+        'goals' => [__('What are you after?'), __('Tick as many as apply.')],
+        'consent' => [__('Your authorization'), __('Health information is sensitive (LGPD): it is only kept with this authorization, which you can withdraw whenever you want.')],
+        'health' => [__('Do you have any injury, pain or limitation?'), __('It helps :trainer build a safe workout for you.', ['trainer' => $trainer])],
+        default => [__('Create a password'), __('With your WhatsApp and this password, you see your workouts and agenda whenever you want.')],
+    };
 @endphp
 
 <div class="mx-auto max-w-xl">
@@ -130,96 +168,109 @@ new class extends Component {
             {{ __('This link no longer works. Ask :trainer for the new one.', ['trainer' => $trainer]) }}
         </x-aco.alert>
     @else
-        <header class="space-y-1.5">
-            <h1 class="text-xl font-semibold text-ink sm:text-[1.375rem]" data-test="signup-title">{{ __('Sign up to train with :trainer', ['trainer' => $trainer]) }}</h1>
-            <p class="text-sm text-ink-muted">{{ __('Tell a bit about you. It takes a minute.') }}</p>
-        </header>
+        <h1 class="text-xl font-semibold text-ink sm:text-[1.375rem]" data-test="signup-title">{{ __('Sign up to train with :trainer', ['trainer' => $trainer]) }}</h1>
 
-        <form wire:submit="save" class="mt-8 space-y-8">
+        <x-aco.steps class="mt-6" :current="array_search($step, $steps, true) + 1" :total="count($steps)" />
+
+        <form
+            wire:key="signup-{{ $step }}"
+            wire:submit="{{ $last ? 'save' : 'next' }}"
+            class="mt-8 transition-[opacity,translate] duration-300 ease-fluid starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none"
+            data-test="signup-step-{{ $step }}"
+        >
             <div aria-hidden="true" class="absolute -left-[9999px] size-px overflow-hidden">
                 <label>Website <input type="text" wire:model="form.website" name="website" tabindex="-1" autocomplete="off" /></label>
             </div>
 
-            <div class="space-y-5">
-                <flux:input wire:model="form.name" :label="__('Name')" type="text" required autocomplete="name" data-test="signup-name" />
+            <div class="space-y-6">
+                <header class="space-y-1.5">
+                    @if ($step === 'consent')
+                        <span class="mb-4 grid size-12 place-items-center rounded-full bg-selected text-ink">
+                            <flux:icon.shield-check />
+                        </span>
+                    @endif
+                    <h2 class="text-lg font-semibold text-ink">{{ $title }}</h2>
+                    <p class="text-sm text-ink-muted">{{ $description }}</p>
+                </header>
 
-                <div class="grid gap-5 sm:grid-cols-2">
-                    <x-aco.date-input wire:model.live="form.birthDate" :label="__('Birth date')" data-test="signup-birth-date" />
-                    <flux:input
-                        wire:model="form.phone"
-                        :label="__('WhatsApp')"
-                        required
-                        type="tel"
-                        inputmode="tel"
-                        autocomplete="tel"
-                        placeholder="(11) 99999-9999"
-                        mask:dynamic="$input.startsWith('+') ? '+999999999999999' : ($input.length > 14 ? '(99) 99999-9999' : '(99) 9999-99999')"
-                        data-test="signup-phone"
-                    />
-                </div>
-            </div>
+                @if ($step === 'about')
+                    <div class="space-y-5">
+                        <flux:input wire:model="form.name" :label="__('Name')" type="text" required autocomplete="name" data-test="signup-name" />
 
-            <div class="space-y-4">
-                <x-student.goal-picker :label="__('What are you after?')" size="lg" />
-
-                @if (in_array(StudentGoal::Other->value, $form->goals, true))
-                    <flux:input wire:model="form.goal" :label="__('Which one?')" required autocomplete="off" data-test="signup-goal" />
-                @endif
-            </div>
-
-            <div class="space-y-4">
-                <flux:field>
-                    <flux:label>{{ __('Do you have any injury, pain or limitation?') }}</flux:label>
-                    <div role="radiogroup" aria-label="{{ __('Do you have any injury, pain or limitation?') }}" class="grid grid-cols-3 gap-2" data-test="signup-injuries">
-                        @foreach (['no' => __('No'), 'yes' => __('Yes'), 'unsure' => __('Not sure')] as $value => $label)
-                            <x-aco.filter-chip as="radio" size="lg" name="injuries" value="{{ $value }}" wire:model.live="form.injuries" wire:key="injuries-{{ $value }}" data-test="signup-injuries-{{ $value }}">{{ $label }}</x-aco.filter-chip>
-                        @endforeach
+                        <div class="grid gap-5 sm:grid-cols-2">
+                            <x-aco.date-input wire:model.live="form.birthDate" :label="__('Birth date')" data-test="signup-birth-date" />
+                            <flux:input
+                                wire:model="form.phone"
+                                :label="__('WhatsApp')"
+                                required
+                                type="tel"
+                                inputmode="tel"
+                                autocomplete="tel"
+                                placeholder="(11) 99999-9999"
+                                mask:dynamic="$input.startsWith('+') ? '+999999999999999' : ($input.length > 14 ? '(99) 99999-9999' : '(99) 9999-99999')"
+                                data-test="signup-phone"
+                            />
+                        </div>
                     </div>
-                </flux:field>
+                @elseif ($step === 'goals')
+                    <x-student.goal-picker size="lg" />
 
-                <div class="space-y-4 rounded-lg border border-line bg-surface p-4" data-test="signup-health-block">
-                    <flux:checkbox
-                        wire:model.live="form.consent"
-                        :label="$this->minor
-                            ? __('I am the legal guardian and I authorize :trainer to record the student\'s health information', ['trainer' => $trainer])
-                            : __('I authorize :trainer to record my health information', ['trainer' => $trainer])"
-                        :description="__('Health information is sensitive (LGPD): it is only kept with this authorization, which you can withdraw whenever you want.')"
-                        data-test="signup-consent"
-                    />
+                    @if (in_array(StudentGoal::Other->value, $form->goals, true))
+                        <flux:input wire:model="form.goal" :label="__('Which one?')" required autocomplete="off" data-test="signup-goal" />
+                    @endif
+                @elseif ($step === 'consent')
+                    <div class="rounded-lg border border-line-strong bg-surface p-4">
+                        <flux:checkbox
+                            wire:model="form.consent"
+                            :label="$this->minor
+                                ? __('I am the legal guardian and I authorize :trainer to record the student\'s health information', ['trainer' => $trainer])
+                                : __('I authorize :trainer to record my health information', ['trainer' => $trainer])"
+                            data-test="signup-consent"
+                        />
+                    </div>
+                @elseif ($step === 'health')
+                    <div>
+                        <div role="radiogroup" aria-label="{{ $title }}" class="grid grid-cols-2 gap-2" data-test="signup-injuries">
+                            @foreach (['no' => [__('No'), 'hand-thumb-up'], 'yes' => [__('Yes'), 'hand-raised']] as $value => [$label, $icon])
+                                <x-aco.filter-chip as="radio" size="lg" :icon="$icon" name="injuries" value="{{ $value }}" wire:model.live="form.injuries" wire:key="injuries-{{ $value }}" data-test="signup-injuries-{{ $value }}">{{ $label }}</x-aco.filter-chip>
+                            @endforeach
+                        </div>
+                        <flux:error name="form.injuries" />
+                    </div>
 
-                    @if ($form->consent && $this->tellsHealth())
+                    @if ($form->injuries === 'yes')
                         <flux:textarea
                             wire:model="form.health"
-                            :label="$form->injuries === 'yes' ? __('What is it?') : __('What do you feel?')"
+                            :label="__('What is it?')"
                             :placeholder="__('e.g., knee pain when squatting, shoulder surgery in 2023')"
-                            rows="2"
+                            rows="3"
+                            required
+                            x-init="$el.focus()"
                             data-test="signup-health"
                         />
                     @endif
-                </div>
-            </div>
+                @else
+                    <x-aco.new-password wire:model="form.password" :label="__('Password')" :username="$form->phone" data-test="signup-password" />
 
-            <div class="space-y-2">
-                <flux:input
-                    wire:model="form.password"
-                    type="password"
-                    viewable
-                    required
-                    autocomplete="new-password"
-                    :label="__('Create a password')"
-                    :description="__('With your WhatsApp and this password, you see your workouts and agenda whenever you want.')"
-                    data-test="signup-password"
-                />
-            </div>
-
-            <div class="space-y-3">
-                <x-aco.turnstile wire:model="form.captcha" />
+                    <x-aco.turnstile wire:model="form.captcha" />
+                @endif
 
                 @error('form')
                     <x-aco.alert tone="warning" data-test="signup-throttled">{{ $message }}</x-aco.alert>
                 @enderror
-                <flux:button variant="primary" type="submit" class="w-full" data-test="signup-send">{{ __('Send sign-up') }}</flux:button>
             </div>
+
+            <x-aco.form-actions>
+                @if ($step !== $steps[0])
+                    <flux:button variant="ghost" icon="arrow-left" wire:click="back" class="me-auto" data-test="signup-back">{{ __('Back') }}</flux:button>
+                @endif
+
+                @if ($last)
+                    <flux:button variant="primary" type="submit" class="max-sm:grow" data-test="signup-send">{{ __('Send sign-up') }}</flux:button>
+                @else
+                    <flux:button variant="primary" type="submit" icon-trailing="arrow-right" class="max-sm:grow" data-test="signup-next">{{ __('Continue') }}</flux:button>
+                @endif
+            </x-aco.form-actions>
         </form>
     @endif
 </div>

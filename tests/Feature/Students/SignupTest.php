@@ -32,6 +32,7 @@ function signUp(string $code, array $fields = []): Testable
         ->set('form.name', 'João Silva')
         ->set('form.phone', '(11) 98888-7777')
         ->set('form.consent', true)
+        ->set('form.injuries', 'no')
         ->set('form.password', 'senha-forte-1')
         ->set('form.captcha', turnstile());
 
@@ -254,9 +255,7 @@ describe('the sign-up page', function () {
         $code = signupCodeOf($this->trainer);
         Auth::logout();
 
-        Livewire::test('pages::shared.signup', ['code' => $code])
-            ->set('form.birthDate', now()->subYears(15)->toDateString())
-            ->set('form.consent', true)
+        signupAt($code, 'consent', ['birthDate' => now()->subYears(15)->toDateString()])
             ->assertSee('I am the legal guardian')
             ->assertDontSee('Legal guardian\'s name');
 
@@ -272,16 +271,27 @@ describe('the sign-up page', function () {
             ->and(app(DescribeActivity::class)->handle($consent))->toBe('Health consent given at sign-up by the legal guardian');
     });
 
-    it('asks the consent whatever the answer, before any health detail', function () {
+    it('asks the consent in its own step, before the health question', function () {
         $code = signupCodeOf($this->trainer);
         Auth::logout();
 
-        Livewire::test('pages::shared.signup', ['code' => $code])
+        signupAt($code, 'consent', ['consent' => false])
             ->assertSeeHtml('data-test="signup-consent"')
-            ->set('form.injuries', 'no')
-            ->assertSeeHtml('data-test="signup-consent"')
+            ->assertDontSeeHtml('data-test="signup-injuries"')
+            ->call('next')
+            ->assertHasErrors(['form.consent' => 'accepted'])
+            ->assertSee('Tick the authorization to send your sign-up.')
+            ->assertSet('step', 'consent')
             ->set('form.consent', true)
-            ->assertDontSeeHtml('data-test="signup-health"');
+            ->call('next')
+            ->assertSet('step', 'health')
+            ->assertSeeHtml('data-test="signup-injuries"')
+            ->assertDontSeeHtml('data-test="signup-consent"');
+    });
+
+    it('records the consent even when the student has no injury, without a note', function () {
+        $code = signupCodeOf($this->trainer);
+        Auth::logout();
 
         signUp($code, ['injuries' => 'no', 'health' => 'Nada'])->assertHasNoErrors();
 
@@ -314,30 +324,49 @@ describe('the sign-up page', function () {
         expect(Student::query()->withoutGlobalScopes()->count())->toBe(0);
     });
 
-    it('asks the consent before the details, and keeps a not sure without them', function () {
+    it('moves on as soon as the student says no injury', function () {
         $code = signupCodeOf($this->trainer);
         Auth::logout();
 
-        Livewire::test('pages::shared.signup', ['code' => $code])
-            ->set('form.injuries', 'unsure')
-            ->assertSeeHtml('data-test="signup-consent"')
+        signupAt($code, 'health', ['injuries' => ''])
             ->assertDontSeeHtml('data-test="signup-health"')
-            ->set('form.consent', true)
-            ->assertSeeHtml('data-test="signup-health"');
+            ->call('next')
+            ->assertHasErrors(['form.injuries' => 'required'])
+            ->assertSet('step', 'health')
+            ->set('form.injuries', 'no')
+            ->assertSet('step', 'password');
+    });
 
-        signUp($code, ['injuries' => 'unsure'])->assertHasNoErrors();
+    it('opens a field to tell the injury when the student says yes, and needs it', function () {
+        $code = signupCodeOf($this->trainer);
+        Auth::logout();
 
-        expect(signedUpStudent()->notes()->sole()->body)->toBe('Told by the student at sign-up: not sure about an injury, pain or limitation.');
+        signupAt($code, 'health', ['injuries' => ''])
+            ->set('form.injuries', 'yes')
+            ->assertSet('step', 'health')
+            ->assertSeeHtml('data-test="signup-health"')
+            ->call('next')
+            ->assertHasErrors(['form.health' => 'required'])
+            ->set('form.health', 'Dor no joelho ao agachar')
+            ->call('next')
+            ->assertHasNoErrors()
+            ->assertSet('step', 'password');
+
+        signUp($code, ['injuries' => 'yes'])->assertHasErrors(['form.health' => 'required']);
+        signUp($code, ['injuries' => 'maybe'])->assertHasErrors(['form.injuries']);
     });
 
     it('asks which one when the student ticks Other', function () {
         $code = signupCodeOf($this->trainer);
         Auth::logout();
 
-        Livewire::test('pages::shared.signup', ['code' => $code])
+        signupAt($code, 'goals')
             ->assertDontSeeHtml('data-test="signup-goal"')
             ->set('form.goals', ['conditioning', 'other'])
-            ->assertSeeHtml('data-test="signup-goal"');
+            ->assertSeeHtml('data-test="signup-goal"')
+            ->call('next')
+            ->assertHasErrors(['form.goal' => 'required'])
+            ->assertSet('step', 'goals');
 
         signUp($code, ['goals' => ['conditioning', 'other']])->assertHasErrors(['form.goal' => 'required']);
         signUp($code, ['goals' => ['conditioning', 'other'], 'goal' => 'Correr uma meia maratona'])->assertHasNoErrors();
@@ -356,6 +385,7 @@ describe('the sign-up page', function () {
             ->set('form.name', 'João Silva')
             ->set('form.phone', '(11) 98888-7777')
             ->set('form.consent', true)
+            ->set('form.injuries', 'no')
             ->set('form.password', 'senha-forte-1')
             ->set('form.captcha', turnstile());
 
@@ -369,7 +399,7 @@ describe('the sign-up page', function () {
         $code = signupCodeOf($this->trainer);
         Auth::logout();
 
-        signUp($code, ['injuries' => 'unsure']);
+        signUp($code, ['injuries' => 'yes', 'health' => 'Dor no ombro']);
 
         expect(historyOf(signedUpStudent()))->toBe([
             'Signed up on your sign-up link',
@@ -385,6 +415,7 @@ describe('the sign-up page', function () {
             ->set('form.name', 'João Silva')
             ->set('form.phone', '(11) 98888-7777')
             ->set('form.consent', true)
+            ->set('form.injuries', 'no')
             ->set('form.password', 'senha-forte-1')
             ->set('form.captcha', turnstile(passes: false))
             ->call('save')
@@ -419,5 +450,67 @@ describe('the sign-up page', function () {
             ->assertSeeHtml('data-test="signup-throttled"');
 
         expect(Student::query()->withoutGlobalScopes()->count())->toBe(10);
+    });
+});
+
+describe('the sign-up steps', function () {
+    it('checks each step before the next, and keeps what was typed going back', function () {
+        $code = signupCodeOf($this->trainer);
+        Auth::logout();
+
+        Livewire::test('pages::shared.signup', ['code' => $code])
+            ->assertSet('step', 'about')
+            ->assertSeeHtml('data-test="signup-step-about"')
+            ->assertSee('Step 1 of 5')
+            ->assertDontSeeHtml('data-test="signup-back"')
+            ->call('next')
+            ->assertHasErrors(['form.name' => 'required', 'form.phone' => 'required'])
+            ->assertSet('step', 'about')
+            ->set('form.name', 'João Silva')
+            ->set('form.phone', '(11) 98888-7777')
+            ->call('next')
+            ->assertHasNoErrors()
+            ->assertSet('step', 'goals')
+            ->assertSee('Step 2 of 5')
+            ->assertSeeHtml('data-test="goal-picker"')
+            ->call('back')
+            ->assertSet('step', 'about')
+            ->assertSet('form.name', 'João Silva');
+    });
+
+    it('brings the student back to the step with the problem when sending fails', function () {
+        $code = signupCodeOf($this->trainer);
+        Auth::logout();
+
+        signupAt($code, 'password')
+            ->set('form.name', '')
+            ->set('form.password', 'senha-forte-1')
+            ->set('form.captcha', turnstile())
+            ->call('save')
+            ->assertHasErrors(['form.name' => 'required'])
+            ->assertSet('step', 'about')
+            ->assertSeeHtml('data-test="signup-name"');
+
+        expect(Student::query()->withoutGlobalScopes()->count())->toBe(0);
+    });
+
+    it('ends on the password, with a suggestion the device can save with the WhatsApp', function () {
+        $code = signupCodeOf($this->trainer);
+        Auth::logout();
+
+        signupAt($code, 'password')
+            ->assertSeeHtml('data-test="new-password-suggest"')
+            ->assertSeeHtml('autocomplete="new-password"')
+            ->assertSeeHtml('autocomplete="username" value="(11) 98888-7777"')
+            ->assertSeeHtml('data-test="signup-send"');
+    });
+
+    it('tells the device to keep the password only once the student exists', function () {
+        $code = signupCodeOf($this->trainer);
+        Auth::logout();
+
+        signUp($code, ['website' => 'https://spam.test'])->assertNotDispatched('password-saved');
+        signUp($code, ['injuries' => 'yes'])->assertNotDispatched('password-saved');
+        signUp($code)->assertDispatched('password-saved');
     });
 });

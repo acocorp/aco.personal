@@ -1,8 +1,11 @@
 <?php
 
 use App\Actions\Students\CreateSignupLink;
+use App\Livewire\Forms\Signup;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -66,4 +69,26 @@ function signupCodeOf(User $user): string
     app(CreateSignupLink::class)->handle($membership);
 
     return (string) $membership->signup_code;
+}
+
+/**
+ * @param  array<string, mixed>  $fields
+ */
+function signupAt(string $code, string $step, array $fields = []): Testable
+{
+    $page = Livewire::test('pages::shared.signup', ['code' => $code]);
+
+    foreach (['name' => 'João Silva', 'phone' => '(11) 98888-7777', 'consent' => true, 'injuries' => 'no', ...$fields] as $field => $value) {
+        $page->set('form.'.$field, $value);
+    }
+
+    foreach (array_keys(Signup::STEPS) as $name) {
+        if ($name === $step) {
+            break;
+        }
+
+        $page->call('next')->assertHasNoErrors();
+    }
+
+    return $page->assertSet('step', $step);
 }

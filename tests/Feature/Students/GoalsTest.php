@@ -63,13 +63,10 @@ it('lets the student tick their goals on the sign-up link, and shows them on the
     $code = signupCodeOf($this->trainer);
     Auth::logout();
 
-    Livewire::test('pages::shared.signup', ['code' => $code])
+    signupAt($code, 'goals')
         ->assertSeeHtml('data-test="goal-picker"')
-        ->set('form.name', 'João Silva')
-        ->set('form.phone', '(11) 98888-7777')
         ->set('form.goals', ['lose_weight', 'gain_muscle'])
         ->set('form.goal', 'Perder 8 kg até março')
-        ->set('form.consent', true)
         ->set('form.password', 'senha-forte-1')
         ->set('form.captcha', turnstile())
         ->call('save')
