@@ -1,7 +1,3 @@
-{{--
-    A surface: bordered, one step above the page. Optional header (title, description,
-    actions) and footer. padding: false for content that brings its own (rows, tables).
---}}
 @props([
     'title' => null,
     'description' => null,

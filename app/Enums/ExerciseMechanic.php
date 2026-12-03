@@ -2,10 +2,6 @@
 
 namespace App\Enums;
 
-/**
- * Whether an exercise works several joints or one, as the gym API tags it.
- * Many catalog exercises are untagged.
- */
 enum ExerciseMechanic: string
 {
     case Compound = 'composto';

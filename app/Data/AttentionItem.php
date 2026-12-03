@@ -9,10 +9,6 @@ use App\Models\Workout;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
-/**
- * One entry of "Needs you" on the student's follow-up. kind says what happened;
- * the view writes the sentence and the actions for it.
- */
 readonly class AttentionItem
 {
     public const ATTENDANCE = 'attendance';
@@ -32,8 +28,8 @@ readonly class AttentionItem
     public const FIRST_STEPS = 'first-steps';
 
     /**
-     * @param  Collection<int, Appointment>|null  $appointments  sessions without attendance, oldest first
-     * @param  array<string, bool>  $steps  first steps: phase, session, health => done
+     * @param  Collection<int, Appointment>|null  $appointments
+     * @param  array<string, bool>  $steps
      */
     public function __construct(
         public string $kind,
@@ -44,13 +40,8 @@ readonly class AttentionItem
         public ?Workout $workout = null,
         public ?CarbonInterface $since = null,
         public array $steps = [],
-    ) {
-        //
-    }
+    ) {}
 
-    /**
-     * How many things the entry stands for: each session without attendance counts.
-     */
     public function size(): int
     {
         return $this->appointments?->count() ?? 1;

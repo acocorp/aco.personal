@@ -1,8 +1,3 @@
-{{--
-    The badge of a status enum (ProgramStatus, StudentStatus, AppointmentStatus,
-    SessionStatus, RestrictionSeverity): its label in its tone. icon adds the
-    shape of aco.status-icon, for statuses that also have one.
---}}
 @props(['value', 'icon' => false])
 
 <x-aco.badge :tone="$value->tone()" {{ $attributes }}>

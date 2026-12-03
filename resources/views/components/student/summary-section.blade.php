@@ -1,7 +1,3 @@
-{{--
-    A collapsible block of the student details panel. wire:ignore.self keeps
-    it open or closed as the personal left it when the panel re-renders.
---}}
 @props(['title', 'count' => null, 'last' => false])
 
 <details open wire:ignore.self @class(['group border-t border-line', 'pb-1' => $last])>

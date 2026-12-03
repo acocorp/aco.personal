@@ -1,8 +1,3 @@
-{{--
-    Week view: day markers on top, sessions on an hour grid below. Clicking an
-    empty slot schedules a session at that half hour; overlapping sessions share
-    the column side by side. Scrolls sideways on phones.
---}}
 @php
     [$firstHour, $lastHour] = $this->hours();
     $hourHeight = $this::HOUR_HEIGHT;
@@ -89,8 +84,8 @@
                                     <span @class(['truncate', 'line-through' => $canceled])>{{ $event->title }}</span>
                                 </span>
                                 <span class="truncate tabular-nums text-ink-muted">{{ $event->startsAt->format('H:i') }}–{{ $event->endsAt->format('H:i') }}</span>
-                                @if ($this->showsPersonals && ! $personalFilter && $appointment->personal)
-                                    <span class="truncate text-ink-muted">{{ $appointment->personal->name }}</span>
+                                @if ($this->showsTrainers && ! $trainerFilter && $appointment->trainer)
+                                    <span class="truncate text-ink-muted">{{ $appointment->trainer->name }}</span>
                                 @endif
                                 <span class="sr-only">{{ $appointment->status->label() }}</span>
                             </button>

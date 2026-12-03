@@ -10,9 +10,6 @@ use Carbon\CarbonInterface;
 class SummarizeFrequency
 {
     /**
-     * Workouts done per week (skipped ones left out), oldest week first, the
-     * workouts of the last 30 days, and the sessions attended or missed in them.
-     *
      * @return array{weeks: list<array{start: CarbonInterface, count: int}>, last30: int, attended: int, missed: int}
      */
     public function handle(Student $student, int $weeks = 8): array

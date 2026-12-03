@@ -8,9 +8,6 @@ use Illuminate\Support\Facades\DB;
 
 class MoveWorkoutItem
 {
-    /**
-     * Move an item to a zero-based position and renumber the rest.
-     */
     public function handle(Workout $workout, int $itemId, int $position): void
     {
         DB::transaction(function () use ($workout, $itemId, $position) {

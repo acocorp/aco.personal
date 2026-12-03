@@ -1,4 +1,3 @@
-{{-- The aço.personal lockup: the mark in a square and the name. compact: the mark only (the tablet rail). --}}
 @props([
     'href' => null,
     'compact' => false,

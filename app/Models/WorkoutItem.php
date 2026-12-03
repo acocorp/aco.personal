@@ -8,9 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * An exercise in a workout. The exercise is frozen in the snapshot, so the
- * workout stays intact if the catalog or a custom exercise changes.
- *
  * @property int $id
  * @property int $workout_id
  * @property string $exercise_key

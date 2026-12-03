@@ -9,7 +9,6 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('workouts', function (Blueprint $table) {
-            // ISO weekday, 1 = Monday ... 7 = Sunday; null means any day.
             $table->unsignedTinyInteger('weekday')->nullable()->after('name');
         });
     }

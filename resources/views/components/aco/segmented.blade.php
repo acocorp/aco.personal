@@ -1,9 +1,3 @@
-{{--
-    One choice among a few, all visible: views, periods, days, effort. Flux's segmented
-    radio group (keyboard and ARIA included). options: [value => label], or
-    [value => [icon, label]] for icons only (the label is announced, not shown).
-    full: spans the row, options sharing it equally.
---}}
 @props([
     'options' => [],
     'label',

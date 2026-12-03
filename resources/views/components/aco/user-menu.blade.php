@@ -1,7 +1,3 @@
-{{--
-    The account at the foot of the sidebar: who is signed in, settings and sign out.
-    compact: the avatar only (the tablet rail and the phone top bar).
---}}
 @props([
     'compact' => false,
     'position' => 'top',

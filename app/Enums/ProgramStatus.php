@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum ProgramStatus: string
+enum ProgramStatus: string implements Toned
 {
     case Scheduled = 'scheduled';
     case Active = 'active';
@@ -12,7 +12,6 @@ enum ProgramStatus: string
     public function label(): string
     {
         return match ($this) {
-            // Own keys: "Scheduled" and "Active" also label appointments and students.
             self::Scheduled => __('Upcoming'),
             self::Active => __('Ongoing'),
             self::Expiring => __('Expiring'),
@@ -20,16 +19,13 @@ enum ProgramStatus: string
         };
     }
 
-    /**
-     * Tone of the status badge (components/aco/badge).
-     */
-    public function tone(): string
+    public function tone(): Tone
     {
         return match ($this) {
-            self::Scheduled => 'info',
-            self::Active => 'success',
-            self::Expiring => 'warning',
-            self::Expired => 'neutral',
+            self::Scheduled => Tone::Info,
+            self::Active => Tone::Success,
+            self::Expiring => Tone::Warning,
+            self::Expired => Tone::Neutral,
         };
     }
 }

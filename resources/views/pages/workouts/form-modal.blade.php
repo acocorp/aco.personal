@@ -1,8 +1,3 @@
-{{--
-    Name and day of a workout, shared by the phase and workout pages. The component
-    provides $workoutName, $workoutDay (0 = any day), $formKey, $editingWorkoutId
-    and saveWorkout().
---}}
 <x-aco.dialog name="workout-form" :title="$editingWorkoutId ? __('Edit workout') : __('New workout')" focusable>
     <form wire:submit="saveWorkout" class="space-y-5">
         <flux:input wire:model="workoutName" :label="__('Workout name')" :placeholder="__('e.g., Upper body, Legs and glutes, Full body')" maxlength="60" required data-test="workout-name" />

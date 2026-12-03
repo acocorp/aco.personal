@@ -11,15 +11,6 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A public link: read only to a program template or to one workout of a template,
- * or the sign-up form of an invited student, which works once.
- *
- * The URL carries a random 256-bit token, never an id. Lookups compare its SHA-256
- * hash, so the unique index is on the hash; the token is also kept encrypted with
- * the app key, only so the personal can copy the link again. A link opens for
- * LIFETIME_HOURS (a sign-up link, SIGNUP_LIFETIME_DAYS) and then never again:
- * sharing after that issues a new token.
- *
  * @property int $id
  * @property int $team_id
  * @property string $shareable_type
@@ -35,18 +26,14 @@ class ShareLink extends Model
 {
     use BelongsToTeam;
 
-    /** Length of the token in the URL: 32 random bytes, base64url without padding. */
     public const TOKEN_LENGTH = 43;
 
     public const TOKEN_PATTERN = '[A-Za-z0-9_-]{43}';
 
-    /** How long a link opens, from when it was created. */
     public const LIFETIME_HOURS = 24;
 
-    /** How long a student has to fill in the sign-up link; it also closes once they send it. */
-    public const SIGNUP_LIFETIME_DAYS = 7;
+    public const CONSENT_LIFETIME_DAYS = 7;
 
-    /** Expired links are kept this long (the dialog says when the last one ended), then deleted. */
     public const KEEP_EXPIRED_DAYS = 30;
 
     /**
@@ -67,11 +54,6 @@ class ShareLink extends Model
         return hash('sha256', $token);
     }
 
-    /**
-     * The link for a token from a public URL, while it has not expired. Nobody is
-     * signed in there, so the team scope is lifted here, and only here: the token
-     * is the credential.
-     */
     public static function findActive(string $token): ?self
     {
         return self::query()
@@ -82,8 +64,6 @@ class ShareLink extends Model
     }
 
     /**
-     * Links of any of these resources.
-     *
      * @param  Builder<ShareLink>  $query
      * @param  iterable<Model>  $resources
      */
@@ -117,7 +97,7 @@ class ShareLink extends Model
     {
         return match ($this->shareable_type) {
             (new Workout)->getMorphClass() => route('shared.workout', $this->token),
-            (new Student)->getMorphClass() => route('shared.signup', $this->token),
+            (new Student)->getMorphClass() => route('shared.consent', $this->token),
             default => route('shared.template', $this->token),
         };
     }

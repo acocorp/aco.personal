@@ -1,8 +1,3 @@
-{{--
-    A task on the kanban board. Drag it to another column or place (wire:sort in the
-    column); click it to open it; the menu moves it without dragging, from the
-    keyboard or on a phone.
---}}
 @props(['task'])
 
 <li

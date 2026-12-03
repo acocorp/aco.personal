@@ -10,11 +10,6 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
-/**
- * The drawer of one logged workout: exercises, loads, effort and how it went.
- * Rendered once per profile, outside the tabs, so the follow-up and the history
- * both open it with the open-workout-session event.
- */
 new class extends Component {
     #[Locked]
     public Student $student;

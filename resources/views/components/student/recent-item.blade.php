@@ -1,9 +1,3 @@
-{{--
-    One event of "Recent" (App\Data\RecentItem) on the follow-up's timeline: an icon
-    for its type on the line (the type itself only for screen readers), the main line,
-    a quote of up to two lines, then its context and author. Workouts open the logged
-    workout drawer, sessions open the agenda's drawer, phases the Phases tab.
---}}
 @props(['item', 'student'])
 
 @php
@@ -48,7 +42,6 @@
         @endif
 
         @if ($item->quote)
-            {{-- Without a title (a note) the quote is the main line; under a title it reads as a quote. --}}
             <blockquote @class(['line-clamp-2 whitespace-pre-line', 'text-ink' => $item->title === '', 'mt-1 border-s-2 border-line ps-2.5 text-ink-muted' => $item->title !== ''])>“{{ $item->quote }}”</blockquote>
         @endif
 

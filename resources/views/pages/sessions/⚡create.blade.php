@@ -1,8 +1,8 @@
 <?php
 
 use App\Actions\Sessions\FindLastPerformances;
-use App\Actions\Sessions\LogWorkoutSession;
 use App\Actions\Sessions\ParseLoad;
+use App\Actions\Sessions\Record;
 use App\Actions\Sessions\SuggestWorkout;
 use App\Enums\SessionDifficulty;
 use App\Enums\SessionStatus;
@@ -22,12 +22,7 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-/**
- * Log what the student did: the planned exercises come prefilled, with the
- * load from the last time each one was done.
- */
 new class extends Component {
-    /** Workout choice for a free workout, outside the program. */
     public const FREE = 0;
 
     #[Locked]
@@ -98,8 +93,6 @@ new class extends Component {
     }
 
     /**
-     * The planned exercises, keyed by id.
-     *
      * @return Collection<int, WorkoutItem>
      */
     #[Computed]
@@ -134,7 +127,7 @@ new class extends Component {
         $this->fillItems();
     }
 
-    public function save(LogWorkoutSession $log): void
+    public function save(Record $log): void
     {
         Gate::authorize('update', $this->student);
 
@@ -163,7 +156,6 @@ new class extends Component {
             return;
         }
 
-        // Exercise names and keys come from the plan, not from the form.
         $rows = collect($this->items)->keyBy('id');
         $items = $this->plan
             ->filter(fn (WorkoutItem $item) => $rows->has($item->id))
@@ -199,10 +191,6 @@ new class extends Component {
         return $this->view()->title(__('Log workout for :name', ['name' => $this->student->name]));
     }
 
-    /**
-     * One row per planned exercise, done by default, with the last load lifted
-     * (or the planned load when it is a plain number of kilograms).
-     */
     private function fillItems(): void
     {
         unset($this->workout, $this->plan, $this->lastPerformances, $this->status);

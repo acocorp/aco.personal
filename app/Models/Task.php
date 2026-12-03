@@ -23,14 +23,6 @@ use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 /**
- * Something the team has to do: a title and a description, who does it and until
- * when, how urgent it is, and what it is about (a student, and maybe one of their
- * phases or workouts). A recurring task, once done, comes back as a new one.
- *
- * Every member of the team sees and handles every task (TaskPolicy). The
- * description may hold health details, so it is encrypted and kept out of the
- * activity log, which records the rest of its history.
- *
  * @property int $id
  * @property string $ulid
  * @property int $team_id
@@ -66,7 +58,6 @@ class Task extends Model
 
     protected static function booted(): void
     {
-        // Files live on disk, outside the database cascade: they go with the task.
         static::deleting(function (Task $task) {
             $task->attachments()->get()->each->delete();
         });
@@ -85,9 +76,6 @@ class Task extends Model
         return 'ulid';
     }
 
-    /**
-     * The description stays out: it may hold health details.
-     */
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
@@ -96,9 +84,6 @@ class Task extends Model
             ->dontLogEmptyChanges();
     }
 
-    /**
-     * Marks the history of tasks the system opened or closed, so it reads as such.
-     */
     public function beforeActivityLogged(Activity $activity, string $eventName): void
     {
         if ($eventName === 'created' && $this->task_rule_id !== null) {
@@ -111,8 +96,6 @@ class Task extends Model
     }
 
     /**
-     * The automation that opened it, while it exists.
-     *
      * @return BelongsTo<TaskRule, $this>
      */
     public function rule(): BelongsTo
@@ -169,8 +152,6 @@ class Task extends Model
     }
 
     /**
-     * The next one of a recurring task, once this one is done.
-     *
      * @return HasOne<Task, $this>
      */
     public function next(): HasOne
@@ -203,8 +184,6 @@ class Task extends Model
     }
 
     /**
-     * Open tasks past their due date.
-     *
      * @param  Builder<Task>  $query
      */
     public function scopeOverdue(Builder $query, ?CarbonInterface $today = null): void
@@ -213,8 +192,6 @@ class Task extends Model
     }
 
     /**
-     * Tasks about a student: linked to them, or to one of their phases or workouts.
-     *
      * @param  Builder<Task>  $query
      */
     public function scopeAbout(Builder $query, Student $student): void
@@ -237,9 +214,6 @@ class Task extends Model
         return $this->recurrence_unit !== null && $this->recurrence_every !== null && $this->recurrence_every > 0;
     }
 
-    /**
-     * "Every 2 weeks", "Every month"; null when it does not recur.
-     */
     public function recurrenceLabel(): ?string
     {
         if (! $this->recurs()) {

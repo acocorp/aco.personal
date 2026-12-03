@@ -28,9 +28,6 @@ class TaskFactory extends Factory
         ];
     }
 
-    /**
-     * In the user's current team, created by them.
-     */
     public function by(User $user): static
     {
         return $this->state(fn () => [

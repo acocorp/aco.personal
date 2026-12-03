@@ -8,7 +8,11 @@ use App\Enums\StudentStatus;
 use App\Enums\TeamRole;
 use Carbon\CarbonInterface;
 use Database\Factories\StudentFactory;
+use Illuminate\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
+use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -20,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use LogicException;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -27,40 +32,78 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int $id
  * @property string $ulid
  * @property int $team_id
- * @property int $personal_id
+ * @property int $trainer_id
  * @property int|null $profile_template_id
  * @property string $name
  * @property string|null $phone
+ * @property string|null $phone_digits
+ * @property string|null $password
+ * @property Carbon|null $last_login_at
  * @property Carbon|null $birth_date
  * @property string|null $goal
  * @property Collection<int, StudentGoal> $goals
  * @property StudentStatus $status
  * @property Carbon|null $consent_at
  */
-#[Fillable(['personal_id', 'profile_template_id', 'name', 'phone', 'birth_date', 'goal', 'goals', 'status', 'consent_at'])]
-class Student extends Model
+#[Fillable(['trainer_id', 'profile_template_id', 'name', 'phone', 'birth_date', 'goal', 'goals', 'status', 'consent_at'])]
+#[Hidden(['password', 'remember_token'])]
+class Student extends Model implements AuthenticatableContract, CanResetPassword
 {
     /** @use HasFactory<StudentFactory> */
-    use BelongsToTeam, HasFactory, HasUlids, LogsActivity, SoftDeletes;
+    use Authenticatable, BelongsToTeam, HasFactory, HasUlids, LogsActivity, SoftDeletes;
 
-    /** Without a logged workout for this many days, a student who trained before shows as absent. */
     public const ABSENT_AFTER_DAYS = 14;
 
-    /** Below this age, consent for health information comes from a legal guardian. */
     public const ADULT_AGE = 18;
 
-    /** No goal ticked, as the column defaults, so a new model has the list before it is reloaded. */
+    public const PASSWORD_MIN_LENGTH = 8;
+
     protected $attributes = [
         'goals' => '[]',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (Student $student) {
+            if ($student->isDirty('phone') || ($student->phone !== null && $student->phone_digits === null)) {
+                $student->phone_digits = self::phoneDigits($student->phone);
+            }
+        });
+    }
+
+    public static function phoneDigits(?string $phone): ?string
+    {
+        $digits = (string) preg_replace('/\D/', '', (string) $phone);
+
+        if ($digits === '') {
+            return null;
+        }
+
+        return str_starts_with($digits, '55') && in_array(strlen($digits), [12, 13], true) ? substr($digits, 2) : $digits;
+    }
+
+    public function hasAccess(): bool
+    {
+        return $this->password !== null;
+    }
+
+    public function getEmailForPasswordReset(): string
+    {
+        return 'student:'.$this->ulid;
+    }
+
     /**
-     * Only non-sensitive fields reach the activity log; goal and notes stay out of it.
+     * @param  string  $token
      */
+    public function sendPasswordResetNotification($token): void
+    {
+        throw new LogicException('A student gets their access link from their personal.');
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['status', 'personal_id'])
+            ->logOnly(['status', 'trainer_id'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }
@@ -81,9 +124,9 @@ class Student extends Model
     /**
      * @return BelongsTo<User, $this>
      */
-    public function personal(): BelongsTo
+    public function trainer(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'personal_id');
+        return $this->belongsTo(User::class, 'trainer_id');
     }
 
     /**
@@ -110,10 +153,6 @@ class Student extends Model
         return $this->hasMany(StudentRestriction::class)->orderBy('severity')->orderBy('target_name');
     }
 
-    /**
-     * The phase a new one goes after: the one ending last, while it has not ended.
-     * Null when nothing is on or coming, so a new phase starts today.
-     */
     public function phaseToFollow(?CarbonInterface $today = null): ?Program
     {
         $today = ($today ?? now())->copy()->startOfDay();
@@ -125,10 +164,6 @@ class Student extends Model
             ->first();
     }
 
-    /**
-     * Where a new phase starts: the day after the phase to follow, or today. A phase
-     * added while one is on becomes the next one instead of overlapping it.
-     */
     public function nextPhaseStartsOn(?CarbonInterface $today = null): CarbonInterface
     {
         $today = ($today ?? now())->copy()->startOfDay();
@@ -145,9 +180,6 @@ class Student extends Model
         return $this->hasMany(Program::class)->orderByDesc('starts_on')->orderByDesc('id');
     }
 
-    /**
-     * The program to train with on a date: the latest one already started, else the next scheduled.
-     */
     public function currentProgram(?CarbonInterface $on = null): ?Program
     {
         return $this->programs()->where('starts_on', '<=', ($on ?? now())->toDateString())->first()
@@ -179,18 +211,14 @@ class Student extends Model
     }
 
     /**
-     * Sign-up links sent to the student while Invited (ShareLink, single use).
-     *
      * @return MorphMany<ShareLink, $this>
      */
-    public function shareLinks(): MorphMany
+    public function consentLinks(): MorphMany
     {
         return $this->morphMany(ShareLink::class, 'shareable');
     }
 
     /**
-     * Owners and admins see every student of the team; personals see only their own.
-     *
      * @param  Builder<Student>  $query
      */
     public function scopeVisibleTo(Builder $query, User $user): void
@@ -202,12 +230,10 @@ class Student extends Model
             return;
         }
 
-        $query->where($this->qualifyColumn('personal_id'), $user->id);
+        $query->where($this->qualifyColumn('trainer_id'), $user->id);
     }
 
     /**
-     * Students with no phase at all: their training has not been planned yet.
-     *
      * @param  Builder<Student>  $query
      */
     public function scopeWithoutPhase(Builder $query): void
@@ -216,8 +242,6 @@ class Student extends Model
     }
 
     /**
-     * Students whose latest phase ends within a week or is over (Program::needsRenewal).
-     *
      * @param  Builder<Student>  $query
      */
     public function scopeWithPhaseToRenew(Builder $query): void
@@ -226,8 +250,6 @@ class Student extends Model
     }
 
     /**
-     * Students who trained before but logged nothing in the last ABSENT_AFTER_DAYS days.
-     *
      * @param  Builder<Student>  $query
      */
     public function scopeAbsent(Builder $query): void
@@ -236,9 +258,6 @@ class Student extends Model
             ->whereDoesntHave('sessions', fn (Builder $session) => $session->where('performed_on', '>', now()->subDays(self::ABSENT_AFTER_DAYS)->toDateString()));
     }
 
-    /**
-     * WhatsApp link for the phone; Brazilian numbers without a country code get 55.
-     */
     public function whatsappUrl(): ?string
     {
         $digits = preg_replace('/\D/', '', (string) $this->phone);
@@ -250,10 +269,6 @@ class Student extends Model
         return 'https://wa.me/'.(strlen($digits) <= 11 ? '55' : '').$digits;
     }
 
-    /**
-     * The ticked goals and the free-text one in a line ("Lose weight · Health. Run a 10k"),
-     * or null when there is neither.
-     */
     public function goalSummary(): ?string
     {
         $parts = array_filter([
@@ -264,17 +279,11 @@ class Student extends Model
         return $parts === [] ? null : implode('. ', $parts);
     }
 
-    /**
-     * Age in full years, or null when the birth date is unknown.
-     */
     public function age(): ?int
     {
         return $this->birth_date?->age;
     }
 
-    /**
-     * Under ADULT_AGE by the birth date; unknown birth dates count as adults.
-     */
     public function isMinor(): bool
     {
         return $this->age() !== null && $this->age() < self::ADULT_AGE;
@@ -287,6 +296,8 @@ class Student extends Model
             'goals' => AsEnumCollection::of(StudentGoal::class),
             'status' => StudentStatus::class,
             'consent_at' => 'datetime',
+            'password' => 'hashed',
+            'last_login_at' => 'datetime',
         ];
     }
 }

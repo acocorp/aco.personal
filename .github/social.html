@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600">
+  <style>
+    html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden; }
+    body {
+      box-sizing: border-box;
+      padding: 64px;
+      display: grid;
+      grid-template-columns: 1fr 540px;
+      gap: 56px;
+      align-items: center;
+      background: #0b0b0b;
+      color: #ededed;
+      font-family: 'Instrument Sans', sans-serif;
+    }
+    h1 { margin: 0 0 24px; font-size: 80px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
+    .tagline { margin: 0; font-size: 40px; line-height: 1.2; color: #a3a3a3; }
+    .panel { background: #131313; border: 1px solid rgb(255 255 255 / 0.075); border-radius: 14px; overflow: hidden; }
+    .head { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 22px; border-bottom: 1px solid rgb(255 255 255 / 0.075); }
+    .head strong { font-size: 20px; font-weight: 600; }
+    .head span { font-size: 15px; color: #767676; text-transform: uppercase; letter-spacing: 0.06em; }
+    .row { display: flex; align-items: center; gap: 16px; padding: 15px 22px; border-bottom: 1px solid rgb(255 255 255 / 0.075); }
+    .row:last-child { border-bottom: 0; }
+    .time { width: 58px; font-size: 18px; font-weight: 500; color: #a3a3a3; font-variant-numeric: tabular-nums; }
+    .who { flex: 1; min-width: 0; }
+    .who b { display: block; font-size: 19px; font-weight: 500; }
+    .who small { display: block; margin-top: 3px; font-size: 15px; color: #767676; }
+    .tag { display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px; border-radius: 999px; font-size: 15px; font-weight: 500; background: rgb(255 255 255 / 0.05); white-space: nowrap; }
+    .tag::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .done { color: #a3e635; }
+    .soon { color: #fcd34d; }
+    .missed { color: #f87171; }
+    .next { color: #7dd3fc; }
+    .new { color: #c4b5fd; }
+  </style>
+</head>
+<body>
+  <div>
+    <h1>aço.personal</h1>
+    <p class="tagline">Gestão de alunos e treinos para personal trainers</p>
+  </div>
+  <div class="panel">
+    <div class="head"><strong>Hoje</strong><span>Agenda</span></div>
+    <div class="row"><div class="time">07:00</div><div class="who"><b>Marina Costa</b><small>Treino A · Fase 2</small></div><span class="tag done">Feito</span></div>
+    <div class="row"><div class="time">08:30</div><div class="who"><b>Rafael Lima</b><small>Treino B · fase acaba em 3 dias</small></div><span class="tag soon">Atenção</span></div>
+    <div class="row"><div class="time">10:00</div><div class="who"><b>Júlia Andrade</b><small>Treino C · Fase 1</small></div><span class="tag missed">Faltou</span></div>
+    <div class="row"><div class="time">17:30</div><div class="who"><b>Pedro Alves</b><small>Avaliação</small></div><span class="tag new">Novo</span></div>
+    <div class="row"><div class="time">19:00</div><div class="who"><b>Beatriz Rocha</b><small>Treino A · Fase 3</small></div><span class="tag next">Agendado</span></div>
+  </div>
+</body>
+</html>

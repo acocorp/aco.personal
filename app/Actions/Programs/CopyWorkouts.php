@@ -9,11 +9,6 @@ use App\Models\WorkoutItem;
 
 class CopyWorkouts
 {
-    /**
-     * Copy every workout, in order, with its exercises and their prescription into
-     * another phase or template. The copies are new rows: editing either side later
-     * leaves the other untouched.
-     */
     public function handle(Program|ProgramTemplate $from, Program|ProgramTemplate $to): void
     {
         $from->workouts()->with('items')->get()->each(function (Workout $workout) use ($to) {

@@ -1,7 +1,7 @@
 <?php
 
 use App\Actions\Programs\AddWorkout;
-use App\Actions\Programs\RenewProgram;
+use App\Actions\Programs\Renew;
 use App\Livewire\Concerns\ManagesWorkoutForm;
 use App\Models\Program;
 use App\Models\Student;
@@ -14,10 +14,6 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-/**
- * A phase: its dates and its workouts, listed top to bottom with the day each one
- * is planned for. Opening a workout leads to its exercises.
- */
 new class extends Component {
     use ManagesWorkoutForm;
 
@@ -119,7 +115,6 @@ new class extends Component {
             'name' => $this->name,
             'starts_on' => $this->startsOn,
             'ends_on' => $this->endsOn,
-            // Explicit dates replace a day count, so renewals copy the span actually chosen.
             'duration_days' => null,
         ]);
 
@@ -127,7 +122,7 @@ new class extends Component {
         Flux::toast(variant: 'success', text: __('Program updated.'));
     }
 
-    public function renew(RenewProgram $renew): void
+    public function renew(Renew $renew): void
     {
         Gate::authorize('update', $this->program);
 

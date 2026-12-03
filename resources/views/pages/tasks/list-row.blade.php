@@ -1,4 +1,3 @@
-{{-- One task in the list view (tasks.index): the box marks it done, the title opens it. --}}
 <li class="group relative flex items-start gap-3 px-4 py-2.5 transition-colors duration-150 ease-fluid hover:bg-hover has-[[data-row-target]:focus-visible]:bg-hover" wire:key="task-row-{{ $task->id }}" data-test="task-row">
     <span class="relative z-10 pt-0.5">
         <flux:checkbox

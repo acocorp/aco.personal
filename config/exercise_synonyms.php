@@ -1,17 +1,5 @@
 <?php
 
-/*
-|--------------------------------------------------------------------------
-| Brazilian gym jargon
-|--------------------------------------------------------------------------
-|
-| The catalog names come from machine translation and often miss the terms
-| Brazilian trainers actually use. Each key is a normalized search word
-| (lowercase, no accents); its values are extra terms matched against the
-| Portuguese and English names. Teams add per-exercise aliases on top.
-|
-*/
-
 return [
     'cadeira extensora' => ['leg extension'],
     'cadeira flexora' => ['seated leg curl', 'leg curl'],

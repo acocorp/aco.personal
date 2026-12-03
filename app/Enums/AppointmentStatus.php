@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum AppointmentStatus: string
+enum AppointmentStatus: string implements Toned
 {
     case Scheduled = 'scheduled';
     case Done = 'done';
@@ -19,22 +19,16 @@ enum AppointmentStatus: string
         };
     }
 
-    /**
-     * Tone of the status badge (components/aco/badge).
-     */
-    public function tone(): string
+    public function tone(): Tone
     {
         return match ($this) {
-            self::Scheduled => 'info',
-            self::Done => 'success',
-            self::Missed => 'danger',
-            self::Canceled => 'neutral',
+            self::Scheduled => Tone::Info,
+            self::Done => Tone::Success,
+            self::Missed => Tone::Danger,
+            self::Canceled => Tone::Neutral,
         };
     }
 
-    /**
-     * Whether the slot still takes the personal's time (for overlap warnings).
-     */
     public function occupiesSlot(): bool
     {
         return $this !== self::Canceled;

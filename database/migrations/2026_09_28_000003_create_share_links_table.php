@@ -6,12 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Public read-only links to a program template or one of its workouts. The URL
-     * carries a random token; the lookup goes by its SHA-256 hash, and the token
-     * itself is kept encrypted only so the link can be copied again. A link lives
-     * for a day, then stops opening; sharing again issues a new one.
-     */
     public function up(): void
     {
         Schema::create('share_links', function (Blueprint $table) {

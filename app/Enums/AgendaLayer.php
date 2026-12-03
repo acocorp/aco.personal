@@ -2,10 +2,6 @@
 
 namespace App\Enums;
 
-/**
- * What the agenda can show, each turned on or off like a calendar in Google Calendar.
- * Values are the URL form (?mostrar[]=fim-de-fase).
- */
 enum AgendaLayer: string
 {
     case Sessions = 'atendimentos';

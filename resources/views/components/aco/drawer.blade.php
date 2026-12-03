@@ -1,10 +1,3 @@
-{{--
-    A panel from the right edge for details, quick edits and longer forms, so the page
-    behind keeps its place. A Flux flyout modal: open it with Flux::modal($name)->show()
-    or flux:modal.trigger. Header with the title (or a heading slot) and a close button,
-    the content scrolls, the footer slot stays at the bottom. size: sm, md or lg.
-    position: right, or bottom for a sheet (the phone's "More" menu).
---}}
 @props([
     'name',
     'title' => null,

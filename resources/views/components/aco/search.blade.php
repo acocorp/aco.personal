@@ -1,7 +1,3 @@
-{{--
-    The search field of a list. Bind with wire:model.live.debounce. shortcut: "/"
-    focuses it from anywhere on the page (except while typing in another field).
---}}
 @props([
     'placeholder' => null,
     'shortcut' => false,

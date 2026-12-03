@@ -1,8 +1,3 @@
-{{--
-    What a list or a page shows when there is nothing yet, or nothing matches:
-    what happened, what to do, and the action to do it (actions slot).
-    plain: no dashed border, for empty states inside a panel or a drawer.
---}}
 @props([
     'icon' => null,
     'title',

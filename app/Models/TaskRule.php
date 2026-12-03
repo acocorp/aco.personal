@@ -14,11 +14,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * An automation of the team: when its trigger meets a subject (a phase ending, a
- * student absent), a task opens from its title and description, with its
- * priority, for whom it says and due in N days; once the subject no longer meets
- * it, the task closes on its own. Titles take placeholders like {aluno} and {fase}.
- *
  * @property int $id
  * @property string $ulid
  * @property int $team_id
@@ -81,9 +76,6 @@ class TaskRule extends Model
     }
 
     /**
-     * A title or description with the match's words in place: "Contact {aluno}"
-     * becomes "Contact João Silva". Unknown placeholders stay as typed.
-     *
      * @param  array<string, string>  $values
      */
     public static function withValues(string $template, array $values): string

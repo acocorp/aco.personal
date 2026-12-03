@@ -31,32 +31,18 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Activitylog\Models\Activity;
 
-/**
- * Everything the student's follow-up shows, from one place: what needs the
- * personal (attention), what the student is doing (current), whether they keep
- * the pace (rhythm), what happened lately (recent) and what to keep in mind
- * (memory). The rules come from the scopes and actions the dashboard already
- * uses, so the profile and the dashboard never disagree.
- *
- * One instance per student and viewer; each part is read once and kept.
- */
 final class StudentContext
 {
-    /** Students signed up within this many days get the first steps; older ones without a phase need one. */
     public const NEW_STUDENT_DAYS = 30;
 
     public const RECENT_LIMIT = 5;
 
-    /** Entries read from each source before picking the recent ones. */
     private const RECENT_SCAN = 10;
 
     /** @var array<string, mixed> */
     private array $memo = [];
 
-    public function __construct(private readonly Student $student, private readonly User $viewer)
-    {
-        //
-    }
+    public function __construct(private readonly Student $student, private readonly User $viewer) {}
 
     public static function for(Student $student, User $viewer): self
     {
@@ -74,8 +60,6 @@ final class StudentContext
     }
 
     /**
-     * "Needs you": the actions first, then what deserves attention, each in a fixed order.
-     *
      * @return Collection<int, AttentionItem>
      */
     public function attention(): Collection
@@ -84,7 +68,6 @@ final class StudentContext
             /** @var Collection<int, AttentionItem> $items */
             $items = collect();
 
-            // The same visibility the marking uses (MarksAppointments), so every listed session can be marked.
             $unmarked = Appointment::visibleTo($this->viewer)
                 ->where('student_id', $this->student->id)
                 ->awaitingAttendance()
@@ -95,7 +78,6 @@ final class StudentContext
                 $items->push(new AttentionItem(AttentionItem::ATTENDANCE, AttentionLevel::Action, 'attendance', appointments: $unmarked));
             }
 
-            // An inactive student is off the plan (the dashboard leaves them out too): only the attendance to record matters.
             if ($this->student->status !== StudentStatus::Active) {
                 return $items;
             }
@@ -139,7 +121,6 @@ final class StudentContext
                 $steps = [
                     'phase' => $this->student->programs()->exists(),
                     'session' => $this->student->appointments()->where('status', '!=', AppointmentStatus::Canceled)->exists(),
-                    'health' => $this->student->consent_at !== null,
                 ];
 
                 if (in_array(false, $steps, true)) {
@@ -151,9 +132,6 @@ final class StudentContext
         });
     }
 
-    /**
-     * What the tab counts: the actions only, each session without attendance on its own.
-     */
     public function actionCount(): int
     {
         return (int) $this->attention()
@@ -162,10 +140,6 @@ final class StudentContext
     }
 
     /**
-     * The phase the student trains with, the workout suggested next (SuggestWorkout),
-     * when that workout was last done, today's session still to log, the next
-     * sessions and the workouts logged this week.
-     *
      * @return array{program: ?Program, workout: ?Workout, lastRun: ?WorkoutSession, today: ?Appointment, next: Collection<int, Appointment>, doneThisWeek: list<int>}
      */
     public function current(): array
@@ -173,7 +147,6 @@ final class StudentContext
         return $this->remember('current', function () {
             $program = $this->student->currentProgram()?->load(['workouts' => fn ($query) => $query->withCount('items')]);
             $suggested = $program ? app(SuggestWorkout::class)->handle($program, now()) : null;
-            // The same workout, with its exercise count.
             $workout = $program && $suggested ? $program->workouts->firstWhere('id', $suggested->id) : null;
 
             $today = $this->student->appointments()
@@ -211,10 +184,6 @@ final class StudentContext
     }
 
     /**
-     * Whether the student keeps the pace: workouts and attendance of the last 30
-     * days (SummarizeFrequency), the last workout and the average effort logged
-     * in those 30 days, the only figure computed here.
-     *
      * @return array{workouts: int, attended: int, missed: int, lastOn: ?CarbonInterface, effort: ?float}
      */
     public function rhythm(): array
@@ -239,10 +208,6 @@ final class StudentContext
     }
 
     /**
-     * The latest events worth remembering, newest first: highlight and normal ones,
-     * discreet ones only to fill the list. A session with a logged workout is one
-     * event (the workout), session_logged never shows and restriction notes stay out.
-     *
      * @return Collection<int, RecentItem>
      */
     public function recent(int $limit = self::RECENT_LIMIT): Collection
@@ -264,8 +229,6 @@ final class StudentContext
     }
 
     /**
-     * What to keep in mind: goal, profile and tags, restrictions, the latest notes and the consent.
-     *
      * @return array{goal: ?string, goals: Collection<int, StudentGoal>, template: ?ProfileTemplate, tags: Collection<int, StudentTag>, restrictions: Collection<int, StudentRestriction>, notes: Collection<int, StudentNote>, consent: bool}
      */
     public function memory(int $notes = 3): array
@@ -285,9 +248,6 @@ final class StudentContext
         });
     }
 
-    /**
-     * The day of the latest logged workout, whatever its status: the same sessions the absence rule looks at.
-     */
     private function lastWorkoutOn(): ?CarbonInterface
     {
         return $this->remember('last-workout', function () {
@@ -297,9 +257,6 @@ final class StudentContext
         });
     }
 
-    /**
-     * Authors show when the team has more than one member.
-     */
     private function showsAuthors(): bool
     {
         return $this->remember('shows-authors', fn () => ($this->student->team?->members()->count() ?? 0) > 1);
@@ -339,9 +296,6 @@ final class StudentContext
             });
     }
 
-    /**
-     * When a workout happened: its session's time, the moment it was logged on the day, or midday.
-     */
     private function sessionMoment(WorkoutSession $session): CarbonInterface
     {
         if ($session->appointment) {
@@ -354,8 +308,6 @@ final class StudentContext
     }
 
     /**
-     * Past sessions with an attendance and no logged workout (those show as the workout).
-     *
      * @return Collection<int, RecentItem>
      */
     private function appointmentEvents(): Collection
@@ -369,7 +321,6 @@ final class StudentContext
             ->limit(self::RECENT_SCAN)
             ->get()
             ->map(function (Appointment $appointment) {
-                // The policy reads the student; it is this one.
                 $appointment->setRelation('student', $this->student);
 
                 return new RecentItem(
@@ -410,9 +361,6 @@ final class StudentContext
     }
 
     /**
-     * Events of the activity log, written as in the history. Restriction changes of
-     * the same day by the same person become one line.
-     *
      * @return Collection<int, RecentItem>
      */
     private function activityEvents(): Collection
@@ -472,8 +420,6 @@ final class StudentContext
     }
 
     /**
-     * Phases created or renewed, from the phases themselves.
-     *
      * @return Collection<int, RecentItem>
      */
     private function phaseEvents(): Collection

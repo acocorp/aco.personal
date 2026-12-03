@@ -10,11 +10,6 @@ use App\Services\BodyMap;
 class SummarizeActivation
 {
     /**
-     * Which body map areas the exercises work. Each exercise adds one to the areas of
-     * its main muscles, once per area even when two of its muscles light the same one.
-     * Its auxiliary muscles are listed apart and never add to the count; an area that
-     * is main for the exercise is not repeated as auxiliary.
-     *
      * @param  iterable<CatalogExercise>  $exercises
      */
     public function handle(iterable $exercises): WorkoutActivation

@@ -12,8 +12,6 @@ function gymExercise(string $name, array $primary, array $aux = []): CatalogExer
 }
 
 /**
- * The chest and triceps workout from the product brief.
- *
  * @return list<CatalogExercise>
  */
 function chestAndTriceps(): array
@@ -75,7 +73,6 @@ it('names the focus: the top two areas, and a third tied with the second', funct
 });
 
 it('counts an exercise once per area even when two of its muscles light it', function () {
-    // "core" lights abs, obliques and lower back; "abdominais" lights abs again.
     $activation = app(SummarizeActivation::class)->handle([gymExercise('Prancha', ['core', 'abdominais'])]);
 
     expect($activation->regions['abdominals']->primary)->toBe(['Prancha'])

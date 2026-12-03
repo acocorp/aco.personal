@@ -12,12 +12,6 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-/**
- * The team's library of program templates (Cronogramas): each one with pictures of
- * its exercises, its length, its workouts in order and its tags, searched by name,
- * description or tag, and edited or deleted in place. Creating one asks only for
- * the basics, then opens the editor to add workouts.
- */
 new #[Title('Schedules')] class extends Component {
     use ManagesTemplateDetails;
 
@@ -27,7 +21,6 @@ new #[Title('Schedules')] class extends Component {
     #[Url(except: '')]
     public string $tag = '';
 
-    /** The template whose details are being edited; null while creating one. */
     public ?int $editingId = null;
 
     public function mount(): void
@@ -55,8 +48,6 @@ new #[Title('Schedules')] class extends Component {
     }
 
     /**
-     * Every tag in the library, for the filter chips.
-     *
      * @return list<string>
      */
     #[Computed]
@@ -71,9 +62,6 @@ new #[Title('Schedules')] class extends Component {
         return ProgramTemplate::query()->exists();
     }
 
-    /**
-     * Turn a tag filter on or off, by its place among the chips (tags are free text).
-     */
     public function toggleTag(int $index): void
     {
         $tag = $this->allTags[$index] ?? '';

@@ -4,7 +4,6 @@ use Livewire\Component;
 use Livewire\Attributes\Title;
 
 new #[Title('Appearance settings')] class extends Component {
-    //
 }; ?>
 
 <x-pages::settings.layout :heading="__('Appearance')" :subheading="__('Update the appearance settings for your account')">

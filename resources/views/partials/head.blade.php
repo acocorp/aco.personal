@@ -15,7 +15,6 @@
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 
-{{-- aço.personal is dark first: a first visit starts dark; after that, the choice in Appearance (system included) holds. --}}
 <script>
     try {
         if (localStorage.getItem('aco.appearance') === null) {

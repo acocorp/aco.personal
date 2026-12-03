@@ -6,12 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * The team's tasks, with who does them and until when, what they are about (a
-     * student, and maybe one of their phases or workouts), comments and files. The
-     * description, comments and files may hold health details, so they are stored
-     * encrypted, like student notes.
-     */
     public function up(): void
     {
         Schema::create('tasks', function (Blueprint $table) {

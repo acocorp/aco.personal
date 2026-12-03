@@ -1,7 +1,3 @@
-{{--
-    A trend in a line, next to the numbers it summarizes (the numbers stay in text:
-    the line only shows the shape). values: oldest first. The latest point is marked.
---}}
 @props([
     'values' => [],
     'label',
@@ -18,7 +14,6 @@
     $step = count($values) > 1 ? ($width - 2 * $pad) / (count($values) - 1) : 0;
     $points = array_map(fn (float $value, int $index) => [
         round($pad + $index * $step, 2),
-        // A flat series sits in the middle instead of on the floor.
         round($max === $min ? $height / 2 : $height - $pad - ($value - $min) / $span * ($height - 2 * $pad), 2),
     ], $values, array_keys($values));
     $last = end($points);

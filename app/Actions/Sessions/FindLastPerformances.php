@@ -9,9 +9,6 @@ use Illuminate\Support\Collection;
 class FindLastPerformances
 {
     /**
-     * The most recent time the student did each exercise, keyed by exercise key.
-     * Skipped exercises are ignored, so the load shown is one actually lifted.
-     *
      * @param  list<string>  $exerciseKeys
      * @return Collection<string, SessionItemLog>
      */

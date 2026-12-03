@@ -6,11 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Who created, applied or renewed a phase, and the schedule it came from, both
-     * empty for phases made before. The schedule has no foreign key on purpose: once
-     * it is deleted, the phase still says it was applied from one.
-     */
     public function up(): void
     {
         Schema::table('programs', function (Blueprint $table) {

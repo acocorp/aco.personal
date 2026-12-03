@@ -1,12 +1,3 @@
-{{--
-    One entry of "Needs you" on the student's follow-up (App\Data\AttentionItem).
-    Actions are rows of the "Needs you" surface, with the icon carrying the colour and
-    the resolving buttons beside the text (below it on phones). Attention entries are
-    quieter rows of the same surface: a neutral icon, muted text and ghost buttons.
-    First steps are not here: the follow-up shows them as a checklist of their own.
-    Buttons call the follow-up component.
-    hidden: beyond the visible limit, shown by "More N" (Alpine "more" of the list).
---}}
 @props(['item', 'student', 'canEdit' => false, 'hidden' => false])
 
 @php
@@ -160,7 +151,6 @@
             </div>
 
             @if ($canEdit)
-                {{-- ps-4 + the ghost button padding lines the text up with the message. --}}
                 <div class="flex flex-wrap gap-1 ps-4 sm:shrink-0 sm:ps-0">
                     @switch($item->kind)
                         @case(App\Data\AttentionItem::PHASE_EXPIRING)

@@ -1,4 +1,3 @@
-{{-- Ported from xevrion/ui-lab (reorder-list), MIT © 2026 Yash Bavadiya. --}}
 @props(['label'])
 
 <button

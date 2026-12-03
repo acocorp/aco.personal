@@ -2,7 +2,7 @@
 
 use App\Data\CatalogExercise;
 use App\Livewire\Concerns\FiltersExerciseCatalog;
-use App\Livewire\Concerns\InteractsWithTeamPersonals;
+use App\Livewire\Concerns\InteractsWithTrainers;
 use App\Models\CustomExercise;
 use App\Models\ExerciseAlias;
 use App\Services\ExerciseCatalog;
@@ -20,51 +20,43 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 new #[Title('Exercises')] class extends Component {
-    use FiltersExerciseCatalog, InteractsWithTeamPersonals;
+    use FiltersExerciseCatalog, InteractsWithTrainers;
 
     #[Url(except: '')]
     public string $search = '';
 
-    /** A muscle group from the gym API, picked in the pills. */
     #[Url(as: 'grupo', except: '')]
     public string $group = '';
 
     /**
-     * Body map areas (BodyMap::areas()); an exercise that works any of them shows.
-     *
      * @var list<string>
      */
     #[Url(as: 'areas', except: [])]
     public array $selectedAreas = [];
 
-    /** @var list<string> EquipmentFilter values */
+    /** @var list<string> */
     #[Url(as: 'equipamento', except: [])]
     public array $equipmentFilters = [];
 
-    /** @var list<string> ExerciseMechanic values */
+    /** @var list<string> */
     #[Url(as: 'mecanica', except: [])]
     public array $mechanicFilters = [];
 
-    /** @var list<string> ExerciseLevel values */
+    /** @var list<string> */
     #[Url(as: 'nivel', except: [])]
     public array $levelFilters = [];
 
-    /** Only the personal's favorites. */
     #[Url(as: 'favoritos', except: false)]
     public bool $onlyFavorites = false;
 
     /**
-     * Exercise keys picked to add to a workout together.
-     *
      * @var list<string>
      */
     public array $selected = [];
 
-    /** relevance, used (most used first) or name. */
     #[Url(as: 'ordem', except: 'relevance')]
     public string $sort = 'relevance';
 
-    /** list or grid, kept for the session. */
     #[Session]
     public string $display = 'list';
 
@@ -86,9 +78,6 @@ new #[Title('Exercises')] class extends Component {
 
     public string $newAlias = '';
 
-    /**
-     * Open the drawer that adds the picked exercises to a student's workout.
-     */
     public function addSelected(): void
     {
         $this->dispatch('add-to-workout', keys: array_values(array_filter($this->selected, is_string(...))));
@@ -101,8 +90,6 @@ new #[Title('Exercises')] class extends Component {
     }
 
     /**
-     * Muscles grouped by region, for the custom exercise form.
-     *
      * @return Collection<string, Collection<int, array{slug: string, name: string, group: string}>>
      */
     #[Computed]

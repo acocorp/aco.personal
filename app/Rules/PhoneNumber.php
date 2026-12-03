@@ -6,10 +6,6 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
-/**
- * A phone with its area code, typed with or without a mask: (11) 99999-9999,
- * 11999999999, +55 11 99999-9999. Foreign numbers start with + and their country code.
- */
 class PhoneNumber implements ValidationRule
 {
     public const MIN_DIGITS = 10;

@@ -1,9 +1,9 @@
 <?php
 
-use App\Actions\Appointments\ScheduleAppointments;
+use App\Actions\Appointments\Schedule;
 use App\Actions\Programs\AddWorkout;
-use App\Actions\Programs\CreateProgram;
-use App\Actions\Sessions\LogWorkoutSession;
+use App\Actions\Programs\Create;
+use App\Actions\Sessions\Record;
 use App\Enums\AppointmentStatus;
 use App\Enums\StudentStatus;
 use App\Enums\TeamRole;
@@ -16,7 +16,7 @@ use Livewire\Livewire;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    Carbon::setTestNow('2026-09-28 09:00'); // a Monday
+    Carbon::setTestNow('2026-09-28 09:00');
     $this->actingAs($this->owner = User::factory()->create(['name' => 'Rafael Costa']));
 });
 
@@ -24,16 +24,16 @@ afterEach(fn () => Carbon::setTestNow());
 
 function dashboardPhase(Student $student, string $startsOn, int $days = 30)
 {
-    return app(CreateProgram::class)->handle($student, ['name' => 'Hipertrofia', 'startsOn' => $startsOn, 'validity' => 'days', 'days' => $days]);
+    return app(Create::class)->handle($student, ['name' => 'Hipertrofia', 'startsOn' => $startsOn, 'validity' => 'days', 'days' => $days]);
 }
 
 describe('today', function () {
     it('greets the personal and lists the sessions of the day in order', function () {
         $maria = Student::factory()->ownedBy($this->owner)->create(['name' => 'Maria']);
         $joao = Student::factory()->ownedBy($this->owner)->create(['name' => 'João']);
-        app(ScheduleAppointments::class)->handle($joao, Carbon::parse('2026-09-28 18:00'), 60);
-        app(ScheduleAppointments::class)->handle($maria, Carbon::parse('2026-09-28 07:00'), 60);
-        app(ScheduleAppointments::class)->handle($maria, Carbon::parse('2026-09-29 07:00'), 60);
+        app(Schedule::class)->handle($joao, Carbon::parse('2026-09-28 18:00'), 60);
+        app(Schedule::class)->handle($maria, Carbon::parse('2026-09-28 07:00'), 60);
+        app(Schedule::class)->handle($maria, Carbon::parse('2026-09-29 07:00'), 60);
 
         Livewire::test('pages::dashboard')
             ->assertSee('Good morning, Rafael')
@@ -48,7 +48,7 @@ describe('today', function () {
 
     it('marks a session done or missed from the row', function () {
         $student = Student::factory()->ownedBy($this->owner)->create();
-        $appointment = app(ScheduleAppointments::class)->handle($student, Carbon::parse('2026-09-28 07:00'), 60)->first();
+        $appointment = app(Schedule::class)->handle($student, Carbon::parse('2026-09-28 07:00'), 60)->first();
 
         Livewire::test('pages::dashboard')->call('mark', $appointment->ulid, 'missed');
 
@@ -59,7 +59,7 @@ describe('today', function () {
         $colleague = User::factory()->create();
         $this->owner->currentTeam->members()->attach($colleague, ['role' => TeamRole::Member->value]);
         $colleague->switchTeam($this->owner->currentTeam);
-        $appointment = app(ScheduleAppointments::class)->handle(Student::factory()->ownedBy($this->owner)->create(), Carbon::parse('2026-09-28 07:00'), 60)->first();
+        $appointment = app(Schedule::class)->handle(Student::factory()->ownedBy($this->owner)->create(), Carbon::parse('2026-09-28 07:00'), 60)->first();
 
         $this->actingAs($colleague->fresh());
 
@@ -72,7 +72,7 @@ describe('today', function () {
 describe('needs you', function () {
     it('lists phases to renew, students without a phase, empty workouts and absent students', function () {
         $renew = Student::factory()->ownedBy($this->owner)->create(['name' => 'Renova']);
-        dashboardPhase($renew, '2026-09-01'); // ends 30/09
+        dashboardPhase($renew, '2026-09-01');
 
         Student::factory()->ownedBy($this->owner)->create(['name' => 'Sem Fase']);
         Student::factory()->ownedBy($this->owner)->create(['name' => 'Inativo', 'status' => StudentStatus::Inactive]);
@@ -82,7 +82,7 @@ describe('needs you', function () {
 
         $absent = Student::factory()->ownedBy($this->owner)->create(['name' => 'Sumido']);
         dashboardPhase($absent, '2026-09-10', 60);
-        app(LogWorkoutSession::class)->handle($this->owner, $absent, null, ['performedOn' => '2026-09-01', 'status' => 'done', 'items' => []]);
+        app(Record::class)->handle($this->owner, $absent, null, ['performedOn' => '2026-09-01', 'status' => 'done', 'items' => []]);
 
         $page = Livewire::test('pages::dashboard')
             ->assertSeeHtml('data-test="dashboard-attention"')

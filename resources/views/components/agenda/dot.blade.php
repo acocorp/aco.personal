@@ -1,4 +1,3 @@
-{{-- Color of an agenda layer. A phase end that needs renewing turns red. --}}
 @props(['layer', 'attention' => false])
 
 <span aria-hidden="true" {{ $attributes->class([

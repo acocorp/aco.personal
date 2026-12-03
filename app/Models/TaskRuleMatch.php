@@ -7,9 +7,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A rule meeting one subject, while it lasts: the reason no second task opens for
- * it, even after the first is done by hand. Reached through its rule.
- *
  * @property int $id
  * @property int $task_rule_id
  * @property string $subject_key

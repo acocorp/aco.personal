@@ -1,8 +1,3 @@
-{{--
-    The buttons that end a form: secondary ones first, the main one last, on the right.
-    In pages (divided) a hairline separates them from the fields; on phones they stick
-    above the bottom navigation so the save button is always at hand. Inside dialogs, plain.
---}}
 @props(['divided' => false])
 
 <div {{ $attributes->class([

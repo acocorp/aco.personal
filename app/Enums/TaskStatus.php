@@ -2,10 +2,7 @@
 
 namespace App\Enums;
 
-/**
- * Where a task stands: the kanban's three columns, in order.
- */
-enum TaskStatus: string
+enum TaskStatus: string implements Toned
 {
     case Todo = 'todo';
     case Doing = 'doing';
@@ -20,15 +17,12 @@ enum TaskStatus: string
         };
     }
 
-    /**
-     * Tone of the status badge (components/aco/badge).
-     */
-    public function tone(): string
+    public function tone(): Tone
     {
         return match ($this) {
-            self::Todo => 'neutral',
-            self::Doing => 'info',
-            self::Done => 'success',
+            self::Todo => Tone::Neutral,
+            self::Doing => Tone::Info,
+            self::Done => Tone::Success,
         };
     }
 }

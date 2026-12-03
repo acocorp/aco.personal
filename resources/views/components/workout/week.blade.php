@@ -1,9 +1,3 @@
-{{--
-    A phase's week at a glance: each weekday with the workouts planned for it,
-    then the ones for any day. Each workout links to its builder.
-    workouts: the phase's workouts, with items_count. done: ids of the workouts
-    logged this week, marked with a check (the student's follow-up).
---}}
 @props(['workouts', 'student', 'program', 'done' => []])
 
 @php
@@ -12,7 +6,6 @@
 @endphp
 
 <div {{ $attributes->class('space-y-2') }}>
-    {{-- Phones: only the days with a workout, one per line. --}}
     <ul class="divide-y divide-line overflow-hidden rounded-md border border-line sm:hidden">
         @foreach (App\Enums\Weekday::cases() as $day)
             @foreach ($byDay->get($day->value, collect()) as $workout)

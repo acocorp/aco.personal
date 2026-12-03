@@ -8,12 +8,6 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Rewrites stored exercise keys whose slug the catalog merged into another
- * exercise, so a student's history and a personal's favorites and aliases stay
- * on one exercise. Lookups already follow the redirects; this makes them stick.
- * Safe to run again.
- */
 #[Signature('catalog:remap {--dry-run : Count what would change without saving}')]
 #[Description('Point stored exercise keys at the exercises the catalog kept')]
 class RemapExerciseKeys extends Command
@@ -37,7 +31,6 @@ class RemapExerciseKeys extends Command
             $from = 'api:'.$old;
             $to = 'api:'.$current;
 
-            // The snapshot keeps its own ref, used to look the exercise up again
             $counts['workout items'] += DB::update(
                 "update workout_items set exercise_key = ?, snapshot = jsonb_set(snapshot, '{ref}', to_jsonb(?::text)) where exercise_key = ?",
                 [$to, $current, $from],
@@ -58,10 +51,7 @@ class RemapExerciseKeys extends Command
     }
 
     /**
-     * Move rows to the new key, dropping the ones the new key already has
-     * (the same favorite or alias saved for both exercises).
-     *
-     * @param  list<string>  $scope  columns that, with the key, make a row unique
+     * @param  list<string>  $scope
      */
     private function moveUnique(string $table, array $scope, string $from, string $to): int
     {

@@ -17,7 +17,6 @@ new #[Title('Profiles')] class extends Component {
 
     public string $name = '';
 
-    /** Comma separated, as typed in the form. */
     public string $tags = '';
 
     public function mount(): void
@@ -96,8 +95,6 @@ new #[Title('Profiles')] class extends Component {
     }
 
     /**
-     * Students each profile was applied to, by profile id.
-     *
      * @return Collection<int, int>
      */
     #[Computed]

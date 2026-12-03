@@ -2,16 +2,12 @@
 
 namespace App\Enums;
 
-enum SessionStatus: string
+enum SessionStatus: string implements Toned
 {
     case Done = 'done';
     case Partial = 'partial';
     case Skipped = 'skipped';
 
-    /**
-     * Status from how many planned exercises were done. A workout with no
-     * exercises (a free workout) counts as done.
-     */
     public static function fromCounts(int $done, int $total): self
     {
         return match (true) {
@@ -30,15 +26,12 @@ enum SessionStatus: string
         };
     }
 
-    /**
-     * Tone of the status badge (components/aco/badge).
-     */
-    public function tone(): string
+    public function tone(): Tone
     {
         return match ($this) {
-            self::Done => 'success',
-            self::Partial => 'warning',
-            self::Skipped => 'danger',
+            self::Done => Tone::Success,
+            self::Partial => Tone::Warning,
+            self::Skipped => Tone::Danger,
         };
     }
 }

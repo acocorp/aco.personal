@@ -1,8 +1,3 @@
-{{--
-    Based on xevrion/ui-lab (status-picker), MIT © 2026 Yash Bavadiya.
-    Each status has its own shape, not just its own colour, so it reads at a
-    glance and for colour-blind eyes too. Decorative: pair it with the label.
---}}
 @props(['status'])
 
 @php($value = $status instanceof BackedEnum ? $status->value : $status)

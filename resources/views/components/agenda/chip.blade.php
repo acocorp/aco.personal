@@ -1,7 +1,3 @@
-{{--
-    One agenda entry on a single line. Sessions open their modal; phases and
-    students link to their page. A phase end that needs renewing stands out.
---}}
 @props(['event'])
 
 @php

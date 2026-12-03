@@ -8,10 +8,6 @@ use App\Models\Program;
 use App\Models\WorkoutSession;
 use Carbon\CarbonInterface;
 
-/**
- * One event of the student's recent history, already written for the page:
- * a type, a main line, its context and an optional quote (feedback, a note).
- */
 readonly class RecentItem
 {
     public const SESSION = 'session';
@@ -38,7 +34,5 @@ readonly class RecentItem
         public ?WorkoutSession $session = null,
         public ?Appointment $appointment = null,
         public ?Program $program = null,
-    ) {
-        //
-    }
+    ) {}
 }

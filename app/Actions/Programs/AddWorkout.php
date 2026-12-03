@@ -10,10 +10,6 @@ use InvalidArgumentException;
 
 class AddWorkout
 {
-    /**
-     * Add a workout at the end of the phase or template, named by the personal and
-     * optionally planned for a weekday. It gets the next free internal letter, A to Z.
-     */
     public function handle(Program|ProgramTemplate $program, ?string $name = null, ?Weekday $weekday = null): Workout
     {
         $labels = $program->workouts()->pluck('label');

@@ -13,15 +13,12 @@ Schedule::call(function () {
 
 Schedule::command('catalog:warm')->dailyAt('04:00')->description('Refresh the cached exercise catalog');
 
-// Unscoped on purpose: the console sees every team. The last expired link of each
-// resource stays a while, so the share dialog can say when it ended.
 Schedule::call(function () {
     ShareLink::query()
         ->where('expires_at', '<', now()->subDays(ShareLink::KEEP_EXPIRED_DAYS))
         ->delete();
 })->daily()->description('Delete share links expired long ago');
 
-// Automations: open and close the teams' automated tasks to match the data.
 Schedule::command('tasks:reconcile')
     ->everyFifteenMinutes()
     ->withoutOverlapping()

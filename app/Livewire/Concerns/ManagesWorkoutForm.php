@@ -6,20 +6,14 @@ use App\Enums\Weekday;
 use App\Models\Workout;
 use Flux\Flux;
 
-/**
- * State of the workout name-and-day modal (pages/workouts/form-modal), shared by
- * the phase page, which adds and edits workouts, and the workout page.
- */
 trait ManagesWorkoutForm
 {
     public ?int $editingWorkoutId = null;
 
     public string $workoutName = '';
 
-    /** ISO weekday, or 0 for any day. */
     public int $workoutDay = 0;
 
-    /** Bumped on each open so the day picker starts from the current value. */
     public int $formKey = 0;
 
     protected function openWorkoutForm(?Workout $workout = null): void

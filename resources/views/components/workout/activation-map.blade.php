@@ -1,10 +1,3 @@
-{{--
-    Activation map of a workout: the body map (front and back) with each area shaded by
-    how many of its exercises train it as a main muscle, 1, 2 or 3+, and the faintest
-    shade for areas reached only as auxiliary. Pointing at or tapping an area shows its
-    exercises; the chips below say the same in words and are the keyboard route.
-    Pass the workout's exercises (CatalogExercise), or an activation already summarized.
---}}
 @props(['exercises' => [], 'activation' => null])
 
 @php
@@ -13,14 +6,12 @@
     $chip = 'inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2 text-[13px] font-medium text-ink-muted transition-colors duration-150 ease-fluid hover:border-line-strong hover:text-ink focus-ring data-current:border-line-strong data-current:bg-selected data-current:text-ink';
 @endphp
 
-{{-- Sized by its container, not the screen: side by side when there is room, stacked in a narrow column. --}}
 <div
     x-data="{ hover: null, pinned: null, get shown() { return this.hover ?? this.pinned }, pick(area) { this.pinned = this.pinned === area ? null : area } }"
     {{ $attributes->class('@container') }}
     data-test="activation-map"
 >
     <div class="grid items-start gap-5 @xl:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
-        {{-- A pointer shortcut, hidden from assistive tech: the chips below cover the same ground. --}}
         <div
             aria-hidden="true"
             style="{{ $activation->style() }}"

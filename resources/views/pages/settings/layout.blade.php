@@ -1,7 +1,3 @@
-{{--
-    Frame of the settings pages: the sections of the account on the left (a strip
-    on phones), the current one on the right.
---}}
 @props([
     'heading' => null,
     'subheading' => null,

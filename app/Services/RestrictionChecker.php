@@ -10,9 +10,6 @@ use Illuminate\Support\Collection;
 class RestrictionChecker
 {
     /**
-     * Restrictions the exercise hits, through a primary or an auxiliary muscle.
-     * Auxiliary muscles count: the lower back works as a stabilizer in a squat.
-     *
      * @param  iterable<StudentRestriction>  $restrictions
      * @return Collection<int, StudentRestriction>
      */
@@ -30,9 +27,6 @@ class RestrictionChecker
             ->values();
     }
 
-    /**
-     * Whether the restricted muscle is a primary mover of the exercise.
-     */
     public function hitsPrimary(CatalogExercise $exercise, StudentRestriction $restriction): bool
     {
         $primary = collect($exercise->primaryMuscles);

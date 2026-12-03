@@ -10,10 +10,6 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-/**
- * How the student is doing over time, from what was logged: workouts per week,
- * attendance, and the load lifted in each exercise. Lazy: it loads when its tab shows.
- */
 new class extends Component {
     public const WEEKS = 12;
 

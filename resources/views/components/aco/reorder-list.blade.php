@@ -1,14 +1,8 @@
-{{-- Ported from xevrion/ui-lab (reorder-list), MIT © 2026 Yash Bavadiya. --}}
 @props([
     'label',
     'handler',
 ])
 
-{{--
-    Rows: <li data-reorder-id="{id}" data-reorder-label="{name}" wire:key wire:sort:item="{id}">
-    with an <x-aco.reorder-handle /> inside. The handler receives (id, zero-based position).
-    Pointer dragging is wire:sort; the keyboard is Space to pick up, arrows to move, Space to drop.
---}}
 @php($instructions = 'reorder-help-'.Str::random(8))
 
 <div

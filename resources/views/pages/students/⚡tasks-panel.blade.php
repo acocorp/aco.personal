@@ -9,10 +9,6 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
-/**
- * The student's open tasks, in the follow-up: the most urgent and soonest due first.
- * A task opens in tasks.task-drawer; "New task" starts one about the student.
- */
 new class extends Component {
     public const SHOWN = 5;
 

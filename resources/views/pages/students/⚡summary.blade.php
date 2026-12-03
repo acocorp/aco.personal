@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\Students\AddStudentNote;
+use App\Actions\Students\AddNote;
 use App\Actions\Students\SummarizeFrequency;
 use App\Models\Program;
 use App\Models\Student;
@@ -14,19 +14,12 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
-/**
- * "Student details": what a personal needs at hand while planning a phase or a
- * workout. Contacts, past phases and workouts, frequency, restrictions, profile
- * and the latest notes, with a quick note of their own.
- */
 new class extends Component {
-    /** Weeks shown in the frequency chart. */
     public const WEEKS = 8;
 
     #[Locked]
     public Student $student;
 
-    /** The phase on screen, highlighted in the phase history. */
     #[Locked]
     public ?int $programId = null;
 
@@ -34,7 +27,7 @@ new class extends Component {
 
     public function mount(Student $student, ?Program $program = null): void
     {
-        $this->student = $student->loadMissing(['profileTemplate:id,name', 'personal:id,name']);
+        $this->student = $student->loadMissing(['profileTemplate:id,name', 'trainer:id,name']);
         $this->programId = $program?->id;
     }
 
@@ -81,7 +74,7 @@ new class extends Component {
         unset($this->notes);
     }
 
-    public function addNote(AddStudentNote $addNote): void
+    public function addNote(AddNote $addNote): void
     {
         Gate::authorize('update', $this->student);
 

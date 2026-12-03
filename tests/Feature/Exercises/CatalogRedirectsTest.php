@@ -2,8 +2,8 @@
 
 use App\Actions\Programs\AddWorkout;
 use App\Actions\Programs\AddWorkoutItem;
-use App\Actions\Programs\CreateProgram;
-use App\Actions\Sessions\LogWorkoutSession;
+use App\Actions\Programs\Create;
+use App\Actions\Sessions\Record;
 use App\Data\CatalogExercise;
 use App\Enums\Weekday;
 use App\Models\ExerciseAlias;
@@ -22,22 +22,17 @@ beforeEach(function () {
     $this->actingAs($this->owner = User::factory()->create());
 });
 
-/**
- * A workout item, a logged session, a favorite and two aliases, all saved
- * before the catalog merged "wide-grip-lat-pulldown" into "lat-pulldown".
- * The personal had also favorited and aliased the kept exercise.
- */
 function storeKeysOfMergedExercise(User $owner): void
 {
     $student = Student::factory()->ownedBy($owner)->create();
-    $program = app(CreateProgram::class)->handle($student, ['name' => 'Hipertrofia', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
+    $program = app(Create::class)->handle($student, ['name' => 'Hipertrofia', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
     $workout = app(AddWorkout::class)->handle($program, 'Costas', Weekday::Monday);
 
     app(AddWorkoutItem::class)->handle($workout, CatalogExercise::fromSnapshot([
         'source' => CatalogExercise::SOURCE_API, 'ref' => 'wide-grip-lat-pulldown', 'name' => 'Puxada frontal aberta',
     ]));
 
-    app(LogWorkoutSession::class)->handle($owner, $student, null, [
+    app(Record::class)->handle($owner, $student, null, [
         'performedOn' => now()->toDateString(),
         'status' => 'done',
         'items' => [[

@@ -1,7 +1,7 @@
 <?php
 
 use App\Actions\Appointments\FindOverlaps;
-use App\Actions\Appointments\ScheduleAppointments;
+use App\Actions\Appointments\Schedule;
 use App\Enums\StudentStatus;
 use App\Models\Appointment;
 use App\Models\Student;
@@ -16,16 +16,9 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
-/**
- * The "New session" dialog, on any page: the agenda opens it on a day or a clicked
- * half hour, a student's page or row opens it for that student, so scheduling never
- * leaves the page. Opened with the new-appointment event (date, time, student ulid);
- * dispatches appointments-scheduled once done, so the page behind refreshes.
- */
 new class extends Component {
     public ?int $studentId = null;
 
-    /** Opened for one student: their name shows instead of the list of students. */
     #[Locked]
     public bool $studentFixed = false;
 
@@ -61,8 +54,6 @@ new class extends Component {
     }
 
     /**
-     * Active students the personal sees, by name.
-     *
      * @return Collection<int, Student>
      */
     #[Computed]
@@ -84,7 +75,7 @@ new class extends Component {
             'date' => ['required', 'date'],
             'time' => ['required', 'date_format:H:i'],
             'minutes' => ['required', 'integer', 'min:15', 'max:240'],
-            'weeks' => ['required', 'integer', 'min:2', 'max:'.ScheduleAppointments::MAX_WEEKS],
+            'weeks' => ['required', 'integer', 'min:2', 'max:'.Schedule::MAX_WEEKS],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -95,7 +86,7 @@ new class extends Component {
         $weeks = $this->repeat ? $this->weeks : 1;
 
         if (! $confirmed) {
-            $this->overlaps = app(FindOverlaps::class)->handle($student->personal_id, $startsAt, $this->minutes, $weeks)
+            $this->overlaps = app(FindOverlaps::class)->handle($student->trainer_id, $startsAt, $this->minutes, $weeks)
                 ->map(fn (Appointment $appointment) => [
                     'when' => $appointment->starts_at->translatedFormat('D d/m H:i'),
                     'student' => (string) $appointment->student?->name,
@@ -107,7 +98,7 @@ new class extends Component {
             }
         }
 
-        $created = app(ScheduleAppointments::class)->handle($student, $startsAt, $this->minutes, $weeks, $this->notes);
+        $created = app(Schedule::class)->handle($student, $startsAt, $this->minutes, $weeks, $this->notes);
 
         Flux::modal('new-appointment')->close();
         Flux::toast(variant: 'success', text: trans_choice(':count session scheduled.|:count sessions scheduled.', $created->count()));
@@ -149,7 +140,7 @@ new class extends Component {
             @if ($repeat)
                 <flux:field>
                     <flux:label>{{ __('For how many weeks') }}</flux:label>
-                    <x-aco.stepper wire:model="weeks" :label="__('Weeks')" :min="2" :max="App\Actions\Appointments\ScheduleAppointments::MAX_WEEKS" />
+                    <x-aco.stepper wire:model="weeks" :label="__('Weeks')" :min="2" :max="App\Actions\Appointments\Schedule::MAX_WEEKS" />
                 </flux:field>
             @endif
 

@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Actions\Tasks\ReconcileTaskRules;
+use App\Actions\Tasks\ReconcileRules;
 use App\Models\Scopes\TeamScope;
 use App\Models\TaskRule;
 use Illuminate\Console\Attributes\Description;
@@ -13,7 +13,7 @@ use Illuminate\Console\Command;
 #[Description("Open and close the teams' automated tasks to match the data")]
 class ReconcileTasks extends Command
 {
-    public function handle(ReconcileTaskRules $reconcile): int
+    public function handle(ReconcileRules $reconcile): int
     {
         $teams = TaskRule::query()->withoutGlobalScope(TeamScope::class)
             ->where('enabled', true)

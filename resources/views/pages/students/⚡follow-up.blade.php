@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\Programs\RenewProgram;
+use App\Actions\Programs\Renew;
 use App\Enums\AppointmentStatus;
 use App\Livewire\Concerns\MarksAppointments;
 use App\Models\Appointment;
@@ -15,15 +15,9 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
-/**
- * The follow-up tab, the heart of the student's profile: what needs the personal,
- * what the student is doing now and next, their rhythm and what happened lately.
- * Everything comes from StudentContext; "What I need to know" is students.memory.
- */
 new class extends Component {
     use MarksAppointments;
 
-    /** Visible entries of each level of "Needs you"; the rest open with "More". */
     public const VISIBLE_ACTIONS = 3;
 
     public const VISIBLE_ATTENTION = 2;
@@ -32,8 +26,6 @@ new class extends Component {
     public Student $student;
 
     /**
-     * Sessions marked here, ulid => status set: shown as done, with an undo, for a few seconds.
-     *
      * @var array<string, string>
      */
     public array $resolved = [];
@@ -85,7 +77,7 @@ new class extends Component {
         unset($this->resolved[$ulid], $this->resolvedAppointments);
     }
 
-    public function renew(string $ulid, RenewProgram $renew): void
+    public function renew(string $ulid, Renew $renew): void
     {
         $program = $this->student->programs()->where('ulid', $ulid)->firstOrFail();
         Gate::authorize('update', $program);
@@ -111,12 +103,8 @@ new class extends Component {
         $this->dispatch('aco-tab-count', tab: 'acompanhamento', count: $this->context->actionCount());
     }
 
-    /**
-     * The row confirms in place, with an undo, instead of a toast.
-     */
     protected function announceMark(Appointment $appointment): void
     {
-        //
     }
 
     protected function marked(): void
@@ -131,7 +119,6 @@ new class extends Component {
     $canEdit = $context->canEdit();
     $items = $context->attention();
     $actions = $items->filter(fn ($item) => $item->level === App\Enums\AttentionLevel::Action)->values();
-    // First steps are a checklist of their own, above "Needs you".
     $firstSteps = $items->firstWhere('kind', App\Data\AttentionItem::FIRST_STEPS);
     $attentions = $items->filter(fn ($item) => $item->level === App\Enums\AttentionLevel::Attention && $item->kind !== App\Data\AttentionItem::FIRST_STEPS)->values();
     $resolvedAppointments = $this->resolvedAppointments;
@@ -143,7 +130,6 @@ new class extends Component {
     $program = $current['program'];
     $workout = $current['workout'];
     $today = $current['today'];
-    // Today's session shows with the next workout; without a workout it heads the list of sessions.
     $sessions = $workout ? $current['next'] : collect([$today])->filter()->concat($current['next']);
     $agendaUrl = fn ($appointment) => route('agenda.index', ['visao' => 'dia', 'data' => $appointment->starts_at->toDateString(), 'atendimento' => $appointment->ulid]);
     $time = fn ($appointment) => $appointment->starts_at->format('H:i').'–'.$appointment->ends_at->format('H:i');
@@ -168,11 +154,9 @@ new class extends Component {
 <div class="space-y-8" data-test="student-follow-up">
     @if ($firstSteps)
         @php
-            // label, then a link (href, navigate) or a Livewire action; the first session opens the dialog in place.
             $steps = [
                 'phase' => [__('Build the first workout'), route('programs.create', $student), true, null],
                 'session' => [__('Schedule the first session'), null, true, "\$dispatch('new-appointment', { student: '{$student->ulid}' })"],
-                'health' => [__('Record health and restrictions'), '#dados', false, null],
             ];
             $stepsDone = count(array_filter($firstSteps->steps));
         @endphp
@@ -230,7 +214,6 @@ new class extends Component {
         >
             <h2 id="needs-you-{{ $student->ulid }}" class="text-sm font-semibold text-ink">{{ __('What needs you') }}</h2>
 
-            {{-- Actions first (coloured icon, buttons), then attention (quiet icon, ghost buttons), on one surface. --}}
             <ul role="list" class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-test="needs-you-list">
                 @foreach ($resolvedAppointments as $ulid => $appointment)
                     <li
@@ -258,7 +241,6 @@ new class extends Component {
                 @endforeach
 
                 @if ($hiddenCount > 0)
-                    {{-- x-if, not x-show: a hidden last item would keep the divider above it. --}}
                     <template x-if="! more">
                         <li>
                             <button type="button" x-on:click="more = true" class="w-full px-4 py-2.5 text-start text-sm font-medium text-ink-muted transition-colors duration-150 ease-fluid hover:bg-hover hover:text-ink focus-ring" data-test="needs-you-more">
@@ -274,7 +256,6 @@ new class extends Component {
     <section aria-labelledby="now-{{ $student->ulid }}" class="space-y-3" data-test="now">
         <h2 id="now-{{ $student->ulid }}" class="text-sm font-semibold text-ink">{{ __('Now') }}</h2>
 
-        {{-- One card: the next workout on top, then phase and next session side by side. --}}
         <div class="overflow-hidden rounded-lg border border-line bg-surface">
             @if ($program && $workout)
                 @php
@@ -314,7 +295,6 @@ new class extends Component {
                 </div>
             @endif
 
-            {{-- The hairline between the cells is the gap over bg-line. --}}
             <div class="grid gap-px bg-line sm:grid-cols-2">
                 <div class="{{ $cell }}">
                     <div class="eyebrow">{{ __('Phase') }}</div>
@@ -352,7 +332,6 @@ new class extends Component {
                         </div>
                     @else
                         <p class="mt-1 text-sm text-ink-muted" data-test="now-no-phase">{{ __('No phase at the moment.') }}</p>
-                        {{-- The first steps already lead there. --}}
                         @if ($canEdit && ! $firstSteps)
                             <flux:link :href="route('programs.create', $student)" wire:navigate class="mt-1 inline-block text-sm">{{ __('New program') }}</flux:link>
                         @endif
@@ -419,7 +398,6 @@ new class extends Component {
                     @foreach ($recent->groupBy(fn ($item) => $item->at->toDateString()) as $day => $dayItems)
                         <li wire:key="recent-day-{{ $day }}">
                             <div class="eyebrow">{{ App\Support\RelativeDay::heading($dayItems->first()->at) }}</div>
-                            {{-- The line runs through the centre of the 28px icons. --}}
                             <ul role="list" class="relative mt-3 space-y-4 before:absolute before:inset-y-3 before:start-[13.5px] before:w-px before:bg-line">
                                 @foreach ($dayItems as $item)
                                     <x-student.recent-item :item="$item" :student="$student" wire:key="recent-{{ $item->key }}" />

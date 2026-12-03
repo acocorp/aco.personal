@@ -26,9 +26,6 @@ class ProgramTemplateFactory extends Factory
         ];
     }
 
-    /**
-     * In the user's current team, written by them.
-     */
     public function by(User $user): static
     {
         return $this->state(fn () => [

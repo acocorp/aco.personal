@@ -13,9 +13,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * What a student actually did on a day, against a planned workout.
- * Visible only through a student the current user can see.
- *
  * @property int $id
  * @property string $ulid
  * @property int $student_id

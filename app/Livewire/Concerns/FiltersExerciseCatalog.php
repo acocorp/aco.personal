@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Concerns;
 
-use App\Actions\Exercises\SummarizeExerciseUsage;
+use App\Actions\Exercises\SummarizeUsage;
 use App\Data\CatalogExercise;
 use App\Enums\EquipmentFilter;
 use App\Enums\ExerciseLevel;
@@ -18,23 +18,10 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 
-/**
- * Searching and filtering the exercise catalog: the jargon search, muscle group
- * pills, favorites, body map areas, equipment, mechanic and level, and the sort.
- * Shared by the Exercises page and the exercise picker of the workout builders,
- * so both find the same exercises the same way.
- *
- * The component declares the state (the Exercises page binds it to the URL):
- * string $search, string $group, list<string> $selectedAreas, $equipmentFilters,
- * $mechanicFilters, $levelFilters, bool $onlyFavorites, string $sort ('relevance',
- * 'used' or 'name') and int $limit.
- */
 trait FiltersExerciseCatalog
 {
-    /** Groups of the pills above the list, in the order personals think of them; others follow. */
     private const GROUP_ORDER = ['peitoral', 'costas', 'pernas', 'gluteos', 'ombros', 'bracos', 'core', 'panturrilha'];
 
-    /** Chip filter name => property holding its values. */
     private const FILTERS = [
         'area' => 'selectedAreas',
         'equipment' => 'equipmentFilters',
@@ -43,9 +30,6 @@ trait FiltersExerciseCatalog
     ];
 
     /**
-     * The catalog with the team's custom exercises, filtered and sorted; the page
-     * shows the first $limit. Filter values can come from the URL, so unknown ones are dropped.
-     *
      * @return Collection<int, CatalogExercise>
      */
     #[Computed]
@@ -76,8 +60,6 @@ trait FiltersExerciseCatalog
     }
 
     /**
-     * The personal's favorite exercises, as a set of keys.
-     *
      * @return array<string, true>
      */
     #[Computed]
@@ -107,12 +89,10 @@ trait FiltersExerciseCatalog
     #[Computed]
     public function usage(): Collection
     {
-        return app(SummarizeExerciseUsage::class)->handle();
+        return app(SummarizeUsage::class)->handle();
     }
 
     /**
-     * Muscle groups for the pills, keyed by slug.
-     *
      * @return Collection<string, string>
      */
     #[Computed]
@@ -125,8 +105,6 @@ trait FiltersExerciseCatalog
     }
 
     /**
-     * The selected areas that exist on the body map: the list can come from the URL.
-     *
      * @return list<string>
      */
     public function pickedAreas(): array
@@ -135,8 +113,6 @@ trait FiltersExerciseCatalog
     }
 
     /**
-     * The active filters as chips: [filter, value, label]. The group has its own pills.
-     *
      * @return list<array{0: string, 1: string, 2: string}>
      */
     public function chips(): array
@@ -158,9 +134,6 @@ trait FiltersExerciseCatalog
         }
     }
 
-    /**
-     * From the body map: add an area to the selection, or take it out when it is already there.
-     */
     public function toggleArea(string $area): void
     {
         if (! array_key_exists($area, BodyMap::areas())) {
@@ -180,12 +153,8 @@ trait FiltersExerciseCatalog
         }
     }
 
-    /**
-     * Clear one filter, or all of them and the group. The search stays.
-     */
     public function clearFilters(?string $filter = null): void
     {
-        // Never an empty list: reset() with no names resets every property.
         $properties = $filter === null ? [...array_values(self::FILTERS), 'group', 'onlyFavorites'] : array_filter([self::FILTERS[$filter] ?? null]);
 
         if ($properties !== []) {
@@ -200,8 +169,6 @@ trait FiltersExerciseCatalog
     }
 
     /**
-     * The known cases among values that can come from the URL.
-     *
      * @template T of BackedEnum
      *
      * @param  array<mixed>  $values

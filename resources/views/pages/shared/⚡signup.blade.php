@@ -1,117 +1,98 @@
 <?php
 
-use App\Actions\Students\CompleteStudentSignup;
-use App\Concerns\StudentValidationRules;
+use App\Actions\Students\SignIn;
+use App\Actions\Students\SignUp;
 use App\Enums\StudentGoal;
+use App\Livewire\Forms;
+use App\Models\Membership;
 use App\Models\Student;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-/**
- * The sign-up form behind an invited student's link: no login, the token is the
- * key. One short page, mostly taps: who they are (name and WhatsApp come as the
- * personal typed them), their goals, and whether they have an injury, pain or
- * limitation. Only a yes (or not sure) asks the consent to record it (the legal
- * guardian's, when a minor), and only then the details; a no records nothing about
- * health. Sending it makes the student Active and closes the link for good. A
- * wrong, expired or used link is a 404, like every other share link.
- */
 new class extends Component {
-    use StudentValidationRules;
+    public const SIGNUPS_PER_HOUR = 10;
 
     #[Locked]
-    public string $token = '';
+    public string $code = '';
 
     #[Locked]
-    public string $personalName = '';
+    public string $trainerName = '';
 
-    public string $name = '';
+    public Forms\Signup $form;
 
-    public string $phone = '';
-
-    public string $birthDate = '';
-
-    /** Says what Other is; the details of the other goals are for the personal to ask. */
-    public string $goal = '';
-
-    /** @var list<string> Ticked StudentGoal values. */
-    public array $goals = [];
-
-    /** no, yes or unsure, to "any injury, pain or limitation?"; '' before answering. */
-    public string $injuries = '';
-
-    public bool $consent = false;
-
-    public string $guardianName = '';
-
-    public string $health = '';
-
-    /** sent after a successful submit; closed when the link stopped working while the form was open. */
     #[Locked]
     public string $state = 'open';
 
-    public function mount(string $token): void
+    public function mount(string $code): void
     {
-        $student = CompleteStudentSignup::invitedStudent($token);
-        abort_if($student === null, 404);
+        $membership = Membership::forSignupCode($code);
+        abort_if($membership === null, 404);
 
-        $this->token = $token;
-        $this->personalName = (string) $student->personal()->value('name');
-        $this->name = $student->name;
-        $this->phone = (string) $student->phone;
-        $this->birthDate = (string) $student->birth_date?->toDateString();
-        $this->goal = (string) $student->goal;
-        $this->goals = $student->goals->map(fn (StudentGoal $goal) => $goal->value)->values()->all();
+        $this->code = $code;
+        $this->trainerName = (string) $membership->user()->value('name');
     }
 
-    /**
-     * Under ADULT_AGE by the birth date typed so far: then the legal guardian consents.
-     */
     #[Computed]
     public function minor(): bool
     {
-        if (blank($this->birthDate)) {
+        if (blank($this->form->birthDate)) {
             return false;
         }
 
         try {
-            return Date::parse($this->birthDate)->age < Student::ADULT_AGE;
+            return Date::parse($this->form->birthDate)->age < Student::ADULT_AGE;
         } catch (Throwable) {
             return false;
         }
     }
 
-    /**
-     * A yes or a not sure: there is something about health to tell.
-     */
     public function tellsHealth(): bool
     {
-        return in_array($this->injuries, CompleteStudentSignup::INJURY_ANSWERS, true);
+        return in_array($this->form->injuries, SignUp::INJURY_ANSWERS, true);
     }
 
-    public function save(CompleteStudentSignup $completeSignup): void
+    public function save(SignUp $signUpStudent, SignIn $signInStudent): void
     {
         if ($this->state !== 'open') {
             return;
         }
 
-        $validated = $this->validate([
-            ...$this->studentDetailsRules($this->goals),
-            'injuries' => ['nullable', Rule::in(['no', ...CompleteStudentSignup::INJURY_ANSWERS])],
-            'consent' => ['boolean'],
-            'guardianName' => [Rule::requiredIf($this->tellsHealth() && $this->consent && $this->minor), 'nullable', 'string', 'max:255'],
-            'health' => ['nullable', 'string', 'max:2000'],
-        ], $this->studentMessages());
-
-        $student = $completeSignup->handle($this->token, [
-            ...$validated,
-            'injuries' => $this->tellsHealth() ? $this->injuries : null,
-            'consent' => $this->tellsHealth() && (bool) $validated['consent'],
+        $validated = $this->form->validate(messages: [
+            ...$this->form->messages(),
+            'phone.required' => __('Your WhatsApp is how :trainer reaches you.', ['trainer' => $this->trainerName ?: __('your personal trainer')]),
         ]);
+
+        $key = 'student-signup:'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($key, self::SIGNUPS_PER_HOUR)) {
+            $this->addError('form', __('Too many sign-ups from this connection. Try again in :minutes min.', ['minutes' => (int) ceil(RateLimiter::availableIn($key) / 60)]));
+
+            return;
+        }
+
+        RateLimiter::hit($key, 3600);
+
+        $this->form->password = '';
+
+        if ($this->form->website !== '') {
+            $this->state = 'sent';
+
+            return;
+        }
+
+        $student = $signUpStudent->handle($this->code, [
+            ...$validated,
+            'injuries' => $this->tellsHealth() ? $this->form->injuries : null,
+            'consent' => true,
+        ]);
+
+        if ($student !== null) {
+            $signInStudent->handle($student);
+        }
 
         $this->state = $student === null ? 'closed' : 'sent';
     }
@@ -120,13 +101,13 @@ new class extends Component {
     {
         return $this->view()
             ->layout('layouts::public', ['footer' => __('Sent only to your personal trainer, through :app.', ['app' => config('app.name', 'aço.personal')])])
-            ->title(__('Sign-up'));
+            ->title($this->trainerName !== '' ? __('Sign-up with :trainer', ['trainer' => $this->trainerName]) : __('Sign-up'));
     }
 }; ?>
 
 @php
-    $firstName = Str::before(Str::squish($name), ' ') ?: $name;
-    $personal = $personalName !== '' ? $personalName : __('your personal trainer');
+    $firstName = Str::before(Str::squish($form->name), ' ') ?: $form->name;
+    $trainer = $trainerName !== '' ? $trainerName : __('your personal trainer');
 @endphp
 
 <div class="mx-auto max-w-xl">
@@ -134,27 +115,36 @@ new class extends Component {
         <div class="space-y-3 py-10 text-center" data-test="signup-sent">
             <flux:icon.check-circle class="mx-auto size-10 text-success" />
             <h1 class="text-xl font-semibold text-ink">{{ __('All set, :name!', ['name' => $firstName]) }}</h1>
-            <p class="text-sm text-ink-muted">{{ __(':personal already has your sign-up. You can close this page.', ['personal' => $personal]) }}</p>
+            <p class="text-sm text-ink-muted">{{ __(':trainer already has your sign-up. Your workouts show up in your area as soon as they are ready.', ['trainer' => $trainer]) }}</p>
+            <div class="pt-3">
+                <flux:button variant="primary" icon-trailing="arrow-right" :href="route('student.home')" data-test="signup-area">{{ __('Open my area') }}</flux:button>
+            </div>
+            <p class="text-xs text-ink-subtle">{{ __('To come back, go to :url and sign in with your WhatsApp and password.', ['url' => preg_replace('#^https?://#', '', route('student.home'))]) }}</p>
         </div>
     @elseif ($state === 'closed')
         <x-aco.alert tone="warning" data-test="signup-closed">
-            {{ __('This link no longer works. Ask :personal for a new one.', ['personal' => $personal]) }}
+            {{ __('This link no longer works. Ask :trainer for the new one.', ['trainer' => $trainer]) }}
         </x-aco.alert>
     @else
         <header class="space-y-1.5">
-            <h1 class="text-xl font-semibold text-ink sm:text-[1.375rem]" data-test="signup-title">{{ __('Hi, :name!', ['name' => $firstName]) }}</h1>
-            <p class="text-sm text-ink-muted">{{ __(':personal wants to get to know you. It takes a minute.', ['personal' => $personal]) }}</p>
+            <h1 class="text-xl font-semibold text-ink sm:text-[1.375rem]" data-test="signup-title">{{ __('Sign up to train with :trainer', ['trainer' => $trainer]) }}</h1>
+            <p class="text-sm text-ink-muted">{{ __('Tell a bit about you. It takes a minute.') }}</p>
         </header>
 
         <form wire:submit="save" class="mt-8 space-y-8">
+            <div aria-hidden="true" class="absolute -left-[9999px] size-px overflow-hidden">
+                <label>Website <input type="text" wire:model="form.website" name="website" tabindex="-1" autocomplete="off" /></label>
+            </div>
+
             <div class="space-y-5">
-                <flux:input wire:model="name" :label="__('Name')" type="text" required autocomplete="name" data-test="signup-name" />
+                <flux:input wire:model="form.name" :label="__('Name')" type="text" required autocomplete="name" data-test="signup-name" />
 
                 <div class="grid gap-5 sm:grid-cols-2">
-                    <x-aco.date-input wire:model.live="birthDate" :label="__('Birth date')" data-test="signup-birth-date" />
+                    <x-aco.date-input wire:model.live="form.birthDate" :label="__('Birth date')" data-test="signup-birth-date" />
                     <flux:input
-                        wire:model="phone"
+                        wire:model="form.phone"
                         :label="__('WhatsApp')"
+                        required
                         type="tel"
                         inputmode="tel"
                         autocomplete="tel"
@@ -168,8 +158,8 @@ new class extends Component {
             <div class="space-y-4">
                 <x-student.goal-picker :label="__('What are you after?')" size="lg" />
 
-                @if (in_array(StudentGoal::Other->value, $goals, true))
-                    <flux:input wire:model="goal" :label="__('Which one?')" required autocomplete="off" data-test="signup-goal" />
+                @if (in_array(StudentGoal::Other->value, $form->goals, true))
+                    <flux:input wire:model="form.goal" :label="__('Which one?')" required autocomplete="off" data-test="signup-goal" />
                 @endif
             </div>
 
@@ -178,43 +168,52 @@ new class extends Component {
                     <flux:label>{{ __('Do you have any injury, pain or limitation?') }}</flux:label>
                     <div role="radiogroup" aria-label="{{ __('Do you have any injury, pain or limitation?') }}" class="grid grid-cols-3 gap-2" data-test="signup-injuries">
                         @foreach (['no' => __('No'), 'yes' => __('Yes'), 'unsure' => __('Not sure')] as $value => $label)
-                            <x-aco.filter-chip as="radio" size="lg" name="injuries" value="{{ $value }}" wire:model.live="injuries" wire:key="injuries-{{ $value }}" data-test="signup-injuries-{{ $value }}">{{ $label }}</x-aco.filter-chip>
+                            <x-aco.filter-chip as="radio" size="lg" name="injuries" value="{{ $value }}" wire:model.live="form.injuries" wire:key="injuries-{{ $value }}" data-test="signup-injuries-{{ $value }}">{{ $label }}</x-aco.filter-chip>
                         @endforeach
                     </div>
                 </flux:field>
 
-                @if ($this->tellsHealth())
-                    {{-- Consent first, then the details: nothing about health is typed before the student agrees to it being kept. --}}
-                    <div class="space-y-4 rounded-lg border border-line bg-surface p-4" data-test="signup-health-block">
-                        <flux:checkbox
-                            wire:model.live="consent"
-                            :label="$this->minor
-                                ? __('I am the legal guardian and I authorize :personal to record the student\'s health information', ['personal' => $personal])
-                                : __('I authorize :personal to record my health information', ['personal' => $personal])"
-                            :description="__('Health information is sensitive (LGPD): it is only kept with this authorization, which you can withdraw whenever you want.')"
-                            data-test="signup-consent"
+                <div class="space-y-4 rounded-lg border border-line bg-surface p-4" data-test="signup-health-block">
+                    <flux:checkbox
+                        wire:model.live="form.consent"
+                        :label="$this->minor
+                            ? __('I am the legal guardian and I authorize :trainer to record the student\'s health information', ['trainer' => $trainer])
+                            : __('I authorize :trainer to record my health information', ['trainer' => $trainer])"
+                        :description="__('Health information is sensitive (LGPD): it is only kept with this authorization, which you can withdraw whenever you want.')"
+                        data-test="signup-consent"
+                    />
+
+                    @if ($form->consent && $this->tellsHealth())
+                        <flux:textarea
+                            wire:model="form.health"
+                            :label="$form->injuries === 'yes' ? __('What is it?') : __('What do you feel?')"
+                            :placeholder="__('e.g., knee pain when squatting, shoulder surgery in 2023')"
+                            rows="2"
+                            data-test="signup-health"
                         />
-
-                        @if ($consent)
-                            @if ($this->minor)
-                                <flux:input wire:model="guardianName" :label="__('Legal guardian\'s name')" required autocomplete="off" data-test="signup-guardian" />
-                            @endif
-
-                            <flux:textarea
-                                wire:model="health"
-                                :label="$injuries === 'yes' ? __('What is it?') : __('What do you feel?')"
-                                :placeholder="__('e.g., knee pain when squatting, shoulder surgery in 2023')"
-                                rows="2"
-                                data-test="signup-health"
-                            />
-                        @else
-                            <p class="text-xs text-ink-subtle">{{ __('Without it, nothing about your health is kept: tell :personal in person.', ['personal' => $personal]) }}</p>
-                        @endif
-                    </div>
-                @endif
+                    @endif
+                </div>
             </div>
 
-            <flux:button variant="primary" type="submit" class="w-full" data-test="signup-send">{{ __('Send sign-up') }}</flux:button>
+            <div class="space-y-2">
+                <flux:input
+                    wire:model="form.password"
+                    type="password"
+                    viewable
+                    required
+                    autocomplete="new-password"
+                    :label="__('Create a password')"
+                    :description="__('With your WhatsApp and this password, you see your workouts and agenda whenever you want.')"
+                    data-test="signup-password"
+                />
+            </div>
+
+            <div class="space-y-3">
+                @error('form')
+                    <x-aco.alert tone="warning" data-test="signup-throttled">{{ $message }}</x-aco.alert>
+                @enderror
+                <flux:button variant="primary" type="submit" class="w-full" data-test="signup-send">{{ __('Send sign-up') }}</flux:button>
+            </div>
         </form>
     @endif
 </div>

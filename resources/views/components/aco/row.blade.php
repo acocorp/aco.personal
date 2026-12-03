@@ -1,9 +1,3 @@
-{{--
-    One line of a aco.rows list: leading visual, title and meta, trailing content.
-    With href (a link) or action (a Livewire call), the whole row is clickable through
-    the title, and buttons in the trailing slot still work on their own.
-    dense: less padding, for rows inside panels and drawers.
---}}
 @props([
     'href' => null,
     'action' => null,
@@ -14,7 +8,6 @@
 
 @php
     $interactive = $href !== null || $action !== null;
-    // Stretches the title's link or button over the row; the trailing slot sits above it.
     $stretch = 'text-start after:absolute after:inset-0 focus-visible:outline-none';
 @endphp
 

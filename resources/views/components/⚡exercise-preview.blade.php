@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\Exercises\SummarizeExerciseUsage;
+use App\Actions\Exercises\SummarizeUsage;
 use App\Data\CatalogExercise;
 use App\Models\ExerciseFavorite;
 use App\Services\ExerciseCatalog;
@@ -11,11 +11,6 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
-/**
- * The exercise's details, opened from any exercise thumb in the app, in a drawer
- * so the page behind stays put: the movement, the muscles on the body map, how
- * often the team uses it, what to swap it for, and the way to a workout.
- */
 new class extends Component {
     public ?string $key = null;
 
@@ -42,7 +37,7 @@ new class extends Component {
     #[Computed]
     public function usage(): ?array
     {
-        return $this->key ? app(SummarizeExerciseUsage::class)->handle()->get($this->key) : null;
+        return $this->key ? app(SummarizeUsage::class)->handle()->get($this->key) : null;
     }
 
     /**

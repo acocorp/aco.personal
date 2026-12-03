@@ -1,4 +1,3 @@
-{{-- The public front door: what aço.personal is, and the way in. --}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
     <head>

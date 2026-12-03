@@ -18,8 +18,8 @@ class StudentFactory extends Factory
     public function definition(): array
     {
         return [
-            'personal_id' => User::factory(),
-            'team_id' => fn (array $attributes) => User::query()->whereKey($attributes['personal_id'])->value('current_team_id'),
+            'trainer_id' => User::factory(),
+            'team_id' => fn (array $attributes) => User::query()->whereKey($attributes['trainer_id'])->value('current_team_id'),
             'name' => fake()->name(),
             'phone' => fake()->numerify('(##) 9####-####'),
             'birth_date' => fake()->dateTimeBetween('-70 years', '-15 years'),
@@ -29,11 +29,11 @@ class StudentFactory extends Factory
         ];
     }
 
-    public function ownedBy(User $personal): static
+    public function ownedBy(User $trainer): static
     {
         return $this->state(fn () => [
-            'personal_id' => $personal->id,
-            'team_id' => $personal->current_team_id,
+            'trainer_id' => $trainer->id,
+            'team_id' => $trainer->current_team_id,
         ]);
     }
 }

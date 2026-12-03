@@ -2,16 +2,10 @@
 
 namespace App\Services;
 
-/**
- * Maps gym API muscles onto the regions of the body map drawing
- * (public/images/body-map.svg, front and back). A muscle can light more than
- * one region, and a region like the forearms shows on both sides.
- */
 final class BodyMap
 {
     public const SPRITE = 'images/body-map.svg';
 
-    /** Gym API muscle slug => body map regions. */
     public const REGIONS = [
         'abdominais' => ['abdominals'],
         'abdutores' => ['glutes'],
@@ -54,8 +48,6 @@ final class BodyMap
     private static array $markup = [];
 
     /**
-     * Every area of the drawing with its name, sorted by name.
-     *
      * @return array<string, string>
      */
     public static function areas(): array
@@ -86,8 +78,6 @@ final class BodyMap
     }
 
     /**
-     * Regions lit by the main muscles, and by the auxiliary ones not already lit.
-     *
      * @param  list<array{slug: string}>  $primary
      * @param  list<array{slug: string}>  $auxiliary
      * @return array{primary: list<string>, secondary: list<string>}
@@ -107,8 +97,6 @@ final class BodyMap
     }
 
     /**
-     * Inline custom properties that color the lit regions; the drawing reads them through <use>.
-     *
      * @param  array{primary: list<string>, secondary: list<string>}  $regions
      */
     public static function style(array $regions): string
@@ -118,10 +106,6 @@ final class BodyMap
             ->implode(';');
     }
 
-    /**
-     * Inline markup of one side ('front' or 'back'), each area a group with
-     * data-region, for a clickable map. Lists use the shared file instead.
-     */
     public static function markup(string $side): string
     {
         if (! isset(self::$markup[$side])) {
@@ -134,8 +118,6 @@ final class BodyMap
     }
 
     /**
-     * Areas drawn on one side ('front' or 'back'); some, like the forearms, are on both.
-     *
      * @return list<string>
      */
     public static function areasOn(string $side): array
@@ -145,10 +127,6 @@ final class BodyMap
         return array_values(array_unique($matches[1]));
     }
 
-    /**
-     * Root-relative and versioned: <use> only loads a same-origin file, and a new
-     * drawing must not be served from the browser cache.
-     */
     public static function spriteUrl(): string
     {
         return self::$spriteUrl ??= '/'.self::SPRITE.'?v='.substr((string) md5_file(public_path(self::SPRITE)), 0, 8);

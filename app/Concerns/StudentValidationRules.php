@@ -11,32 +11,15 @@ use Illuminate\Validation\Rule;
 trait StudentValidationRules
 {
     /**
-     * Rules shared by the create and edit student forms.
-     *
-     * The personal must be a member of the given team, so a student can never
-     * be assigned to someone outside the organization.
-     *
-     * @param  array<int, string>  $goals  the goals ticked on the form
-     * @return array<string, array<int, ValidationRule|array<mixed>|string>>
+     * @return array<int, ValidationRule|array<mixed>|string>
      */
-    protected function studentRules(int $teamId, array $goals = []): array
+    protected function trainerRules(int $teamId): array
     {
-        return [
-            ...$this->studentDetailsRules($goals),
-            'personalId' => [
-                'required',
-                'integer',
-                Rule::exists('team_members', 'user_id')->where('team_id', $teamId),
-            ],
-        ];
+        return ['required', 'integer', Rule::exists('team_members', 'user_id')->where('team_id', $teamId)];
     }
 
     /**
-     * Who the student is and what they want, the fields the student also fills in
-     * themselves on the sign-up link. Ticking Other among the goals asks for the
-     * free-text goal, which says what it is.
-     *
-     * @param  array<int, string>  $goals  the goals ticked on the form
+     * @param  array<int, string>  $goals
      * @return array<string, array<int, ValidationRule|array<mixed>|string>>
      */
     protected function studentDetailsRules(array $goals = []): array
@@ -64,12 +47,10 @@ trait StudentValidationRules
      */
     protected function studentStatusRules(): array
     {
-        return ['required', Rule::enum(StudentStatus::class)->only(StudentStatus::editable())];
+        return ['required', Rule::enum(StudentStatus::class)];
     }
 
     /**
-     * The optional starting profile: one of the given team's profile templates.
-     *
      * @return array<int, ValidationRule|array<mixed>|string>
      */
     protected function profileTemplateRules(int $teamId): array

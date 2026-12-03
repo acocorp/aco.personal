@@ -1,13 +1,7 @@
-{{--
-    A session in a list of the day (dashboard, agenda's day): time, status, student,
-    and what to do next. Scheduled sessions can be marked done or missed right here
-    (the page uses the MarksAppointments trait); past ones without a log offer "Log workout".
-    action: what a click on the row does (e.g. open the session); otherwise the student opens.
---}}
 @props([
     'appointment',
     'action' => null,
-    'personal' => false,
+    'trainer' => false,
 ])
 
 @php
@@ -37,7 +31,7 @@
         <x-aco.meta :items="[
             $status->label(),
             $appointment->session ? __('Workout logged: :workout', ['workout' => $appointment->session->workout_label]) : null,
-            $personal ? $appointment->personal?->name : null,
+            $trainer ? $appointment->trainer?->name : null,
         ]" />
     </x-slot:meta>
 

@@ -1,16 +1,9 @@
-{{--
-    One exercise of the library, as a row of the list or a card of the grid:
-    select it (for adding several to a workout), favorite it, add it to a workout,
-    and, in the menu, its aliases and (custom ones) edit and delete.
-    The buttons call the exercises page (toggleFavorite, openAliases, edit, delete).
---}}
 @props([
     'exercise',
     'grid' => false,
     'manages' => false,
     'favorite' => false,
     'selected' => false,
-    // ['uses' => int, 'last' => CarbonImmutable] from SummarizeExerciseUsage, or null when never done.
     'usage' => null,
 ])
 
@@ -102,7 +95,6 @@
             @endif
         </div>
 
-        {{-- Without a picture the thumb already is the body map. --}}
         @if (! $grid && $catalog->thumbnailFor($exercise))
             <span class="hidden xl:block"><x-exercise.body-map :exercise="$exercise" class="h-11" /></span>
         @endif

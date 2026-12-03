@@ -6,14 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Automations: a team's rules that open a task when something in the system
-     * calls for it (a phase ending, a student absent) and close it once that is
-     * over. A match is a rule meeting one subject (a phase, a student, a workout,
-     * a session): while it lasts, no second task opens for it, even if the first
-     * was done by hand; when it ends, the match goes, and the next time the
-     * condition comes back a new task opens.
-     */
     public function up(): void
     {
         Schema::create('task_rules', function (Blueprint $table) {

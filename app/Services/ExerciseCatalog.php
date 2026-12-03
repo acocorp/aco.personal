@@ -12,15 +12,10 @@ use BackedEnum;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-/**
- * Searches the gym API catalog together with the current team's custom
- * exercises and aliases, understanding Brazilian gym jargon.
- */
 class ExerciseCatalog
 {
     public const DEFAULT_LIMIT = 30;
 
-    /** Words that carry no meaning in an exercise search. */
     private const STOPWORDS = ['a', 'o', 'e', 'de', 'da', 'do', 'das', 'dos', 'com', 'na', 'no', 'em', 'para'];
 
     /** @var Collection<int, CatalogExercise>|null */
@@ -32,23 +27,14 @@ class ExerciseCatalog
     /** @var Collection<string, list<string>>|null */
     private ?Collection $aliases = null;
 
-    public function __construct(private AcoApi $api)
-    {
-        //
-    }
+    public function __construct(private AcoApi $api) {}
 
     /**
-     * Filters narrow by the main muscles (a muscle group from the API, or body map
-     * areas), equipment, mechanic and level; within each filter any picked value
-     * is enough. Exercises that work more of the picked areas come first, then the
-     * popular ones, then the team's own. Custom exercises have no equipment type,
-     * mechanic or level, so those filters leave them out.
-     *
      * @param  list<EquipmentFilter>  $equipment
      * @param  list<string>  $areas
      * @param  list<ExerciseMechanic>  $mechanics
      * @param  list<ExerciseLevel>  $levels
-     * @param  array<string, int>  $popularity  weight by exercise key, e.g. how often the team did it
+     * @param  array<string, int>  $popularity
      * @return Collection<int, CatalogExercise>
      */
     public function search(
@@ -99,11 +85,6 @@ class ExerciseCatalog
     }
 
     /**
-     * What to swap in when the machine is taken or the student cannot do it:
-     * exercises sharing a main muscle, ranked by how close they are. Each shared
-     * main muscle counts most, then the auxiliary muscles they also work, the same
-     * mechanic and the same kind of equipment; extra main muscles count against.
-     *
      * @return Collection<int, CatalogExercise>
      */
     public function alternativesFor(CatalogExercise $exercise, int $limit = 6): Collection
@@ -151,9 +132,6 @@ class ExerciseCatalog
         };
     }
 
-    /**
-     * The catalog merged its duplicates, so an old ref leads to the exercise that stayed.
-     */
     private function findApiExercise(string $ref): ?CatalogExercise
     {
         $byRef = $this->exercisesByRef ??= $this->apiExercises()->keyBy('ref');
@@ -167,11 +145,6 @@ class ExerciseCatalog
         return $current !== null ? $byRef->get($current) : null;
     }
 
-    /**
-     * The current reference picture for an exercise, which may come from a snapshot:
-     * pictures are looked up live, so a workout shows the catalog's latest ones.
-     * Custom exercises have no pictures.
-     */
     public function thumbnailFor(CatalogExercise $exercise): ?string
     {
         return $exercise->isCustom() ? null : ($this->find($exercise->key()) ?? $exercise)->thumbnailUrl();
@@ -190,9 +163,6 @@ class ExerciseCatalog
         return $this->aliases()->get($key, []);
     }
 
-    /**
-     * Drop the memoized aliases after they change within the same request.
-     */
     public function forgetAliases(): void
     {
         $this->aliases = null;
@@ -239,9 +209,6 @@ class ExerciseCatalog
     }
 
     /**
-     * Each token is a list of alternatives; an exercise matches a token when it
-     * contains any of them. Multi-word jargon ("barra fixa") is one token.
-     *
      * @return list<list<string>>
      */
     private function tokens(string $query): array
@@ -271,8 +238,6 @@ class ExerciseCatalog
     }
 
     /**
-     * Lower is better; null means no match.
-     *
      * @param  list<list<string>>  $tokens
      */
     private function score(CatalogExercise $exercise, string $query, array $tokens): ?int

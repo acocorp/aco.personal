@@ -7,11 +7,6 @@ use App\Models\User;
 
 class TaskPolicy
 {
-    /**
-     * The board is the team's: every member sees every task, students' included, and
-     * creates, edits, moves, completes and deletes them. This is the one place to
-     * narrow it later (by role, or by who sees the student).
-     */
     public function viewAny(User $user): bool
     {
         return $user->current_team_id !== null;

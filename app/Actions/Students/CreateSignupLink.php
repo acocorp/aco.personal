@@ -2,39 +2,28 @@
 
 namespace App\Actions\Students;
 
-use App\Enums\StudentStatus;
-use App\Models\ShareLink;
-use App\Models\Student;
-use App\Models\User;
-use InvalidArgumentException;
+use App\Models\Membership;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 class CreateSignupLink
 {
-    /**
-     * The sign-up link of an invited student: the one still open, or a new one with
-     * a fresh token, open for SIGNUP_LIFETIME_DAYS. Only an Invited student has one,
-     * so the form behind it never edits a student the personal already signed up.
-     */
-    public function handle(Student $student, User $by): ShareLink
+    public function handle(Membership $membership, bool $replace = false): string
     {
-        if ($student->status !== StudentStatus::Invited) {
-            throw new InvalidArgumentException('Only an invited student gets a sign-up link.');
+        if ($membership->signup_code !== null && ! $replace) {
+            return (string) $membership->signupUrl();
         }
 
-        $active = $student->shareLinks()->active()->latest('id')->first();
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                $membership->signup_code = Membership::newSignupCode();
+                $membership->save();
 
-        if ($active !== null) {
-            return $active;
+                return (string) $membership->signupUrl();
+            } catch (UniqueConstraintViolationException $exception) {
+                if ($attempt >= 3) {
+                    throw $exception;
+                }
+            }
         }
-
-        $token = ShareLink::newToken();
-
-        return $student->shareLinks()->create([
-            'team_id' => $student->team_id,
-            'token_hash' => ShareLink::hashToken($token),
-            'token' => $token,
-            'created_by' => $by->id,
-            'expires_at' => now()->addDays(ShareLink::SIGNUP_LIFETIME_DAYS),
-        ]);
     }
 }

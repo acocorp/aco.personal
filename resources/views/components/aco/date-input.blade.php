@@ -1,10 +1,3 @@
-{{--
-    A date typed as dd/mm/aaaa, with a calendar button, whatever language the browser
-    speaks: a native date input follows it, so an English Chrome shows 11/28/2026.
-    Bind with wire:model (the value stays Y-m-d). min and max (Y-m-d) limit the
-    calendar; the rest (label, size, required, class, data-test…) goes to the field.
-    Alt + ↓ opens the calendar from the keyboard.
---}}
 @props([
     'label' => null,
     'min' => null,
@@ -44,7 +37,6 @@
                     :aria-label="__('Open calendar')"
                     x-on:click="openCalendar()"
                 />
-                {{-- Under the button, so the calendar opens there. --}}
                 <input
                     type="date"
                     x-ref="native"

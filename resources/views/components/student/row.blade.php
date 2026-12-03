@@ -1,17 +1,10 @@
-{{--
-    One student in the students list: who, their phase now, when they last trained
-    and when they come next, with the frequent actions at hand (log a workout,
-    schedule, open the phase). The whole row opens the student.
-    Expects $student with programs (newest first), sessions_max_performed_on and next_session_at.
---}}
 @props([
     'student',
-    'personal' => false,
+    'trainer' => false,
 ])
 
 @php
     $today = now()->startOfDay();
-    // The phase to train with today: the latest one already started, else the next one.
     $phase = $student->programs->first(fn ($program) => $program->starts_on->lte($today)) ?? $student->programs->last();
     $phaseStatus = $phase?->status();
     $last = $student->sessions_max_performed_on ? Illuminate\Support\Facades\Date::parse($student->sessions_max_performed_on) : null;
@@ -32,7 +25,7 @@
             <div class="truncate text-xs text-ink-subtle">
                 <x-aco.meta :items="[
                     $student->age() !== null ? trans_choice(':count year|:count years', $student->age()) : null,
-                    $personal ? $student->personal?->name : null,
+                    $trainer ? $student->trainer?->name : null,
                 ]" />
                 <span class="lg:hidden">
                     @if ($phase)

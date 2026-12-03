@@ -1,9 +1,3 @@
-{{--
-    Counts over consecutive periods (workouts per week) as one series of bars.
-    bars: list of [label, value]; the tooltip shows each one, the label summarizes
-    them all for screen readers. Empty periods keep a low stub, so gaps read as gaps.
-    Size it with a height class.
---}}
 @props([
     'bars' => [],
     'label',

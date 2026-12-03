@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\Programs\RenewProgram;
+use App\Actions\Programs\Renew;
 use App\Enums\DurationUnit;
 use App\Livewire\Concerns\ChoosesPhasePeriod;
 use App\Models\Program;
@@ -14,11 +14,6 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-/**
- * The Phases tab: the phase on and the next ones, then the past ones, as cards with
- * their workouts, who made them and when. A card opens a drawer with the workouts
- * and exercises, where the phase renews into a new one at the end of the line.
- */
 new class extends Component {
     use ChoosesPhasePeriod;
 
@@ -46,8 +41,6 @@ new class extends Component {
     }
 
     /**
-     * On now and coming, the one on first.
-     *
      * @return Collection<int, Program>
      */
     #[Computed]
@@ -61,10 +54,6 @@ new class extends Component {
             ->values();
     }
 
-    /**
-     * The phase the student trains with today (the same rule as everywhere else),
-     * while it is on. Null when none has started or it already ended.
-     */
     #[Computed]
     public function onNow(): ?Program
     {
@@ -75,8 +64,6 @@ new class extends Component {
     }
 
     /**
-     * Ended, the latest first.
-     *
      * @return Collection<int, Program>
      */
     #[Computed]
@@ -109,9 +96,6 @@ new class extends Component {
         Flux::modal('phase')->show();
     }
 
-    /**
-     * Renewing starts where a new phase would, for the same length as the original.
-     */
     public function startRenew(): void
     {
         $program = $this->selected;
@@ -126,7 +110,7 @@ new class extends Component {
         Flux::modal('renew-phase')->show();
     }
 
-    public function renew(RenewProgram $renew): void
+    public function renew(Renew $renew): void
     {
         $program = $this->selected;
         abort_if($program === null, 404);

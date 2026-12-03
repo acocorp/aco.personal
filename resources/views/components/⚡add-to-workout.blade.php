@@ -18,11 +18,6 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
-/**
- * Adds exercises picked in the library to a student's workout without leaving
- * the library: pick the student, then a workout of a current or upcoming phase,
- * see what hits a restriction, and add. Opened with the add-to-workout event.
- */
 new class extends Component {
     /** @var list<string> */
     public array $keys = [];
@@ -33,10 +28,8 @@ new class extends Component {
 
     public ?int $workoutId = null;
 
-    /** The personal agreed to add exercises the student must avoid. */
     public bool $acceptAvoid = false;
 
-    /** The workout the exercises went to, once added. */
     public ?int $addedTo = null;
 
     /**
@@ -67,8 +60,6 @@ new class extends Component {
     }
 
     /**
-     * Active students the personal can edit, by name.
-     *
      * @return Collection<int, Student>
      */
     #[Computed]
@@ -93,8 +84,6 @@ new class extends Component {
     }
 
     /**
-     * Phases still running or to come, each with its workouts.
-     *
      * @return Collection<int, Program>
      */
     #[Computed]
@@ -113,8 +102,6 @@ new class extends Component {
     }
 
     /**
-     * The student's restrictions each exercise hits, by exercise key.
-     *
      * @return Collection<string, Collection<int, StudentRestriction>>
      */
     #[Computed]
@@ -145,7 +132,6 @@ new class extends Component {
         abort_if($this->student === null, 404);
         Gate::authorize('update', $this->student);
 
-        // One phase with one workout: nothing to choose.
         $workouts = $this->phases->flatMap->workouts;
         $this->workoutId = $workouts->count() === 1 ? $workouts->first()->id : null;
     }

@@ -1,7 +1,3 @@
-{{--
-    The one confirmation dialog of the app, rendered by the layout and driven by
-    resources/js/aco/confirm.js (wire:aco-confirm and $acoConfirm).
---}}
 <dialog
     x-data="acoConfirmDialog"
     x-on:aco-confirm.window="open($event.detail)"

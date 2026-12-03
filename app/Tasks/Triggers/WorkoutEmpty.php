@@ -5,10 +5,6 @@ namespace App\Tasks\Triggers;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
-/**
- * A workout without exercises in a phase that is on or coming. Over once it has
- * one, or the phase ends.
- */
 class WorkoutEmpty extends Trigger
 {
     public function key(): string
@@ -48,11 +44,11 @@ class WorkoutEmpty extends Trigger
             ->join('workouts as w', 'w.program_id', '=', 'p.id')
             ->where('p.ends_on', '>=', $now->toDateString())
             ->whereNotExists(fn ($items) => $items->selectRaw('1')->from('workout_items as i')->whereColumn('i.workout_id', 'w.id'))
-            ->get(['w.id', 'w.name as workout_name', 'w.label', 'p.id as program_id', 'p.name as program_name', 's.id as student_id', 's.name as student_name', 's.personal_id'])
+            ->get(['w.id', 'w.name as workout_name', 'w.label', 'p.id as program_id', 'p.name as program_name', 's.id as student_id', 's.name as student_name', 's.trainer_id'])
             ->mapWithKeys(fn (object $row) => ['workout:'.$row->id => new TriggerMatch(
                 key: 'workout:'.$row->id,
                 studentId: (int) $row->student_id,
-                personalId: $row->personal_id !== null ? (int) $row->personal_id : null,
+                trainerId: $row->trainer_id !== null ? (int) $row->trainer_id : null,
                 programId: (int) $row->program_id,
                 workoutId: (int) $row->id,
                 values: [

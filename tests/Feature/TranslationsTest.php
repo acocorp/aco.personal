@@ -1,9 +1,5 @@
 <?php
 
-/**
- * Every string passed to __() in the app must have a pt_BR translation,
- * so no English leaks into the interface.
- */
 it('translates every interface string to Brazilian Portuguese', function () {
     $translations = json_decode(file_get_contents(lang_path('pt_BR.json')), true);
 

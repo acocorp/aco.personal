@@ -6,11 +6,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Pages behind a share link carry the token in the URL: keep it out of Referer
- * headers (exercise pictures come from another host), out of search engines and
- * out of shared caches.
- */
 class PrivateLinkHeaders
 {
     public function handle(Request $request, Closure $next): Response

@@ -1,7 +1,3 @@
-{{--
-    A value that is set and can be taken out: an active filter, a tag, an alias.
-    remove: the Livewire call of the × button; without it the chip is read-only.
---}}
 @props([
     'remove' => null,
     'label' => null,

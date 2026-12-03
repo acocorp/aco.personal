@@ -1,8 +1,3 @@
-{{--
-    Day view: what the personal runs today, in order, each session with its next
-    step right on the row (mark done or missed, log the workout); the day's phase
-    starts, ends and new students beside it. The phone default.
---}}
 @php
     $dayEvents = $this->eventsByDay->get($periodStart->toDateString(), collect());
     $sessions = $dayEvents->filter->isTimed();
@@ -32,7 +27,7 @@
                     <x-agenda.session-row
                         :appointment="$event->appointment"
                         :action="'open(\''.$event->appointment->ulid.'\')'"
-                        :personal="$this->showsPersonals && ! $personalFilter"
+                        :trainer="$this->showsTrainers && ! $trainerFilter"
                         wire:key="{{ $event->key }}"
                         data-test="appointment"
                     />

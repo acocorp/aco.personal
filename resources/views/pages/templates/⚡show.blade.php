@@ -3,8 +3,8 @@
 use App\Actions\Programs\AddWorkout;
 use App\Actions\Programs\MoveWorkout;
 use App\Actions\Programs\SummarizeActivation;
-use App\Actions\ProgramTemplates\ApplyProgramTemplate;
-use App\Actions\ProgramTemplates\DuplicateProgramTemplate;
+use App\Actions\ProgramTemplates\Apply;
+use App\Actions\ProgramTemplates\Duplicate;
 use App\Data\WorkoutActivation;
 use App\Enums\DurationUnit;
 use App\Enums\StudentStatus;
@@ -23,11 +23,6 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-/**
- * A program template: its details and its workouts in order (A, B, C...), reordered
- * by drag or keyboard. Opening a workout leads to its exercises. From here the
- * personal applies it to a student, which creates a new, independent phase.
- */
 new class extends Component {
     use ChoosesPhasePeriod, ManagesTemplateDetails, ManagesWorkoutForm;
 
@@ -55,8 +50,6 @@ new class extends Component {
     }
 
     /**
-     * The areas each workout trains, by workout id: its focus and its small body map.
-     *
      * @return array<int, WorkoutActivation>
      */
     #[Computed]
@@ -142,7 +135,7 @@ new class extends Component {
         Flux::toast(variant: 'success', text: __('Schedule saved.'));
     }
 
-    public function duplicate(DuplicateProgramTemplate $duplicate): void
+    public function duplicate(Duplicate $duplicate): void
     {
         Gate::authorize('view', $this->template);
         Gate::authorize('create', ProgramTemplate::class);
@@ -166,8 +159,6 @@ new class extends Component {
     }
 
     /**
-     * Active students the personal can plan for, by name.
-     *
      * @return Collection<int, Student>
      */
     #[Computed]
@@ -181,7 +172,7 @@ new class extends Component {
             ->when($search !== '', fn ($query) => $query->whereLike('name', "%{$search}%"))
             ->orderBy('name')
             ->limit(8)
-            ->get(['id', 'ulid', 'name', 'team_id', 'personal_id']);
+            ->get(['id', 'ulid', 'name', 'team_id', 'trainer_id']);
     }
 
     #[Computed]
@@ -204,10 +195,6 @@ new class extends Component {
         Flux::modal('apply-template')->show();
     }
 
-    /**
-     * The phase starts at the end of the student's line: after the phase on or
-     * coming, or today.
-     */
     public function pickStudent(string $ulid): void
     {
         $this->studentUlid = $ulid;
@@ -219,7 +206,7 @@ new class extends Component {
         unset($this->periodEnd);
     }
 
-    public function apply(ApplyProgramTemplate $apply): void
+    public function apply(Apply $apply): void
     {
         Gate::authorize('view', $this->template);
 

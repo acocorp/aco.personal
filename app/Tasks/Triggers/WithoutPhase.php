@@ -5,10 +5,6 @@ namespace App\Tasks\Triggers;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
-/**
- * An active student with no phase at all, registered N days ago or more. Over once
- * they get a phase.
- */
 class WithoutPhase extends Trigger
 {
     public function key(): string
@@ -50,11 +46,11 @@ class WithoutPhase extends Trigger
         return $this->students($teamId, $studentId)
             ->where('s.created_at', '<=', $now->copy()->subDays($this->param($params, 'days')))
             ->whereNotExists(fn ($programs) => $programs->selectRaw('1')->from('programs as p')->whereColumn('p.student_id', 's.id'))
-            ->get(['s.id', 's.name', 's.personal_id'])
+            ->get(['s.id', 's.name', 's.trainer_id'])
             ->mapWithKeys(fn (object $row) => ['student:'.$row->id => new TriggerMatch(
                 key: 'student:'.$row->id,
                 studentId: (int) $row->id,
-                personalId: $row->personal_id !== null ? (int) $row->personal_id : null,
+                trainerId: $row->trainer_id !== null ? (int) $row->trainer_id : null,
                 values: ['aluno' => $row->name],
             )]);
     }

@@ -8,9 +8,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use NumberFormatter;
 
 /**
- * One exercise as performed in a session. The name is a snapshot, and the
- * numeric load feeds the load progression chart.
- *
  * @property int $id
  * @property int $workout_session_id
  * @property int|null $workout_item_id
@@ -33,10 +30,6 @@ class SessionItemLog extends Model
         return $this->belongsTo(WorkoutSession::class, 'workout_session_id');
     }
 
-    /**
-     * Kilograms without trailing zeros, with the app locale's decimal mark: "22,5" in pt_BR.
-     * No thousands separator, so the value reads back through ParseLoad.
-     */
     public static function formatKilograms(float|string $kg): string
     {
         $mark = (new NumberFormatter(app()->getLocale(), NumberFormatter::DECIMAL))->getSymbol(NumberFormatter::DECIMAL_SEPARATOR_SYMBOL);
@@ -44,9 +37,6 @@ class SessionItemLog extends Model
         return str_replace('.', $mark, rtrim(rtrim(number_format((float) $kg, 2, '.', ''), '0'), '.'));
     }
 
-    /**
-     * What was done, e.g. "3 × 10 · 22,5 kg". Empty when the exercise was skipped.
-     */
     public function summary(): string
     {
         if (! $this->done) {

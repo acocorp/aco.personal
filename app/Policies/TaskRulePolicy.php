@@ -8,10 +8,6 @@ use App\Models\User;
 
 class TaskRulePolicy
 {
-    /**
-     * Every member sees the team's automations; a rule fills everyone's board, so
-     * only owners and admins create, change and delete them.
-     */
     public function viewAny(User $user): bool
     {
         return $user->current_team_id !== null;

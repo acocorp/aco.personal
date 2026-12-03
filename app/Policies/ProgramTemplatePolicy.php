@@ -8,11 +8,6 @@ use App\Models\User;
 
 class ProgramTemplatePolicy
 {
-    /**
-     * The library is the team's: every member browses it, adds to it and applies
-     * templates to their students. Its author and the owners and admins edit,
-     * share and delete a template.
-     */
     public function viewAny(User $user): bool
     {
         return $user->current_team_id !== null;
@@ -46,9 +41,6 @@ class ProgramTemplatePolicy
         return $this->update($user, $template);
     }
 
-    /**
-     * Public links expose the template outside the team, so they follow edit rights.
-     */
     public function share(User $user, ProgramTemplate $template): bool
     {
         return $this->update($user, $template);

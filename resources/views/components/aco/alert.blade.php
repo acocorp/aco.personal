@@ -1,7 +1,3 @@
-{{--
-    Something the personal should know before going on: a warning, a problem,
-    a note. tone: info, warning, danger, success or neutral. Actions go on the right.
---}}
 @props([
     'tone' => 'info',
     'title' => null,
@@ -9,30 +5,19 @@
 ])
 
 @php
+    $tone = App\Enums\Tone::of($tone) ?? App\Enums\Tone::Info;
     $icon ??= match ($tone) {
-        'warning', 'danger' => 'exclamation-triangle',
-        'success' => 'check-circle',
+        App\Enums\Tone::Warning, App\Enums\Tone::Danger => 'exclamation-triangle',
+        App\Enums\Tone::Success => 'check-circle',
         default => 'information-circle',
     };
 @endphp
 
-<div role="{{ in_array($tone, ['warning', 'danger'], true) ? 'alert' : 'status' }}" {{ $attributes->class([
+<div role="{{ in_array($tone, [App\Enums\Tone::Warning, App\Enums\Tone::Danger], true) ? 'alert' : 'status' }}" {{ $attributes->class([
     'flex gap-3 rounded-lg border px-4 py-3 text-sm',
-    match ($tone) {
-        'warning' => 'border-amber-500/25 bg-amber-500/7',
-        'danger' => 'border-red-500/25 bg-red-500/7',
-        'success' => 'border-lime-500/25 bg-lime-500/7',
-        'neutral' => 'border-line bg-surface-2',
-        default => 'border-sky-500/25 bg-sky-500/6',
-    },
+    $tone->alert(),
 ]) }}>
-    <flux:icon :icon="$icon" variant="mini" :class="'mt-px size-4 shrink-0 '.match ($tone) {
-        'warning' => 'text-warning',
-        'danger' => 'text-danger',
-        'success' => 'text-success',
-        'neutral' => 'text-ink-subtle',
-        default => 'text-info',
-    }" />
+    <flux:icon :icon="$icon" variant="mini" :class="'mt-px size-4 shrink-0 '.$tone->text()" />
 
     <div class="min-w-0 flex-1 space-y-1">
         @if ($title)
