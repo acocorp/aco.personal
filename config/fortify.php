@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\VerifyTurnstile;
 use Laravel\Fortify\Features;
 
 return [
@@ -19,7 +20,7 @@ return [
 
     'domain' => null,
 
-    'middleware' => ['web'],
+    'middleware' => ['web', VerifyTurnstile::class],
 
     'limiters' => [
         'login' => 'login',

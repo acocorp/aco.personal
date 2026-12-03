@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\GoogleController;
 use App\Http\Controllers\SharedLinkController;
 use App\Http\Controllers\StudentLogoutController;
 use App\Http\Controllers\TaskAttachmentController;
 use App\Http\Middleware\AuthenticateStudent;
 use App\Http\Middleware\EnsureTeamMembership;
 use App\Http\Middleware\PrivateLinkHeaders;
+use App\Http\Middleware\RequireTwoFactor;
 use App\Models\Membership;
 use App\Models\ShareLink;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +22,16 @@ Route::middleware(['throttle:60,1', PrivateLinkHeaders::class])
         Route::get('t/{token}', [SharedLinkController::class, 'workout'])->name('shared.workout');
         Route::livewire('cadastro/{code}', 'pages::shared.signup')->name('shared.signup');
         Route::livewire('autorizar/{token}', 'pages::shared.consent')->name('shared.consent');
+    });
+
+Route::middleware('throttle:10,1')
+    ->prefix('auth/google')
+    ->name('google.')
+    ->controller(GoogleController::class)
+    ->group(function () {
+        Route::get('/', 'login')->middleware('guest')->name('login');
+        Route::get('connect', 'connect')->middleware('auth')->name('connect');
+        Route::get('callback', 'callback')->name('callback');
     });
 
 Route::prefix('aluno')
@@ -41,7 +53,7 @@ Route::prefix('aluno')
     });
 
 Route::prefix('{current_team}')
-    ->middleware(['auth', 'verified', EnsureTeamMembership::class])
+    ->middleware(['auth', 'verified', RequireTwoFactor::class, EnsureTeamMembership::class])
     ->group(function () {
         Route::livewire('dashboard', 'pages::dashboard')->name('dashboard');
 

@@ -5,6 +5,7 @@ namespace App\Livewire\Forms;
 use App\Actions\Students;
 use App\Models;
 use App\Rules\PhoneNumber;
+use App\Rules\Turnstile;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -20,6 +21,8 @@ class Signup extends Student
 
     public string $website = '';
 
+    public string $captcha = '';
+
     /**
      * @return array<string, array<int, mixed>>
      */
@@ -32,6 +35,7 @@ class Signup extends Student
             'consent' => ['accepted'],
             'health' => ['nullable', 'string', 'max:2000'],
             'password' => ['required', 'string', Password::min(Models\Student::PASSWORD_MIN_LENGTH)],
+            'captcha' => [new Turnstile],
         ];
     }
 

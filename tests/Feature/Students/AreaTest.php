@@ -72,12 +72,28 @@ describe('signing in', function () {
         Livewire::test('pages::student.login')
             ->set('phone', '+55 11 98888-7777')
             ->set('password', 'senha-forte-1')
+            ->set('captcha', turnstile())
             ->call('login')
             ->assertHasNoErrors()
             ->assertRedirect(route('student.home'));
 
         expect(auth('student')->id())->toBe($student->id)
             ->and($student->fresh()->last_login_at)->not->toBeNull();
+    });
+
+    it('keeps the student out without a solved captcha, and asks for a new one', function () {
+        studentWithAccess($this->trainer);
+        Auth::logout();
+
+        Livewire::test('pages::student.login')
+            ->set('phone', '(11) 98888-7777')
+            ->set('password', 'senha-forte-1')
+            ->set('captcha', turnstile(passes: false))
+            ->call('login')
+            ->assertHasErrors(['captcha'])
+            ->assertSet('captcha', '');
+
+        expect(auth('student')->check())->toBeFalse();
     });
 
     it('refuses a wrong password, and waits after a few tries', function () {
@@ -88,6 +104,7 @@ describe('signing in', function () {
             Livewire::test('pages::student.login')
                 ->set('phone', '(11) 98888-7777')
                 ->set('password', 'errada-'.$try)
+                ->set('captcha', turnstile())
                 ->call('login')
                 ->assertHasErrors(['password'])
                 ->assertSet('password', '');
@@ -96,6 +113,7 @@ describe('signing in', function () {
         Livewire::test('pages::student.login')
             ->set('phone', '(11) 98888-7777')
             ->set('password', 'senha-forte-1')
+            ->set('captcha', turnstile())
             ->call('login')
             ->assertHasErrors(['phone']);
 
@@ -112,6 +130,7 @@ describe('signing in', function () {
             Livewire::test('pages::student.login')
                 ->set('phone', $phone)
                 ->set('password', 'senha-forte-1')
+                ->set('captcha', turnstile())
                 ->call('login')
                 ->assertHasErrors(['password']);
         }
@@ -129,6 +148,7 @@ describe('signing in', function () {
         Livewire::test('pages::student.login')
             ->set('phone', '(11) 98888-7777')
             ->set('password', 'senha-forte-1')
+            ->set('captcha', turnstile())
             ->call('login')
             ->assertRedirect(route('student.profiles'));
 
@@ -290,12 +310,14 @@ describe('the access link', function () {
         Livewire::test('pages::student.login')
             ->set('phone', '(11) 98888-7777')
             ->set('password', 'senha-forte-1')
+            ->set('captcha', turnstile())
             ->call('login')
             ->assertHasErrors(['password']);
 
         Livewire::test('pages::student.login')
             ->set('phone', '(11) 98888-7777')
             ->set('password', 'nova-senha-22')
+            ->set('captcha', turnstile())
             ->call('login')
             ->assertRedirect(route('student.home'));
     });

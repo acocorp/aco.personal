@@ -8,7 +8,10 @@
             <x-auth.invitation :invitation="$teamInvitation" :action="__('Log in')" />
         @endif
 
-        <x-passkey-verify />
+        <div class="grid gap-2">
+            <x-auth.google />
+            <x-passkey-verify />
+        </div>
 
         <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-6">
             @csrf
@@ -43,6 +46,8 @@
             </div>
 
             <flux:checkbox name="remember" :label="__('Remember me')" :checked="old('remember')" />
+
+            <x-aco.turnstile />
 
             <div class="flex items-center justify-end">
                 <flux:button variant="primary" type="submit" class="w-full" data-test="login-button">

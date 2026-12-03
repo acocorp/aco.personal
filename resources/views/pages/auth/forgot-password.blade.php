@@ -16,6 +16,8 @@
                 placeholder="email@example.com"
             />
 
+            <x-aco.turnstile />
+
             <flux:button variant="primary" type="submit" class="w-full" data-test="email-password-reset-link-button">
                 {{ __('Email password reset link') }}
             </flux:button>

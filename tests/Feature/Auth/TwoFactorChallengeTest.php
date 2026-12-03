@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Rules\Turnstile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
@@ -32,9 +33,10 @@ class TwoFactorChallengeTest extends TestCase
             'confirmPassword' => true,
         ]);
 
-        $user = User::factory()->withTwoFactor()->create();
+        $user = User::factory()->create();
 
         $this->post(route('login.store'), [
+            Turnstile::FIELD => turnstile(),
             'email' => $user->email,
             'password' => 'password',
         ])->assertRedirect(route('two-factor.login'));
