@@ -71,6 +71,7 @@ it('lets the student tick their goals on the sign-up link, and shows them on the
         ->set('form.goal', 'Perder 8 kg até março')
         ->set('form.consent', true)
         ->set('form.password', 'senha-forte-1')
+        ->set('form.captcha', turnstile())
         ->call('save')
         ->assertHasNoErrors();
 

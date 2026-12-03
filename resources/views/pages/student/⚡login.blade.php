@@ -4,6 +4,7 @@ use App\Actions\Students\FindByLogin;
 use App\Actions\Students\SignIn;
 use App\Models\Student;
 use App\Rules\PhoneNumber;
+use App\Rules\Turnstile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -16,6 +17,8 @@ new class extends Component {
 
     public string $password = '';
 
+    public string $captcha = '';
+
     public function mount(): void
     {
         if (Auth::guard('student')->check()) {
@@ -25,10 +28,15 @@ new class extends Component {
 
     public function login(FindByLogin $findStudents, SignIn $signIn): void
     {
-        $this->validate([
-            'phone' => ['required', 'string', 'max:30', new PhoneNumber],
-            'password' => ['required', 'string'],
-        ]);
+        try {
+            $this->validate([
+                'phone' => ['required', 'string', 'max:30', new PhoneNumber],
+                'password' => ['required', 'string'],
+                'captcha' => [new Turnstile],
+            ]);
+        } finally {
+            $this->captcha = '';
+        }
 
         $key = 'student-login:'.Student::phoneDigits($this->phone).'|'.request()->ip();
 
@@ -87,6 +95,8 @@ new class extends Component {
             data-test="student-login-phone"
         />
         <flux:input wire:model="password" :label="__('Password')" type="password" viewable required autocomplete="current-password" data-test="student-login-password" />
+
+        <x-aco.turnstile wire:model="captcha" />
 
         <flux:button variant="primary" type="submit" class="w-full" data-test="student-login-submit">{{ __('Sign in') }}</flux:button>
     </form>

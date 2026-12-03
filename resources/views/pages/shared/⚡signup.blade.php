@@ -61,10 +61,14 @@ new class extends Component {
             return;
         }
 
-        $validated = $this->form->validate(messages: [
-            ...$this->form->messages(),
-            'phone.required' => __('Your WhatsApp is how :trainer reaches you.', ['trainer' => $this->trainerName ?: __('your personal trainer')]),
-        ]);
+        try {
+            $validated = $this->form->validate(messages: [
+                ...$this->form->messages(),
+                'phone.required' => __('Your WhatsApp is how :trainer reaches you.', ['trainer' => $this->trainerName ?: __('your personal trainer')]),
+            ]);
+        } finally {
+            $this->form->captcha = '';
+        }
 
         $key = 'student-signup:'.request()->ip();
 
@@ -209,6 +213,8 @@ new class extends Component {
             </div>
 
             <div class="space-y-3">
+                <x-aco.turnstile wire:model="form.captcha" />
+
                 @error('form')
                     <x-aco.alert tone="warning" data-test="signup-throttled">{{ $message }}</x-aco.alert>
                 @enderror

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Rules\Turnstile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Features;
@@ -25,6 +26,7 @@ class LoginTest extends TestCase
         $user = User::factory()->withoutTwoFactor()->create();
 
         $response = $this->post(route('login.store'), [
+            Turnstile::FIELD => turnstile(),
             'email' => $user->email,
             'password' => 'password',
         ]);
@@ -59,6 +61,7 @@ class LoginTest extends TestCase
         $user = User::factory()->create();
 
         $response = $this->post(route('login.store'), [
+            Turnstile::FIELD => turnstile(),
             'email' => $user->email,
             'password' => 'wrong-password',
         ]);
@@ -82,6 +85,7 @@ class LoginTest extends TestCase
         $user = User::factory()->create();
 
         $response = $this->post(route('login.store'), [
+            Turnstile::FIELD => turnstile(),
             'email' => $user->email,
             'password' => 'password',
         ]);

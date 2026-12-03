@@ -32,7 +32,8 @@ function signUp(string $code, array $fields = []): Testable
         ->set('form.name', 'João Silva')
         ->set('form.phone', '(11) 98888-7777')
         ->set('form.consent', true)
-        ->set('form.password', 'senha-forte-1');
+        ->set('form.password', 'senha-forte-1')
+        ->set('form.captcha', turnstile());
 
     foreach ($fields as $field => $value) {
         $page->set('form.'.$field, $value);
@@ -355,7 +356,8 @@ describe('the sign-up page', function () {
             ->set('form.name', 'João Silva')
             ->set('form.phone', '(11) 98888-7777')
             ->set('form.consent', true)
-            ->set('form.password', 'senha-forte-1');
+            ->set('form.password', 'senha-forte-1')
+            ->set('form.captcha', turnstile());
 
         $membership->forceFill(['signup_code' => null])->save();
 
@@ -373,6 +375,23 @@ describe('the sign-up page', function () {
             'Signed up on your sign-up link',
             'Health consent given by the student at sign-up',
         ]);
+    });
+
+    it('saves nothing without a solved captcha, and asks for a new one', function () {
+        $code = signupCodeOf($this->trainer);
+        Auth::logout();
+
+        Livewire::test('pages::shared.signup', ['code' => $code])
+            ->set('form.name', 'João Silva')
+            ->set('form.phone', '(11) 98888-7777')
+            ->set('form.consent', true)
+            ->set('form.password', 'senha-forte-1')
+            ->set('form.captcha', turnstile(passes: false))
+            ->call('save')
+            ->assertHasErrors(['form.captcha'])
+            ->assertSet('form.captcha', '');
+
+        expect(Student::query()->withoutGlobalScopes()->count())->toBe(0);
     });
 
     it('answers a bot that fills the hidden field as if it worked, saving nothing', function () {
