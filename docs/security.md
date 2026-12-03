@@ -24,7 +24,7 @@ O aço.personal guarda dados de saúde de alunos. As regras abaixo explicam por 
 - O termo de saúde é aceito pelo aluno, ou pelo responsável abaixo de `Student::ADULT_AGE`. Ao mudar qualquer texto de consentimento (o diálogo do personal ou o do cadastro), suba `Students\RecordHealthConsent::TERMS_VERSION`, para cada registro dizer qual texto foi aceito.
 - Revogar o termo impede registrar dado de saúde novo; o que já existe fica para o personal revisar e remover.
 - Questão em aberto: se a revogação obriga a apagar os dados já registrados é uma decisão jurídica ainda não tomada.
-- No cadastro, o consentimento vem antes de qualquer campo de saúde, e o campo `website` é uma armadilha para bots.
+- No cadastro, o consentimento tem passo próprio, antes da pergunta de saúde, e o campo `website` é uma armadilha para bots.
 
 ## Sessões
 
@@ -33,6 +33,12 @@ O aço.personal guarda dados de saúde de alunos. As regras abaixo explicam por 
 ## Códigos de cadastro
 
 - O alfabeto do código de cadastro (`Membership`) evita caracteres parecidos (0/o, 1/l/i). Com 10 caracteres (cerca de 50 bits), ele só é seguro atrás do throttle da rota.
+
+## Abuso e IP do cliente
+
+- O código limita o que custa caro; o volume (DDoS) fica na borda (Cloudflare na frente, `limit_req` no nginx), porque chega antes do PHP.
+- As páginas de link abrem com `throttle:60,1` por IP. Os cliques do cadastro vão pelo endpoint do Livewire, fora desse throttle, então a página limita por IP: 60 passos por minuto, 10 envios por minuto e 10 cadastros por hora. O limite de envios vem antes da validação, para um bot com token falso não fazer uma chamada à Cloudflare (e prender um worker) a cada request.
+- Todos os limites usam `request()->ip()`. Atrás de proxy (Cloudflare, balanceador), `TRUSTED_PROXIES` lista os IPs ou faixas dele, separados por vírgula (as da Cloudflare estão em https://www.cloudflare.com/ips/); sem isso, todo mundo vira o IP do proxy e divide o mesmo limite. Nunca `*` com o servidor acessível direto: qualquer um forjaria o `X-Forwarded-For` e escaparia dos limites por IP.
 
 ## Login do personal
 
