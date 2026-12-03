@@ -77,6 +77,7 @@ em texto, então não se confunde com "evitar". O boneco das listas (`--bm-*`) c
 | Linha de lista | `px-4 py-2.5` (`dense`: `px-3 py-2`), altura mínima de toque ~44px |
 | Raio | `rounded-lg` em superfícies, `rounded-md` em controles e chips |
 | Números | sempre `tabular-nums` (horários, cargas, contagens) |
+| Campo obrigatório | `required` no controle; o `*` vermelho no rótulo vem sozinho do `app.css` (e fica fora do leitor de tela, que já anuncia o `required`). Quando basta um de vários (telefone ou e-mail), eles vão num `flux:fieldset data-required`: o `*` fica no legend do grupo, a descrição diz que um basta e o erro aparece uma vez, embaixo do grupo |
 
 Sem cards dentro de cards: seções são blocos sem borda; a superfície (`panel`, `rows`) só
 aparece quando o conteúdo precisa dela.
