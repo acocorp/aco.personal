@@ -71,7 +71,7 @@ new class extends Component {
             $this->program->workouts()->findOrFail($this->editingWorkoutId)->update($data);
             Flux::toast(variant: 'success', text: __('Workout saved.'));
         } else {
-            $addWorkout->handle($this->program, $data['name'], $data['weekday']);
+            $addWorkout->handle($this->program, $data['name'], $data['weekdays']);
             Flux::toast(variant: 'success', text: __('Workout added. Open it to add the exercises.'));
         }
 
@@ -235,9 +235,9 @@ new class extends Component {
                     <x-aco.rows data-test="phase-workouts">
                         @foreach ($this->workouts as $workout)
                             <x-aco.row :href="route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout])" wire:key="workout-{{ $workout->id }}" data-test="phase-workout">
-                                <x-slot:leading><x-workout.day :weekday="$workout->weekday" /></x-slot:leading>
+                                <x-slot:leading><x-workout.day :weekdays="$workout->weekdays" /></x-slot:leading>
                                 {{ $workout->title() }}
-                                <x-slot:meta>{{ $workout->weekday?->label() ?? __('Any day') }} · {{ trans_choice(':count exercise|:count exercises', $workout->items_count) }}</x-slot:meta>
+                                <x-slot:meta>{{ $workout->days() ?? __('Any day') }} · {{ trans_choice(':count exercise|:count exercises', $workout->items_count) }}</x-slot:meta>
                                 <x-slot:trailing>
                                     @if ($workout->items->isNotEmpty())
                                         <span class="pointer-events-none hidden gap-1 sm:flex" aria-hidden="true">

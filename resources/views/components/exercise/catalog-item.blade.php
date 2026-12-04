@@ -82,7 +82,7 @@
         <div @class(['min-w-24 text-xs text-ink-subtle', 'hidden lg:block' => ! $grid]) data-test="exercise-usage">
             @if ($usage)
                 <div class="flex items-center gap-1 font-medium text-ink-muted">
-                    <flux:icon.fire variant="micro" class="size-3.5 text-orange-500" />
+                    <flux:icon.fire variant="micro" class="size-3.5 text-ink" />
                     {{ trans_choice(':count use|:count uses', $usage['uses']) }}
                 </div>
                 <div>{{ __('Last: :when', ['when' => match (true) {
@@ -106,7 +106,7 @@
                     wire:click="toggleFavorite('{{ $key }}')"
                     aria-pressed="{{ $favorite ? 'true' : 'false' }}"
                     aria-label="{{ __('Favorite :name', ['name' => $exercise->name]) }}"
-                    class="grid size-8 place-items-center rounded-md text-ink-subtle transition-colors duration-150 ease-fluid hover:bg-hover hover:text-ink focus-ring aria-pressed:text-amber-500"
+                    class="grid size-8 place-items-center rounded-md text-ink-subtle transition-colors duration-150 ease-fluid hover:bg-hover hover:text-ink focus-ring aria-pressed:text-ink"
                     data-test="exercise-favorite"
                 >
                     <flux:icon.star :variant="$favorite ? 'solid' : 'outline'" class="size-4.5" />

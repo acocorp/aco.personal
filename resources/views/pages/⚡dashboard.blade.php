@@ -2,6 +2,7 @@
 
 use App\Actions\Agenda\FindPhasesToRenew;
 use App\Actions\Programs\Renew;
+use App\Actions\Sessions\SuggestWorkout;
 use App\Enums\AppointmentStatus;
 use App\Enums\SessionStatus;
 use App\Enums\StudentStatus;
@@ -35,6 +36,38 @@ new #[Title('Dashboard')] class extends Component {
     public function today(): Collection
     {
         return $this->appointments(now()->startOfDay(), now()->endOfDay())->get();
+    }
+
+    #[Computed]
+    public function next(): ?Appointment
+    {
+        return $this->today->first(fn (Appointment $appointment) => $appointment->status === AppointmentStatus::Scheduled && $appointment->ends_at->gte(now()));
+    }
+
+    #[Computed]
+    public function nextWorkout(): ?Workout
+    {
+        $program = $this->next?->student?->currentProgram();
+
+        return $program ? app(SuggestWorkout::class)->handle($program)?->load('items') : null;
+    }
+
+    /**
+     * @return list<array{0: string, 1: int}>
+     */
+    #[Computed]
+    public function weekly(): array
+    {
+        $monday = now()->startOfWeek(CarbonInterface::MONDAY);
+
+        $days = WorkoutSession::query()
+            ->whereIn('student_id', Student::visibleTo(Auth::user())->select('id'))
+            ->where('status', '!=', SessionStatus::Skipped)
+            ->whereBetween('performed_on', [$monday->toDateString(), $monday->copy()->addDays(6)->toDateString()])
+            ->pluck('performed_on')
+            ->countBy(fn (CarbonInterface $day) => $day->dayOfWeekIso);
+
+        return array_map(fn (App\Enums\Weekday $day) => [$day->short(), (int) $days->get($day->value, 0)], App\Enums\Weekday::cases());
     }
 
     /**
@@ -230,30 +263,77 @@ new #[Title('Dashboard')] class extends Component {
 
     <livewire:pages::teams.pending-invitations-modal />
 
-    <div class="mb-8 grid grid-cols-2 divide-line overflow-hidden rounded-lg border border-line bg-surface max-lg:[&>*:nth-child(-n+2)]:border-b max-lg:[&>*:nth-child(odd)]:border-e lg:grid-cols-4 lg:divide-x" data-test="dashboard-stats">
+    @php
+        $next = $this->next;
+        $nextWorkout = $this->nextWorkout;
+    @endphp
+
+    <div class="mb-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,2.2fr)_repeat(3,minmax(0,1fr))]" data-test="dashboard-stats">
+        <section class="dark card grid gap-5 p-5 sm:col-span-2 sm:grid-cols-[auto_minmax(0,1fr)] xl:col-span-1" aria-label="{{ __('Today') }}">
+            <x-aco.ring :value="$open->isEmpty() ? 0 : $done / $open->count() * 100" :label="__(':done of :total done', ['done' => $done, 'total' => $open->count()])" :stroke="3.4" class="size-28 max-sm:size-24">
+                <span class="grid text-center leading-none">
+                    <span class="headline text-[2rem]">{{ $done }}/{{ $open->count() }}</span>
+                    <span class="mt-1 text-xs text-ink-subtle">{{ __('done') }}</span>
+                </span>
+            </x-aco.ring>
+
+            <div class="min-w-0 space-y-3">
+                <div>
+                    <div class="eyebrow">{{ __('Today') }}</div>
+                    <p class="mt-0.5 text-[15px] font-semibold text-ink">{{ trans_choice(':count session|:count sessions', $today->count()) }}</p>
+                </div>
+
+                @if ($next)
+                    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-xl bg-surface-2 p-4" data-test="dashboard-next">
+                        <div class="min-w-0 space-y-3">
+                            <div class="flex items-center gap-2">
+                                <x-aco.badge :tone="$next->starts_at->lte(now()) ? 'solid' : 'warning'" size="md">
+                                    {{ $next->starts_at->lte(now()) ? __('Now') : $next->starts_at->diffForHumans(['parts' => 1]) }}
+                                </x-aco.badge>
+                                <span class="headline text-xl leading-none">{{ $next->starts_at->format('H:i') }}</span>
+                            </div>
+                            <div class="flex min-w-0 items-center gap-3">
+                                <flux:avatar :name="$next->student?->name" size="sm" circle />
+                                <div class="min-w-0">
+                                    <div class="truncate text-sm font-semibold text-ink">{{ $next->student?->name }}</div>
+                                    @if ($nextWorkout)
+                                        <div class="truncate text-[12.5px] text-ink-subtle">{{ $nextWorkout->title() }}</div>
+                                    @endif
+                                </div>
+                            </div>
+                            @can('update', $next)
+                                <flux:button size="sm" variant="primary" icon="play" :href="route('sessions.create', ['student' => $next->student, 'agenda' => $next->ulid])" wire:navigate>{{ __('Log workout') }}</flux:button>
+                            @endcan
+                        </div>
+                        @if ($nextWorkout && $nextWorkout->items->isNotEmpty())
+                            <x-exercise.body-map :activation="app(App\Actions\Programs\SummarizeActivation::class)->handle($nextWorkout->items->map->exercise())" class="h-28 max-sm:hidden" />
+                        @endif
+                    </div>
+                @else
+                    <p class="rounded-xl bg-surface-2 p-4 text-sm text-ink-muted">{{ $open->isEmpty() ? __('No sessions today.') : __('No more sessions today.') }}</p>
+                @endif
+            </div>
+        </section>
+
         <x-aco.stat
-            :label="__('Today')"
-            :value="$open->count()"
-            :hint="$open->isEmpty() ? __('No sessions') : __(':done of :total done', ['done' => $done, 'total' => $open->count()])"
-            :href="route('agenda.index', ['visao' => 'dia'])"
-        />
-        <x-aco.stat
+            class="card"
             :label="__('Needs you')"
             :value="$attention"
             :tone="$attention > 0 ? 'warning' : null"
             :hint="$attention > 0 ? __('See the list below') : __('All caught up')"
         />
         <x-aco.stat
+            class="card"
             :label="__('Active students')"
             :value="$this->counts['students']"
             :hint="trans_choice(':count without a phase|:count without a phase', $this->counts['withoutPhase'])"
             :href="route('students.index')"
         />
-        <x-aco.stat
-            :label="__('Workouts this week')"
-            :value="$this->counts['week']"
-            :hint="__('Logged since Monday')"
-        />
+        <div class="card flex flex-col px-5 py-4 sm:col-span-2 xl:col-span-1">
+            <div class="eyebrow">{{ __('Workouts this week') }}</div>
+            <div class="mt-2 headline text-[2.75rem] leading-none">{{ $this->counts['week'] }}</div>
+            <x-aco.bars :bars="$this->weekly" :label="__('Workouts per day this week')" class="mt-auto h-14 pt-4" />
+        </div>
     </div>
 
     <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -274,7 +354,7 @@ new #[Title('Dashboard')] class extends Component {
                 @else
                     <x-aco.rows data-test="dashboard-today">
                         @foreach ($today as $appointment)
-                            <x-agenda.session-row :appointment="$appointment" :trainer="$showsTrainers" wire:key="today-{{ $appointment->ulid }}" />
+                            <x-agenda.session-row :appointment="$appointment" :trainer="$showsTrainers" :class="$next?->is($appointment) ? 'dark bg-surface' : null" wire:key="today-{{ $appointment->ulid }}" />
                         @endforeach
                     </x-aco.rows>
                 @endif
@@ -311,7 +391,7 @@ new #[Title('Dashboard')] class extends Component {
         <div class="min-w-0 space-y-8">
             <x-aco.section :title="__('Needs you')" :count="$attention ?: null">
                 @if ($attention === 0)
-                    <x-aco.empty-state plain icon="check-circle" :title="__('All caught up.')" :description="__('No phase to renew, no student without a plan.')" class="rounded-lg border border-line bg-surface" />
+                    <x-aco.empty-state plain icon="check-circle" :title="__('All caught up.')" :description="__('No phase to renew, no student without a plan.')" class="card" />
                 @else
                     <x-aco.rows data-test="dashboard-attention">
                         @foreach ($this->renewals->take($this::ATTENTION_LIMIT) as $program)

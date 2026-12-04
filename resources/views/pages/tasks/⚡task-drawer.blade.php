@@ -334,7 +334,7 @@ new class extends Component {
         <x-slot:heading>
             @if ($task = $this->task)
                 <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="text-base font-semibold text-ink" data-test="task-drawer-title">{{ $task->title }}</h2>
+                    <h2 class="headline text-2xl leading-7 text-ink" data-test="task-drawer-title">{{ $task->title }}</h2>
                     <x-aco.badge :tone="$task->status->tone()">{{ $task->status->label() }}</x-aco.badge>
                 </div>
                 <p class="mt-0.5 text-xs text-ink-subtle">
@@ -353,7 +353,7 @@ new class extends Component {
                     ]" />
                 </p>
             @else
-                <h2 class="text-base font-semibold text-ink">{{ __('New task') }}</h2>
+                <h2 class="headline text-2xl leading-7 text-ink">{{ __('New task') }}</h2>
             @endif
         </x-slot:heading>
 

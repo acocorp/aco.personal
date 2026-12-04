@@ -333,7 +333,7 @@ new #[Title('Exercises')] class extends Component {
                         @endforeach
                     </div>
                 @else
-                    <div class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+                    <div class="divide-y divide-line overflow-hidden card">
                         @foreach ($this->exercises->take($limit) as $exercise)
                             <x-exercise.catalog-item
                                 wire:key="exercise-{{ $exercise->key() }}"

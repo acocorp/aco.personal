@@ -44,7 +44,7 @@ function workoutPage(Workout $workout)
 
 function upperBody(Program $program): Workout
 {
-    return app(AddWorkout::class)->handle($program, 'Superiores', Weekday::Monday);
+    return app(AddWorkout::class)->handle($program, 'Superiores', [Weekday::Monday]);
 }
 
 describe('creating a phase', function () {
@@ -90,7 +90,7 @@ describe('creating a phase', function () {
 describe('phase page', function () {
     it('leads back through the student\'s phases, and the workout through its phase', function () {
         $program = makeProgram($this->student);
-        $workout = app(AddWorkout::class)->handle($program, 'Superiores', Weekday::Monday);
+        $workout = app(AddWorkout::class)->handle($program, 'Superiores', [Weekday::Monday]);
         $phasesUrl = e(route('students.show', ['current_team' => $this->owner->currentTeam->slug, 'student' => $this->student->ulid]).'#fases');
 
         phasePage($program)
@@ -110,17 +110,17 @@ describe('phase page', function () {
             ->assertSeeHtml('data-test="phase-empty"')
             ->call('createWorkout')
             ->set('workoutName', 'Superiores')
-            ->set('workoutDay', Weekday::Monday->value)
+            ->set('workoutDays', [Weekday::Monday->value, Weekday::Saturday->value])
             ->call('saveWorkout')
             ->assertHasNoErrors()
             ->assertDontSeeHtml('data-test="phase-empty"')
             ->assertSee('Superiores')
-            ->assertSee('Monday');
+            ->assertSee('Monday and Saturday');
 
         $workout = $program->workouts()->firstOrFail();
 
         expect($workout->name)->toBe('Superiores')
-            ->and($workout->weekday)->toBe(Weekday::Monday)
+            ->and($workout->weekdays->all())->toBe([Weekday::Monday, Weekday::Saturday])
             ->and($workout->label)->toBe('A');
     });
 
@@ -136,13 +136,13 @@ describe('phase page', function () {
             ->assertHasNoErrors()
             ->assertSee('Any day');
 
-        expect($program->workouts()->firstOrFail()->weekday)->toBeNull();
+        expect($program->workouts()->firstOrFail()->weekdays)->toBeEmpty();
     });
 
     it('lists the workouts top to bottom, linking to each one', function () {
         $program = makeProgram($this->student);
         $upper = upperBody($program);
-        app(AddWorkout::class)->handle($program, 'Pernas', Weekday::Wednesday);
+        app(AddWorkout::class)->handle($program, 'Pernas', [Weekday::Wednesday]);
 
         phasePage($program)
             ->assertSeeInOrder(['Superiores', 'Pernas'])
@@ -156,13 +156,13 @@ describe('phase page', function () {
         $page = phasePage($program)
             ->call('editWorkout', $workout->id)
             ->assertSet('workoutName', 'Superiores')
-            ->assertSet('workoutDay', Weekday::Monday->value)
+            ->assertSet('workoutDays', [Weekday::Monday->value])
             ->set('workoutName', 'Peito e costas')
-            ->set('workoutDay', 0)
+            ->set('workoutDays', [])
             ->call('saveWorkout');
 
         expect($workout->fresh()->name)->toBe('Peito e costas')
-            ->and($workout->fresh()->weekday)->toBeNull();
+            ->and($workout->fresh()->weekdays)->toBeEmpty();
 
         $page->call('deleteWorkout', $workout->id)->assertSeeHtml('data-test="phase-empty"');
 
@@ -178,7 +178,8 @@ describe('phase page', function () {
         $renewal = $this->student->programs()->first();
 
         expect($renewal->renewed_from_id)->toBe($program->id)
-            ->and($renewal->workouts()->first()->only(['name', 'weekday']))->toBe(['name' => 'Superiores', 'weekday' => Weekday::Monday]);
+            ->and($renewal->workouts()->first()->name)->toBe('Superiores')
+            ->and($renewal->workouts()->first()->weekdays->all())->toBe([Weekday::Monday]);
     });
 });
 
@@ -263,12 +264,12 @@ describe('workout page', function () {
         workoutPage($workout)
             ->call('editWorkout')
             ->set('workoutName', 'Superiores A')
-            ->set('workoutDay', Weekday::Friday->value)
+            ->set('workoutDays', [(string) Weekday::Friday->value, (string) Weekday::Tuesday->value])
             ->call('saveWorkout')
             ->assertHasNoErrors()
             ->assertSee('Superiores A');
 
-        expect($workout->fresh()->weekday)->toBe(Weekday::Friday);
+        expect($workout->fresh()->weekdays->all())->toBe([Weekday::Tuesday, Weekday::Friday]);
 
         workoutPage($workout->fresh())->call('deleteWorkout')->assertRedirect();
 

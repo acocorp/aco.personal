@@ -1,7 +1,7 @@
 @props(['title' => null, 'footer' => null])
 
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta name="referrer" content="no-referrer" />
         <meta name="robots" content="noindex, nofollow" />

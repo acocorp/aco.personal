@@ -112,14 +112,14 @@ new class extends Component {
                 <a
                     href="{{ route('student.workout', $today->label) }}"
                     wire:navigate
-                    class="flex items-center gap-4 rounded-lg border border-line bg-surface p-4 transition-colors hover:bg-hover focus-ring"
+                    class="flex items-center gap-4 card p-4 transition-colors hover:bg-hover focus-ring"
                     data-test="student-today"
                 >
                     <span class="grid size-12 shrink-0 place-items-center rounded-md bg-ink text-lg font-semibold text-canvas" aria-hidden="true">{{ $letters[$today->id] }}</span>
                     <span class="min-w-0 flex-1">
                         <span class="block truncate font-semibold tracking-wide text-ink uppercase">{{ $today->title() }}</span>
                         <span class="mt-0.5 block text-sm text-ink-muted">
-                            {{ implode(' · ', array_filter([trans_choice(':count exercise|:count exercises', $today->items_count), $today->weekday?->label()])) }}
+                            {{ implode(' · ', array_filter([trans_choice(':count exercise|:count exercises', $today->items_count), $today->days()])) }}
                         </span>
                     </span>
                     @if (in_array($today->id, $done, true))
@@ -157,7 +157,7 @@ new class extends Component {
                                 <span class="grid size-10 place-items-center rounded-md bg-ink text-sm font-semibold text-canvas" aria-hidden="true">{{ $letters[$workout->id] }}</span>
                             </x-slot:leading>
                             <span class="sr-only">{{ $letters[$workout->id] }} · </span><span class="uppercase tracking-wide">{{ $workout->title() }}</span>
-                            <x-slot:meta>{{ implode(' · ', array_filter([trans_choice(':count exercise|:count exercises', $workout->items_count), $workout->weekday?->label()])) }}</x-slot:meta>
+                            <x-slot:meta>{{ implode(' · ', array_filter([trans_choice(':count exercise|:count exercises', $workout->items_count), $workout->days()])) }}</x-slot:meta>
                             <x-slot:trailing>
                                 @if (in_array($workout->id, $done, true))
                                     <flux:icon.check-circle variant="micro" class="size-4 text-success" />

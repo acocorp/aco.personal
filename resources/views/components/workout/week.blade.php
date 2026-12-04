@@ -1,15 +1,14 @@
 @props(['workouts', 'student', 'program', 'done' => []])
 
 @php
-    $byDay = $workouts->groupBy(fn ($workout) => $workout->weekday?->value ?? 0);
-    $free = $byDay->get(0, collect());
+    $free = $workouts->filter(fn ($workout) => $workout->weekdays->isEmpty());
 @endphp
 
 <div {{ $attributes->class('space-y-2') }}>
     <ul class="divide-y divide-line overflow-hidden rounded-md border border-line sm:hidden">
         @foreach (App\Enums\Weekday::cases() as $day)
-            @foreach ($byDay->get($day->value, collect()) as $workout)
-                <li wire:key="week-phone-{{ $workout->id }}">
+            @foreach ($workouts->filter(fn ($workout) => $workout->plannedOn($day)) as $workout)
+                <li wire:key="week-phone-{{ $day->value }}-{{ $workout->id }}">
                     <a href="{{ route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout]) }}" wire:navigate class="flex items-center gap-3 px-2.5 py-2 text-sm transition-colors hover:bg-hover focus-ring">
                         <span @class(['w-9 text-2xs font-medium uppercase', 'text-ink' => now()->dayOfWeekIso === $day->value, 'text-ink-subtle' => now()->dayOfWeekIso !== $day->value])>{{ $day->short() }}</span>
                         <span class="min-w-0 flex-1 truncate font-medium text-ink">{{ $workout->title() }}</span>
@@ -27,7 +26,7 @@
     <div class="hidden grid-cols-7 gap-px overflow-hidden rounded-md border border-line bg-line sm:grid">
         @foreach (App\Enums\Weekday::cases() as $day)
             @php
-                $planned = $byDay->get($day->value, collect());
+                $planned = $workouts->filter(fn ($workout) => $workout->plannedOn($day));
                 $isToday = now()->dayOfWeekIso === $day->value;
             @endphp
             <div @class(['min-h-16 min-w-0 bg-surface p-1.5', 'bg-surface-2' => $isToday])>
@@ -37,7 +36,7 @@
                         <a
                             href="{{ route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout]) }}"
                             wire:navigate
-                            wire:key="week-{{ $workout->id }}"
+                            wire:key="week-{{ $day->value }}-{{ $workout->id }}"
                             title="{{ $workout->title() }} · {{ trans_choice(':count exercise|:count exercises', $workout->items_count) }}"
                             class="flex items-center gap-1 rounded bg-ink/8 px-1 py-0.5 text-[11px] leading-4 font-medium text-ink transition-colors hover:bg-ink/15 focus-ring"
                         >

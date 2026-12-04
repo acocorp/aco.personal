@@ -257,7 +257,7 @@ new class extends Component {
                 @if ($items === [])
                     <p class="text-sm text-ink-subtle">{{ __('This workout has no exercises yet. The session is logged with just how it went.') }}</p>
                 @else
-                    <ul role="list" class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+                    <ul role="list" class="divide-y divide-line overflow-hidden card">
                         @foreach ($items as $index => $row)
                             @php
                                 $item = $this->plan->get($row['id']);

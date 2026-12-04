@@ -26,7 +26,7 @@
 
     <flux:button size="sm" variant="subtle" icon="sparkles" x-on:click="suggest()" data-test="new-password-suggest">{{ __('Suggest a password') }}</flux:button>
 
-    <div x-show="suggested !== '' && value === suggested" x-cloak class="space-y-2.5 rounded-lg border border-line bg-surface p-4" data-test="new-password-suggestion">
+    <div x-show="suggested !== '' && value === suggested" x-cloak class="space-y-2.5 card p-4" data-test="new-password-suggestion">
         <p class="text-sm font-medium text-ink">{{ __('Copy your password and keep it somewhere safe') }}</p>
         <flux:input x-bind:value="suggested" readonly copyable class="font-mono tracking-wide" :aria-label="__('Suggested password')" />
         <p class="text-xs text-ink-subtle">{{ __('It is how you sign in. If this device offers to save it, say yes.') }}</p>

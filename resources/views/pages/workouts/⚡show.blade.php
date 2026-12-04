@@ -175,7 +175,7 @@ new class extends Component {
     </x-slot:context>
 
     <x-slot:badges>
-        <x-aco.badge :tone="$workout->weekday ? 'solid' : 'neutral'" data-test="workout-day">{{ $workout->weekday?->label() ?? __('Any day') }}</x-aco.badge>
+        <x-aco.badge :tone="$workout->weekdays->isNotEmpty() ? 'solid' : 'neutral'" data-test="workout-day">{{ $workout->days() ?? __('Any day') }}</x-aco.badge>
     </x-slot:badges>
 
     <x-slot:meta>

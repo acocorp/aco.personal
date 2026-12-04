@@ -59,7 +59,7 @@ new class extends Component {
 @endphp
 
 <div class="space-y-8" data-test="student-progress">
-    <div class="grid grid-cols-1 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+    <div class="grid grid-cols-1 divide-y divide-line overflow-hidden card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         <x-aco.stat :label="__('Last 30 days')" :value="$frequency['last30']" :hint="trans_choice('workout logged|workouts logged', $frequency['last30'])" />
         <x-aco.stat :label="__('Weekly average')" :value="Illuminate\Support\Number::format($average, maxPrecision: 1)" :hint="trans_choice('over the last :count week|over the last :count weeks', $this::WEEKS)" />
         <x-aco.stat
@@ -86,7 +86,7 @@ new class extends Component {
         @if ($this->loads->isEmpty())
             <x-aco.empty-state icon="chart-bar" :title="__('No loads logged yet.')" :description="__('Log workouts with the load lifted to follow its progress here.')" />
         @else
-            <div class="overflow-x-auto rounded-lg border border-line bg-surface">
+            <div class="overflow-x-auto card">
                 <table class="w-full min-w-144 text-sm">
                     <thead class="border-b border-line bg-surface-2">
                         <tr>

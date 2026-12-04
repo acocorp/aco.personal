@@ -120,7 +120,7 @@ new class extends Component {
             <flux:button size="sm" icon="plus" x-show="! open" x-on:click="write()" data-test="note-new">{{ __('New note') }}</flux:button>
         </x-slot:actions>
 
-        <form x-show="open" x-cloak x-ref="composer" wire:submit="addNote" class="space-y-2 rounded-lg border border-line bg-surface p-3">
+        <form x-show="open" x-cloak x-ref="composer" wire:submit="addNote" class="space-y-2 card p-3">
             <flux:textarea wire:model="body" :aria-label="__('New note')" :placeholder="$student->consent_at ? __('e.g., complained about the left knee after squats; lower back cleared for light load') : __('e.g., prefers training in the morning; travels in July')" rows="2" data-test="note-body" />
             @unless ($student->consent_at)
                 <p class="text-xs text-ink-subtle" data-test="note-consent-hint">{{ __('No health consent on record yet: leave injuries and health conditions out of the notes for now.') }}</p>
@@ -135,7 +135,7 @@ new class extends Component {
     @if ($this->entries->isEmpty())
         <p class="rounded-lg border border-dashed border-line-strong px-4 py-3 text-sm text-ink-subtle" data-test="student-timeline">{{ __('Nothing recorded yet.') }}</p>
     @else
-        <ol class="space-y-5 rounded-lg border border-line bg-surface p-4" data-test="student-timeline">
+        <ol class="space-y-5 card p-4" data-test="student-timeline">
             @foreach ($this->entries->groupBy(fn ($entry) => $entry['at']->toDateString()) as $day => $dayEntries)
                 <li wire:key="timeline-day-{{ $day }}">
                     <div class="eyebrow">{{ App\Support\RelativeDay::heading($dayEntries->first()['at']) }}</div>

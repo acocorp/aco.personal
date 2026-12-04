@@ -87,7 +87,7 @@ new class extends Component {
 @endphp
 
 <x-aco.section :title="__('Profile and tags')">
-    <div class="divide-y divide-line rounded-lg border border-line bg-surface">
+    <div class="divide-y divide-line card">
         <div class="space-y-2 p-4">
             <h3 class="eyebrow">{{ __('Profile') }}</h3>
             @if (! $canEdit)

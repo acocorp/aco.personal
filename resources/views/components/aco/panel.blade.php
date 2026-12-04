@@ -4,11 +4,11 @@
     'padding' => true,
 ])
 
-<div {{ $attributes->class('rounded-lg border border-line bg-surface') }}>
+<div {{ $attributes->class('card') }}>
     @if ($title !== null || isset($actions))
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3.5">
             <div class="min-w-0">
-                <h3 class="text-sm font-semibold text-ink">{{ $title }}</h3>
+                <h3 class="text-[15px] font-semibold text-ink">{{ $title }}</h3>
                 @if ($description)
                     <p class="mt-0.5 text-xs text-ink-muted">{{ $description }}</p>
                 @endif
@@ -20,11 +20,11 @@
         </div>
     @endif
 
-    <div @class(['p-4' => $padding])>
+    <div @class(['p-5' => $padding])>
         {{ $slot }}
     </div>
 
     @isset($footer)
-        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5">{{ $footer }}</div>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3">{{ $footer }}</div>
     @endisset
 </div>
