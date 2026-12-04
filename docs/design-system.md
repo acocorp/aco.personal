@@ -22,9 +22,12 @@ A auditoria da UI anterior e as decisões da migração estão em [`ui-migration
 
 ## Tokens
 
-Definidos em `resources/css/app.css`. Trocam sozinhos entre claro e escuro, então as views
-não usam `dark:`. O produto é escuro por padrão (a primeira visita começa no escuro; depois
-vale a escolha em Aparência, "Sistema" incluso).
+Definidos em `resources/css/app.css`. O tema é um só: base branca (`#f6f6f5`), superfícies
+brancas e tinta quase preta, com **blocos pretos** para destacar ([ADR-006](../ADR.md)). O
+bloco preto é a classe `dark` num elemento (`card dark` é o card preto): dentro dele os tokens
+`--aco-*` e as primitivas do Flux trocam para o escuro, sem `dark:` nas views. Usado no card
+"Hoje" do Painel, na linha do atendimento atual, no cabeçalho da tabela de Alunos e no perfil do
+aluno.
 
 | Token (utilitário) | Uso |
 |---|---|
@@ -37,31 +40,35 @@ vale a escolha em Aparência, "Sistema" incluso).
 | `bg-hover` / `bg-selected` | linha sob o ponteiro / item atual ou selecionado |
 | `text-success` `text-warning` `text-danger` `text-info` | texto de status, um tom por modo |
 | `outline-focus` e o utilitário `focus-ring` | foco de teclado nos controles do aço.personal |
+| `card` | superfície padrão: borda fina, `rounded-2xl`, branco e sombra leve (com `dark`, o bloco preto) |
+| `headline` | Barlow Condensed bold com números tabulares: títulos, números grandes, horários, letra do treino |
 | `eyebrow` | rótulo de 11px em caixa alta (grupos, colunas, campos densos) |
 | `text-2xs` | 11px |
 | `ease-fluid` | a única curva de transição (a do ui-lab) |
 | `shadow-raised` / `shadow-float` | controle sobre superfície / camada flutuante |
 
-A ação primária é monocromática (branco no escuro, quase preto no claro). Cor só com
-significado, sempre a mesma: lima = ativo, feito, em dia · âmbar = atenção em breve ·
-vermelho = evitar, faltou, vencido · azul-céu = agendado, futuro · violeta = aluno novo.
-Status nunca é só cor: vem com rótulo (`aco.status`) ou forma (`aco.status-icon`).
+Monocromático. A ação primária é tinta (preto no branco, branco dentro do bloco preto) e os
+botões do Flux são pílulas. Cor só para atenção e problema: âmbar = atenção em breve ·
+vermelho = evitar, faltou, vencido. O resto é tinta: preenchido = feito, ativo, em dia ·
+contorno = agendado, futuro, aluno novo · preto sólido = destaque e "agora". Status nunca é
+só cor: vem com rótulo (`aco.status`) ou forma (`aco.status-icon`).
 
 Esses significados são os tons do enum `App\Enums\Tone`: `success`, `warning`, `danger`,
-`info`, `accent` (violeta), `solid` (contagem em chip escuro) e `neutral`. O mesmo enum é o
+`info` (contorno), `accent` (contorno forte), `solid` (preto sólido) e `neutral`. O mesmo enum é o
 único lugar que liga tom a classes, uma por superfície: `badge()` (fundo e texto do
 `aco.badge`), `alert()` (borda e fundo do `aco.alert`), `text()` (ícone do `aco.alert`,
-valor do `aco.stat`) e `bar()` (barra do `aco.progress`). Os componentes aceitam o tom como
+valor do `aco.stat`), `bar()` (barra do `aco.progress` e do `aco.segments`) e `stroke()` (anel do
+`aco.ring`). Os componentes aceitam o tom como
 texto (`tone="warning"`) ou como `Tone`; tom novo ou classe nova entra só no enum, que o
 Tailwind também lê. Os enums que aparecem como rótulo com tom (`StudentStatus`,
 `ProgramStatus`, `AppointmentStatus`, `SessionStatus`, `TaskStatus`, `TaskPriority`,
 `RestrictionSeverity`) implementam `App\Enums\Toned`: `label()` e `tone()`, que devolve um
 `Tone`. É o que o `aco.status` recebe.
 
-Única exceção ao vermelho: o **mapa de ativação** (`workout.activation-map`) usa uma escala
-de calor própria, `--am-secondary`, `--am-1`, `--am-2`, `--am-3` (só auxiliar, 1, 2 e 3+
-exercícios com a área como músculo principal). Ela sempre vem com legenda e com as contagens
-em texto, então não se confunde com "evitar". O boneco das listas (`--bm-*`) continua neutro.
+O **mapa de ativação** (`workout.activation-map`, `exercise.body-map`) usa uma escala de tinta
+própria, `--am-secondary`, `--am-1`, `--am-2`, `--am-3` (só auxiliar, 1, 2 e 3+ exercícios com a
+área como músculo principal), que no bloco preto vira branco. O boneco das listas (`--bm-*`)
+continua neutro.
 
 ## Ritmo e hierarquia
 
@@ -71,11 +78,12 @@ em texto, então não se confunde com "evitar". O boneco das listas (`--bm-*`) c
 | Cabeçalho → conteúdo | `mb-6` (dentro do `aco.page`) |
 | Entre seções | `space-y-8` / `gap-8` |
 | Dentro da seção | título → conteúdo `space-y-3` |
-| Título da página | `text-xl`/`22px` semibold, `tracking-tight` |
-| Título de seção | `text-sm font-semibold` + contagem em `text-ink-subtle` |
+| Título da página | Barlow Condensed bold, 32px no celular e 40px a partir de `sm` (44px no `hero`) |
+| Título de seção | `headline text-[1.375rem]` + contagem em `text-ink-subtle` |
+| Números de destaque | `headline`, 44px no `aco.stat`; horários da agenda em `headline` 22px |
 | Metadado | `text-xs text-ink-subtle`, fatos separados por `·` (`aco.meta`) |
 | Linha de lista | `px-4 py-2.5` (`dense`: `px-3 py-2`), altura mínima de toque ~44px |
-| Raio | `rounded-lg` em superfícies, `rounded-md` em controles e chips |
+| Raio | `rounded-2xl` em superfícies (`card`), `rounded-xl` em blocos internos, pílula (`rounded-full`) em botões, chips, abas e navegação |
 | Números | sempre `tabular-nums` (horários, cargas, contagens) |
 | Campo obrigatório | `required` no controle; o `*` vermelho no rótulo vem sozinho do `app.css` (e fica fora do leitor de tela, que já anuncia o `required`). Quando basta um de vários (telefone ou e-mail), eles vão num `flux:fieldset data-required`: o `*` fica no legend do grupo, a descrição diz que um basta e o erro aparece uma vez, embaixo do grupo |
 
@@ -86,7 +94,7 @@ aparece quando o conteúdo precisa dela.
 
 | Componente | Para quê |
 |---|---|
-| `page` | moldura de toda página: contexto (breadcrumb), título, badges, meta/descrição, ações |
+| `page` | moldura de toda página: contexto (breadcrumb), título, badges, meta/descrição, ações; `hero` põe o cabeçalho num bloco preto com o slot `stats` (números em faixa) embaixo, usado no perfil do aluno |
 | `section` | bloco titulado dentro da página (título, contagem, descrição, ações) |
 | `panel` | superfície com cabeçalho e rodapé opcionais |
 | `rows` + `row` | listas: linha inteira clicável (`href` ou `action`) e ações próprias no `trailing` |
@@ -94,14 +102,17 @@ aparece quando o conteúdo precisa dela.
 | `loading` | indicador inline de `wire:loading` (use com `wire:target`) |
 | `alert` | aviso contextual (info, warning, danger, success, neutral) com ações |
 | `badge` / `status` / `status-icon` | rótulo com tom (`Tone`) / status de um enum `Toned` (`label()` no tom de `tone()`) / forma por status |
-| `stat` | um número que leva a algum lugar (link opcional) |
+| `stat` | um número que leva a algum lugar (link opcional); o slot vai embaixo da dica (a semana do aluno) |
+| `ring` | anel de 0 a 100 com conteúdo no meio: frequência em volta do avatar, feitos do dia no Painel |
+| `week` | a semana em sete bolinhas (S T Q Q S S D): preenchida = treinou, contorno = planejado, vermelha = faltou, contorno preto = hoje |
+| `segments` | as semanas de uma fase em segmentos, cheios até a semana atual, no tom do status da fase |
 | `progress`, `bars`, `sparkline` | andamento, contagens por período, tendência (série única, tinta neutra) |
 | `filter-chip` | filtro liga/desliga (botão, ou `as="checkbox"` para listas de valores); `as="radio"` para uma escolha entre opções que quebram linha (perfil inicial do aluno); `as="checkbox" choice` para várias escolhas de um campo de formulário, com a cara do rádio (objetivos do aluno, dias do treino); `icon` com `size="lg"` vira card com ícone e marca de escolhido (objetivos e lesão no cadastro pelo link) |
 | `chip` | valor aplicado removível (filtro ativo, tag, apelido) |
 | `search` | campo de busca da lista, atalho `/` opcional |
 | `segmented` | uma escolha entre poucas (Flux radio segmented) |
 | `icon-button` | botão só de ícone, com rótulo e tooltip obrigatórios |
-| `tabs` + `tab-panel` | abas de um contexto (perfil do aluno), estado no `#hash`; `live` deixa a contagem de uma aba seguir o evento `aco-tab-count` (some no zero) |
+| `tabs` + `tab-panel` | abas em pílula de um contexto (perfil do aluno), a atual em preto, estado no `#hash`; `live` deixa a contagem de uma aba seguir o evento `aco-tab-count` (some no zero) |
 | `drawer` | detalhes, edição rápida, formulários longos (Flux flyout) |
 | `dialog` | confirmações e formulários curtos (Flux modal); `size="xl"` é o modal de trabalho largo (tela cheia no celular), usado pelo seletor de exercícios |
 | `side-panel` | contexto ao lado (filtros, dados do aluno): coluna fixa ≥lg, gaveta abaixo |
@@ -116,6 +127,7 @@ aparece quando o conteúdo precisa dela.
 | `stepper`, `reorder-list`, `reorder-handle` | portados do ui-lab (ver abaixo) |
 | `workout.activation-map` | boneco de um treino: tom por quantidade de exercícios com a área como principal (1, 2, 3+), auxiliar à parte e mais fraco; toque ou hover mostra os exercícios, chips repetem em texto |
 | `workout.exercise-list` | exercícios de um treino só para leitura (quem não edita, páginas públicas) |
+| `student.phase` | a fase atual na aba Acompanhamento: nome, datas, `segments` da semana, e um card por treino com a letra, os dias, o boneco de músculos e o último feito |
 | `workout.phase-card` | uma fase ou um cronograma numa lista: capa com as fotos dos exercícios, treinos A/B/C com miniaturas, quem criou (avatar e nome) e 📅 data de criação; o card todo abre (`href` ou `action`), ações à direita |
 | `task.card` | uma tarefa no quadro: arrasta entre colunas (`wire:sort` com `wire:sort:group`), clique abre, menu move sem arrastar (teclado e celular) |
 | `student.share-link` | o link do aluno para copiar, com "Enviar pelo WhatsApp" (só se o telefone é WhatsApp) e "Enviar por e-mail" e a mensagem pronta; no perfil e no fim do cadastro do aluno |
@@ -164,12 +176,13 @@ A diretiva usa o gancho do próprio Livewire (`el.__livewire_confirm`), o mesmo 
 
 ## Casca
 
-- **≥ lg**: sidebar de 240px agrupada por tarefa: Dia a dia (Painel, Agenda, Alunos) ·
-  Treinos (Exercícios, Cronogramas) · Gestão (Perfis, Equipe, Configurações). Seletor de equipe no topo,
-  conta no rodapé. Fases a renovar contam no item Agenda.
-- **md–lg (tablet)**: a mesma sidebar como trilho de ícones (rótulos para leitor de tela e tooltip).
+- **≥ md**: barra superior fixa com a marca (`aço` em Barlow Condensed), a navegação em pílulas
+  (Painel, Agenda, Tarefas, Alunos, Exercícios, Cronogramas, Perfis; a atual em preto, contagens
+  em âmbar), o seletor de equipe e o menu da conta (Perfil, Segurança, Equipe, sair). Abaixo de
+  `xl` a navegação desce para uma segunda linha.
 - **< md (celular)**: barra superior (marca, conta) e barra inferior com Início, Agenda,
-  Alunos, Exercícios e Mais (gaveta com o resto). Formulários longos fixam as ações acima dela.
+  Alunos, Exercícios e Mais (gaveta com o seletor de equipe e o resto); o item atual ganha a
+  pílula preta. Formulários longos fixam as ações acima dela.
 - **Páginas públicas** (`layouts/public`, links de compartilhamento): só a marca e uma coluna
   de leitura, sem navegação nem conta, `no-referrer` e `noindex`.
 
