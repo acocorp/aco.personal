@@ -199,10 +199,10 @@ new class extends Component {
                     @foreach ($phase->workouts as $workout)
                         <section wire:key="phase-workout-{{ $workout->id }}" class="space-y-2">
                             <div class="flex items-center gap-2">
-                                <x-workout.day :weekday="$workout->weekday" />
+                                <x-workout.day :weekdays="$workout->weekdays" />
                                 <div class="min-w-0">
                                     <h3 class="truncate text-sm font-semibold text-ink">{{ $workout->title() }}</h3>
-                                    <p class="text-xs text-ink-subtle">{{ $workout->weekday?->label() ?? __('Any day') }} · {{ trans_choice(':count exercise|:count exercises', $workout->items->count()) }}</p>
+                                    <p class="text-xs text-ink-subtle">{{ $workout->days() ?? __('Any day') }} · {{ trans_choice(':count exercise|:count exercises', $workout->items->count()) }}</p>
                                 </div>
                             </div>
                             @if ($workout->items->isNotEmpty())

@@ -123,7 +123,7 @@ new class extends Component {
     <x-slot:meta>
         <x-aco.meta class="tabular-nums" :items="[
             trans_choice(':count exercise|:count exercises', $this->items->count()),
-            $workout->weekday?->label() ?? __('Any day'),
+            $workout->days() ?? __('Any day'),
         ]" />
     </x-slot:meta>
 

@@ -40,9 +40,9 @@ function followUpPhase(Student $student, string $startsOn = '2026-09-22', int $d
     return app(Create::class)->handle($student, ['name' => $name, 'startsOn' => $startsOn, 'validity' => 'days', 'days' => $days]);
 }
 
-function followUpWorkout(Program $program, string $name, ?Weekday $weekday = null, bool $empty = false): Workout
+function followUpWorkout(Program $program, string $name, array $weekdays = [], bool $empty = false): Workout
 {
-    $workout = app(AddWorkout::class)->handle($program, $name, $weekday);
+    $workout = app(AddWorkout::class)->handle($program, $name, $weekdays);
 
     if (! $empty) {
         $workout->items()->create(['exercise_key' => 'api:squat', 'snapshot' => ['key' => 'api:squat', 'name' => 'Agachamento'], 'sets' => 3, 'reps' => '10']);
@@ -111,7 +111,7 @@ describe('header and tabs', function () {
 describe('what needs you', function () {
     it('does not exist when nothing needs the personal', function () {
         $phase = followUpPhase($this->student);
-        followUpWorkout($phase, 'Superiores', Weekday::Monday);
+        followUpWorkout($phase, 'Superiores', [Weekday::Monday]);
         app(Record::class)->handle($this->owner, $this->student, null, ['performedOn' => '2026-09-27', 'status' => 'done', 'items' => []]);
 
         expect(followUpKinds($this->student, $this->owner))->toBe([]);
@@ -258,8 +258,8 @@ describe('what needs you', function () {
 describe('now', function () {
     it('suggests the next workout with when it was last done', function () {
         $phase = followUpPhase($this->student);
-        $monday = followUpWorkout($phase, 'Costas + Bíceps', Weekday::Monday);
-        followUpWorkout($phase, 'Pernas', Weekday::Wednesday);
+        $monday = followUpWorkout($phase, 'Costas + Bíceps', [Weekday::Monday]);
+        followUpWorkout($phase, 'Pernas', [Weekday::Wednesday]);
         app(Record::class)->handle($this->owner, $this->student, $monday, ['performedOn' => '2026-09-22', 'status' => 'done', 'difficulty' => 4, 'items' => []]);
 
         Livewire::test('pages::students.follow-up', ['student' => $this->student])
@@ -274,7 +274,7 @@ describe('now', function () {
 
     it('ties the next workout to today\'s session', function () {
         $phase = followUpPhase($this->student);
-        followUpWorkout($phase, 'Pernas', Weekday::Wednesday);
+        followUpWorkout($phase, 'Pernas', [Weekday::Wednesday]);
         $today = app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-28 18:00'), 60)->first();
 
         Livewire::test('pages::students.follow-up', ['student' => $this->student])

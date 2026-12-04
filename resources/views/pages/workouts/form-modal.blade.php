@@ -3,15 +3,14 @@
         <flux:input wire:model="workoutName" :label="__('Workout name')" :placeholder="__('e.g., Upper body, Legs and glutes, Full body')" maxlength="60" required data-test="workout-name" />
 
         <flux:field>
-            <flux:label>{{ __('Day') }}</flux:label>
-            <flux:description>{{ __('Plan it for a weekday, or leave it free for any day.') }}</flux:description>
-            <x-aco.segmented
-                wire:model="workoutDay"
-                wire:key="workout-day-{{ $formKey }}"
-                :label="__('Day')"
-                :options="[0 => __('Free')] + collect(App\Enums\Weekday::cases())->mapWithKeys(fn ($day) => [$day->value => $day->short()])->all()"
-            />
-            <flux:error name="workoutDay" />
+            <flux:label>{{ __('Days') }}</flux:label>
+            <flux:description>{{ __('Pick one or more weekdays, or none for any day.') }}</flux:description>
+            <div role="group" aria-label="{{ __('Days') }}" class="flex flex-wrap gap-1.5" wire:key="workout-days-{{ $formKey }}">
+                @foreach (App\Enums\Weekday::cases() as $day)
+                    <x-aco.filter-chip as="checkbox" choice wire:model="workoutDays" value="{{ $day->value }}" wire:key="workout-day-{{ $day->value }}" data-test="workout-day-{{ $day->value }}">{{ $day->short() }}</x-aco.filter-chip>
+                @endforeach
+            </div>
+            <flux:error name="workoutDays" />
         </flux:field>
 
         <x-aco.form-actions>

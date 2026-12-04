@@ -261,8 +261,8 @@ new class extends Component {
                 @php
                     $label = match (true) {
                         $today !== null => __('today, :time (session)', ['time' => $today->starts_at->format('H:i')]),
-                        $workout->weekday?->value === now()->dayOfWeekIso => __('planned for today'),
-                        $workout->weekday !== null => __('planned for :day', ['day' => Illuminate\Support\Str::lower($workout->weekday->label())]),
+                        $workout->plannedOn(App\Enums\Weekday::from(now()->dayOfWeekIso)) => __('planned for today'),
+                        $workout->weekdays->isNotEmpty() => __('planned for :day', ['day' => Illuminate\Support\Str::lower($workout->days())]),
                         default => __('next in the sequence'),
                     };
                     $lastRun = $current['lastRun'];

@@ -86,7 +86,7 @@ new class extends Component {
             $this->template->workouts()->findOrFail($this->editingWorkoutId)->update($data);
             Flux::toast(variant: 'success', text: __('Workout saved.'));
         } else {
-            $addWorkout->handle($this->template, $data['name'], $data['weekday']);
+            $addWorkout->handle($this->template, $data['name'], $data['weekdays']);
             Flux::toast(variant: 'success', text: __('Workout added. Open it to add the exercises.'));
         }
 
@@ -347,7 +347,7 @@ new class extends Component {
                                 ><span class="sr-only">{{ $letter }} · </span>{{ $workout->title() }}</a>
                                 <x-aco.meta class="text-xs text-ink-subtle" :items="[
                                     trans_choice(':count exercise|:count exercises', $workout->items_count),
-                                    $workout->weekday?->label(),
+                                    $workout->days(),
                                 ]" />
                                 @include('pages.templates.workout-focus', ['activation' => $activation])
                             </div>

@@ -5,10 +5,12 @@ namespace App\Models;
 use App\Enums\Weekday;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Collection;
 
 /**
  * @property int $id
@@ -16,12 +18,16 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * @property int|null $program_template_id
  * @property string $label
  * @property string|null $name
- * @property Weekday|null $weekday
+ * @property Collection<int, Weekday> $weekdays
  * @property int $position
  */
-#[Fillable(['label', 'name', 'weekday', 'position'])]
+#[Fillable(['label', 'name', 'weekdays', 'position'])]
 class Workout extends Model
 {
+    protected $attributes = [
+        'weekdays' => '[]',
+    ];
+
     protected static function booted(): void
     {
         static::deleting(function (Workout $workout) {
@@ -82,10 +88,26 @@ class Workout extends Model
         return $this->name ?: __('Workout :label', ['label' => $this->label]);
     }
 
+    public function plannedOn(Weekday $day): bool
+    {
+        return $this->weekdays->contains($day);
+    }
+
+    public function days(): ?string
+    {
+        $labels = $this->weekdays->map(fn (Weekday $day) => $day->label());
+
+        return match ($labels->count()) {
+            0 => null,
+            1 => $labels->first(),
+            default => (string) __(':days and :last', ['days' => $labels->slice(0, -1)->join(', '), 'last' => $labels->last()]),
+        };
+    }
+
     protected function casts(): array
     {
         return [
-            'weekday' => Weekday::class,
+            'weekdays' => AsEnumCollection::of(Weekday::class),
         ];
     }
 }

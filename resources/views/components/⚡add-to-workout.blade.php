@@ -263,7 +263,7 @@ new class extends Component {
                                                 ])
                                                 data-test="add-to-workout-option"
                                             >
-                                                <x-workout.day :weekday="$option->weekday" size="sm" />
+                                                <x-workout.day :weekdays="$option->weekdays" size="sm" />
                                                 <span class="min-w-0 flex-1">
                                                     <span class="block truncate text-sm font-medium text-ink">{{ $option->title() }}</span>
                                                     <span class="block text-xs text-ink-subtle">{{ trans_choice(':count exercise|:count exercises', $option->items_count) }}</span>
