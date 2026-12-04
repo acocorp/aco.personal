@@ -43,7 +43,7 @@
         x-on:keydown.left.prevent="move(-1)"
         x-on:keydown.home.prevent="select(keys[0], true)"
         x-on:keydown.end.prevent="select(keys[keys.length - 1], true)"
-        class="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 scrollbar-none sm:mx-0 sm:px-0"
+        class="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:px-0"
     >
         @foreach ($tabs as $key => $tab)
             @php [$text, $count] = is_array($tab) ? $tab : [$tab, null]; @endphp
@@ -56,14 +56,14 @@
                 :aria-selected="tab === @js((string) $key)"
                 :tabindex="tab === @js((string) $key) ? 0 : -1"
                 x-on:click="select(@js((string) $key))"
-                class="relative -mb-px flex h-10 shrink-0 items-center gap-1.5 px-3 text-sm font-medium whitespace-nowrap text-ink-subtle transition-colors duration-150 ease-fluid hover:text-ink focus-ring after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full aria-selected:text-ink aria-selected:after:bg-ink"
+                class="group flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap text-ink-muted transition-colors duration-150 ease-fluid hover:bg-hover hover:text-ink focus-ring aria-selected:bg-ink aria-selected:text-surface aria-selected:hover:bg-ink aria-selected:hover:text-surface"
                 data-test="tab-{{ $key }}"
             >
                 {{ $text }}
                 @if (in_array($key, $live, true))
-                    <span x-show="counts[@js((string) $key)] > 0" x-text="counts[@js((string) $key)]" @unless ($count) x-cloak @endunless class="rounded bg-selected px-1 text-2xs tabular-nums text-ink-muted" data-test="tab-{{ $key }}-count">{{ $count ?: '' }}</span>
+                    <span x-show="counts[@js((string) $key)] > 0" x-text="counts[@js((string) $key)]" @unless ($count) x-cloak @endunless class="rounded-full bg-selected px-1.5 text-2xs font-semibold tabular-nums text-ink-muted group-aria-selected:bg-surface/20 group-aria-selected:text-surface" data-test="tab-{{ $key }}-count">{{ $count ?: '' }}</span>
                 @elseif ($count !== null)
-                    <span class="rounded bg-selected px-1 text-2xs tabular-nums text-ink-muted">{{ $count }}</span>
+                    <span class="rounded-full bg-selected px-1.5 text-2xs font-semibold tabular-nums text-ink-muted group-aria-selected:bg-surface/20 group-aria-selected:text-surface">{{ $count }}</span>
                 @endif
             </button>
         @endforeach

@@ -196,7 +196,7 @@ new class extends Component {
                                 @endif
                             </x-aco.empty-state>
                         @else
-                            <ul class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" aria-label="{{ __('Exercises') }}">
+                            <ul class="divide-y divide-line overflow-hidden card" aria-label="{{ __('Exercises') }}">
                                 @foreach ($results->take($limit) as $exercise)
                                     @php
                                         $key = $exercise->key();

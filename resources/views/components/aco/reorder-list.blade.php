@@ -17,7 +17,7 @@
     })"
     {{ $attributes->class('w-full') }}
 >
-    <ul x-ref="list" wire:sort="{{ $handler }}" aria-label="{{ $label }}" aria-describedby="{{ $instructions }}" class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+    <ul x-ref="list" wire:sort="{{ $handler }}" aria-label="{{ $label }}" aria-describedby="{{ $instructions }}" class="divide-y divide-line overflow-hidden card">
         {{ $slot }}
     </ul>
 

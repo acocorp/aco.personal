@@ -7,9 +7,9 @@
 @php($tone = App\Enums\Tone::of($tone) ?? App\Enums\Tone::Neutral)
 
 <span {{ $attributes->class([
-    'inline-flex shrink-0 items-center gap-1 rounded-md font-medium whitespace-nowrap',
-    'h-5 px-1.5 text-2xs' => $size === 'sm',
-    'h-6 px-2 text-xs' => $size === 'md',
+    'inline-flex shrink-0 items-center gap-1 rounded-full font-semibold whitespace-nowrap',
+    'h-5 px-2 text-2xs' => $size === 'sm',
+    'h-6 px-2.5 text-xs' => $size === 'md',
     $tone->badge(),
 ]) }}>
     @if ($icon)

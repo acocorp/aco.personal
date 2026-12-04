@@ -3,7 +3,7 @@
 <li
     wire:key="task-{{ $task->id }}"
     wire:sort:item="{{ $task->id }}"
-    {{ $attributes->class('group relative cursor-grab rounded-lg border border-line bg-surface p-3 shadow-xs transition-colors duration-150 ease-fluid hover:bg-hover active:cursor-grabbing has-[[data-card-target]:focus-visible]:outline-2 has-[[data-card-target]:focus-visible]:outline-focus') }}
+    {{ $attributes->class('group relative cursor-grab card p-3 shadow-xs transition-colors duration-150 ease-fluid hover:bg-hover active:cursor-grabbing has-[[data-card-target]:focus-visible]:outline-2 has-[[data-card-target]:focus-visible]:outline-focus') }}
     data-test="task-card"
 >
     <div class="flex items-start gap-2">

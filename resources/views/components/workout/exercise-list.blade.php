@@ -1,6 +1,6 @@
 @props(['items', 'interactive' => false])
 
-<ol {{ $attributes->class('divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface') }} data-test="exercise-list">
+<ol {{ $attributes->class('divide-y divide-line overflow-hidden card') }} data-test="exercise-list">
     @foreach ($items as $item)
         @php
             $exercise = $item->exercise();

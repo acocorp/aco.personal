@@ -39,7 +39,7 @@
                         :action="$event->appointment ? 'open(\''.$event->appointment->ulid.'\')' : null"
                         :href="$event->appointment ? null : ($event->program ? route('programs.show', ['student' => $event->student, 'program' => $event->program]) : route('students.show', $event->student))"
                         wire:key="{{ $event->key }}"
-                        :class="$event->attention ? 'bg-amber-500/6' : ''"
+                        :class="$event->attention ? 'bg-warning/6' : ''"
                         :data-test="$event->appointment ? 'appointment' : 'agenda-event'"
                     >
                         <x-slot:leading>

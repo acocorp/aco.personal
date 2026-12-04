@@ -264,7 +264,7 @@ new class extends Component {
                     @php($column = App\Enums\TaskStatus::from($status))
                     <section class="flex w-[85%] shrink-0 snap-start flex-col rounded-xl bg-surface-2 p-2 md:w-auto" aria-labelledby="column-{{ $status }}" wire:key="column-{{ $status }}">
                         <header class="flex items-center gap-2 px-1.5 pt-1 pb-2">
-                            <h2 id="column-{{ $status }}" class="text-sm font-semibold text-ink">{{ $column->label() }}</h2>
+                            <h2 id="column-{{ $status }}" class="headline text-[1.375rem] leading-7 text-ink">{{ $column->label() }}</h2>
                             <span class="text-xs tabular-nums text-ink-subtle">{{ $column === App\Enums\TaskStatus::Done && $this->done->count() > $doneLimit ? $doneLimit.'+' : $tasks->count() }}</span>
                         </header>
                         <ul

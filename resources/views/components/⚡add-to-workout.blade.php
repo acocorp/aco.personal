@@ -192,8 +192,8 @@ new class extends Component {
                         @php($hits = $this->conflicts->get($exercise->key()))
                         <li wire:key="picked-{{ $exercise->key() }}" @class([
                             'flex h-8 max-w-full items-center gap-2 rounded-md border ps-1 pe-2.5 text-[13px]',
-                            'border-red-500/40 text-ink' => $hits?->contains('severity', RestrictionSeverity::Avoid),
-                            'border-amber-500/40 text-ink' => $hits && ! $hits->contains('severity', RestrictionSeverity::Avoid),
+                            'border-danger/40 text-ink' => $hits?->contains('severity', RestrictionSeverity::Avoid),
+                            'border-warning/40 text-ink' => $hits && ! $hits->contains('severity', RestrictionSeverity::Avoid),
                             'border-line text-ink-muted' => ! $hits,
                         ])>
                             <x-exercise.thumb :exercise="$exercise" size="xs" :interactive="false" />
@@ -209,7 +209,7 @@ new class extends Component {
                     <div class="eyebrow">{{ __('Student') }}</div>
 
                     @if ($student = $this->student)
-                        <div class="flex items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2">
+                        <div class="flex items-center gap-3 card px-3 py-2">
                             <flux:avatar :name="$student->name" size="xs" />
                             <span class="min-w-0 flex-1 truncate text-sm font-medium text-ink">{{ $student->name }}</span>
                             <flux:button size="xs" variant="ghost" wire:click="changeStudent">{{ __('Change') }}</flux:button>

@@ -62,7 +62,7 @@ new class extends Component {
 @endphp
 
 <aside aria-labelledby="memory-{{ $student->ulid }}" class="lg:sticky lg:top-6 lg:rounded-lg lg:border lg:border-line lg:bg-surface lg:px-4 lg:pt-4 lg:pb-2" data-test="memory">
-    <h2 id="memory-{{ $student->ulid }}" class="text-sm font-semibold text-ink">{{ __('What I need to know') }}</h2>
+    <h2 id="memory-{{ $student->ulid }}" class="headline text-[1.375rem] leading-7 text-ink">{{ __('What I need to know') }}</h2>
 
     <div class="mt-2 divide-y divide-line text-sm">
         <div class="py-3" data-test="memory-goal">

@@ -87,7 +87,7 @@ new class extends Component {
 
             <x-slot:heading>
                 <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="text-base font-semibold text-ink">{{ $exercise->name }}</h2>
+                    <h2 class="headline text-2xl leading-7 text-ink">{{ $exercise->name }}</h2>
                     @if ($exercise->isCustom())
                         <x-aco.badge tone="info">{{ __('Custom') }}</x-aco.badge>
                     @endif

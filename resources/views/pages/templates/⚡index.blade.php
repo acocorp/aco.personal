@@ -172,7 +172,7 @@ new #[Title('Schedules')] class extends Component {
                     </x-slot:actions>
                 </x-aco.empty-state>
             @else
-                <ul role="list" class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" wire:loading.class="opacity-60" wire:target="search,toggleTag,clearFilters" data-test="templates">
+                <ul role="list" class="divide-y divide-line overflow-hidden card" wire:loading.class="opacity-60" wire:target="search,toggleTag,clearFilters" data-test="templates">
                     @foreach ($this->templates as $template)
                         <x-workout.phase-card
                             :workouts="$template->workouts"

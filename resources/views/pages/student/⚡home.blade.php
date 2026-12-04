@@ -112,7 +112,7 @@ new class extends Component {
                 <a
                     href="{{ route('student.workout', $today->label) }}"
                     wire:navigate
-                    class="flex items-center gap-4 rounded-lg border border-line bg-surface p-4 transition-colors hover:bg-hover focus-ring"
+                    class="flex items-center gap-4 card p-4 transition-colors hover:bg-hover focus-ring"
                     data-test="student-today"
                 >
                     <span class="grid size-12 shrink-0 place-items-center rounded-md bg-ink text-lg font-semibold text-canvas" aria-hidden="true">{{ $letters[$today->id] }}</span>

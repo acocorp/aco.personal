@@ -22,7 +22,7 @@
                     <flux:icon :icon="$icon" />
                 </span>
             @endif
-            <h2 class="text-lg font-semibold text-ink">{{ $title }}</h2>
+            <h2 class="headline text-[1.75rem] leading-8 text-ink">{{ $title }}</h2>
             @if ($description)
                 <p class="text-sm text-ink-muted">{{ $description }}</p>
             @endif

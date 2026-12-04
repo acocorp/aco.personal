@@ -15,7 +15,7 @@
     aria-valuenow="{{ $value }}"
     aria-valuemin="0"
     aria-valuemax="100"
-    {{ $attributes->class('h-1 w-full overflow-hidden rounded-full bg-selected') }}
+    {{ $attributes->class('h-1.5 w-full overflow-hidden rounded-full bg-selected') }}
 >
     <div
         @class([
