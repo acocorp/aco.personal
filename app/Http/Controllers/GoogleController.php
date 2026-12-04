@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Users\FromGoogle;
+use App\Listeners\LastLogin;
 use App\Models\User;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Http\Request;
@@ -66,6 +67,8 @@ class GoogleController extends Controller
 
     private function signIn(Request $request, User $user): Response
     {
+        $request->session()->put(LastLogin::VIA, 'google');
+
         if ($user->hasEnabledTwoFactorAuthentication()) {
             $request->session()->put(['login.id' => $user->getKey(), 'login.remember' => false]);
             TwoFactorAuthenticationChallenged::dispatch($user);

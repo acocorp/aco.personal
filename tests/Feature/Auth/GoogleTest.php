@@ -1,5 +1,6 @@
 <?php
 
+use App\Listeners\LastLogin;
 use App\Models\User;
 use App\Rules\Turnstile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -82,7 +83,8 @@ describe('signing in', function () {
         $this->get(route('google.callback'))->assertRedirect(route('two-factor.login'));
 
         $this->assertGuest();
-        expect(session('login.id'))->toBe($user->id);
+        expect(session('login.id'))->toBe($user->id)
+            ->and(session(LastLogin::VIA))->toBe('google');
     });
 
     it('refuses a Google account without a confirmed email', function () {
@@ -122,6 +124,36 @@ describe('signing in', function () {
         $this->get(route('google.callback', ['error' => 'access_denied']))
             ->assertRedirect(route('login'))
             ->assertSessionHasErrors('google');
+    });
+});
+
+describe('the last used badge', function () {
+    it('remembers Google once the trainer signs in with it', function () {
+        fakeGoogle();
+
+        $this->get(route('google.callback'))->assertCookie(LastLogin::COOKIE, 'google');
+    });
+
+    it('marks Google on the login when the browser used it last', function () {
+        $this->withCookie(LastLogin::COOKIE, 'google')
+            ->get(route('login'))
+            ->assertSee('data-test="google-last-used"', false);
+    });
+
+    it('is not on the login of a browser that never used Google', function () {
+        $this->get(route('login'))->assertDontSee('data-test="google-last-used"', false);
+    });
+
+    it('leaves Google once the trainer signs in with the password', function () {
+        $user = User::factory()->withoutTwoFactor()->create();
+
+        $this->withCookie(LastLogin::COOKIE, 'google')
+            ->post(route('login.store'), [
+                Turnstile::FIELD => turnstile(),
+                'email' => $user->email,
+                'password' => 'password',
+            ])
+            ->assertCookieExpired(LastLogin::COOKIE);
     });
 });
 
