@@ -1374,5 +1374,9 @@
     "Record": "Recorde",
     "No loads logged yet": "Nenhuma carga registrada",
     "Last: :date": "Último: :date",
-    "No exercises yet": "Sem exercícios ainda"
+    "No exercises yet": "Sem exercícios ainda",
+    "done": "feitos",
+    "No more sessions today.": "Nenhum atendimento até o fim do dia.",
+    ":count session|:count sessions": ":count atendimento|:count atendimentos",
+    "Workouts per day this week": "Treinos por dia nesta semana"
 }
