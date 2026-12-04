@@ -1363,5 +1363,16 @@
     "Open profile": "Abrir perfil",
     "Optional. The student checks the goals on their link.": "Opcional. O aluno confere os objetivos pelo link dele.",
     "Contact": "Contato",
-    "until :time": "até :time"
+    "until :time": "até :time",
+    "Week :week of :weeks": "Semana :week de :weeks",
+    "Frequency :value%": "Frequência de :value%",
+    "No workouts planned": "Sem treinos planejados",
+    ":done of :total workouts this week": ":done de :total treinos esta semana",
+    "Streak": "Sequência",
+    "week in a row|weeks in a row": "semana seguida|semanas seguidas",
+    "Phase frequency": "Frequência na fase",
+    "Record": "Recorde",
+    "No loads logged yet": "Nenhuma carga registrada",
+    "Last: :date": "Último: :date",
+    "No exercises yet": "Sem exercícios ainda"
 }

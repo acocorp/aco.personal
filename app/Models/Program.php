@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\DurationUnit;
 use App\Enums\ProgramStatus;
 use App\Enums\StudentStatus;
+use App\Enums\Weekday;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -145,6 +146,38 @@ class Program extends Model
     public function lengthInDays(): int
     {
         return $this->duration_days ?? (int) $this->starts_on->diffInDays($this->ends_on) + 1;
+    }
+
+    public function weeks(): int
+    {
+        return max(1, (int) ceil($this->lengthInDays() / 7));
+    }
+
+    public function week(?CarbonInterface $today = null): int
+    {
+        $today = ($today ?? now())->copy()->startOfDay();
+
+        return max(1, min($this->weeks(), intdiv((int) $this->starts_on->diffInDays($today, false), 7) + 1));
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function weekdays(): array
+    {
+        return array_values($this->workouts
+            ->flatMap(fn (Workout $workout) => $workout->weekdays)
+            ->map(fn (Weekday $day) => $day->value)
+            ->unique()
+            ->sort()
+            ->all());
+    }
+
+    public function adherence(int $sessions, int $weeks = 4): ?int
+    {
+        $planned = count($this->weekdays()) * $weeks;
+
+        return $planned === 0 ? null : min(100, (int) round($sessions / $planned * 100));
     }
 
     protected function casts(): array

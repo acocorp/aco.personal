@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\AppointmentStatus;
+use App\Enums\SessionStatus;
 use App\Enums\StudentStatus;
 use App\Livewire\Concerns\InteractsWithTrainers;
 use App\Models\Student;
@@ -59,12 +61,22 @@ new #[Title('Students')] class extends Component {
         return $this->visible()
             ->with([
                 'trainer:id,name',
-                'programs' => fn ($query) => $query->select(['id', 'ulid', 'student_id', 'name', 'starts_on', 'ends_on']),
+                'programs' => fn ($query) => $query->select(['id', 'ulid', 'student_id', 'name', 'starts_on', 'ends_on', 'duration_days']),
+                'programs.workouts:id,program_id,weekdays',
+                'sessions' => fn ($query) => $query->select(['id', 'student_id', 'performed_on'])
+                    ->where('performed_on', '>=', now()->startOfWeek()->toDateString())
+                    ->where('status', '!=', SessionStatus::Skipped),
+                'appointments' => fn ($query) => $query->select(['id', 'student_id', 'starts_at', 'status'])
+                    ->whereBetween('starts_at', [now()->startOfWeek(), now()])
+                    ->where('status', AppointmentStatus::Missed),
             ])
+            ->withCount(['sessions as recent_sessions' => fn (Builder $query) => $query
+                ->where('performed_on', '>=', now()->subDays(27)->toDateString())
+                ->where('status', '!=', SessionStatus::Skipped)])
             ->withMax('sessions', 'performed_on')
             ->withMin(['appointments as next_session_at' => fn (Builder $query) => $query
                 ->where('starts_at', '>=', now())
-                ->where('status', App\Enums\AppointmentStatus::Scheduled)], 'starts_at')
+                ->where('status', AppointmentStatus::Scheduled)], 'starts_at')
             ->when(trim($this->search) !== '', fn ($query) => $query->whereLike('name', '%'.trim($this->search).'%'))
             ->when($status, fn ($query) => $query->where('status', $status))
             ->when($scope, fn ($query) => $query->{$scope}())
@@ -163,10 +175,11 @@ new #[Title('Students')] class extends Component {
                 </x-slot:actions>
             </x-aco.empty-state>
         @else
-            <div class="overflow-hidden rounded-lg border border-line bg-surface">
-                <div aria-hidden="true" class="hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_7.5rem_8.5rem_auto] gap-x-4 border-b border-line bg-surface-2 px-4 py-2 lg:grid">
+            <div class="overflow-hidden card">
+                <div aria-hidden="true" class="dark hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_10rem_6.5rem_6.5rem_auto] gap-x-5 bg-surface px-5 py-3 lg:grid">
                     <span class="eyebrow truncate">{{ __('Student') }}</span>
                     <span class="eyebrow truncate">{{ __('Current phase') }}</span>
+                    <span class="eyebrow truncate">{{ __('This week') }}</span>
                     <span class="eyebrow truncate">{{ __('Last workout') }}</span>
                     <span class="eyebrow truncate">{{ __('Next session') }}</span>
                     <span class="w-26"></span>
