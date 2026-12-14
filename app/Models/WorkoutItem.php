@@ -18,8 +18,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $rest_seconds
  * @property string|null $notes
  * @property int $position
+ * @property bool $linked
  */
-#[Fillable(['exercise_key', 'snapshot', 'sets', 'reps', 'load', 'rest_seconds', 'notes', 'position'])]
+#[Fillable(['exercise_key', 'snapshot', 'sets', 'reps', 'load', 'rest_seconds', 'notes', 'position', 'linked'])]
 class WorkoutItem extends Model
 {
     /**
@@ -41,6 +42,7 @@ class WorkoutItem extends Model
             'snapshot' => 'array',
             'sets' => 'integer',
             'rest_seconds' => 'integer',
+            'linked' => 'boolean',
         ];
     }
 }

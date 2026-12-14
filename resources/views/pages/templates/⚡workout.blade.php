@@ -1,7 +1,6 @@
 <?php
 
 use App\Actions\Programs\AddWorkoutItem;
-use App\Actions\Programs\MoveWorkoutItem;
 use App\Livewire\Concerns\BuildsWorkout;
 use App\Livewire\Concerns\ManagesWorkoutForm;
 use App\Models\ProgramTemplate;
@@ -53,22 +52,13 @@ new class extends Component {
         $this->forgetItems();
     }
 
-    public function moveItem(int $itemId, int $position, MoveWorkoutItem $move): void
+    protected function authorizeEdit(): void
     {
         Gate::authorize('update', $this->template);
-
-        $move->handle($this->workout, $itemId, $position);
-
-        $this->template->touch();
-        $this->forgetItems();
     }
 
-    public function removeItem(int $itemId): void
+    protected function changed(): void
     {
-        Gate::authorize('update', $this->template);
-
-        $this->workout->items()->whereKey($itemId)->delete();
-
         $this->template->touch();
         $this->forgetItems();
     }
@@ -173,34 +163,12 @@ new class extends Component {
                     </x-aco.empty-state>
                 @else
                     <x-aco.reorder-list handler="moveItem" :label="__('Exercises of :name', ['name' => $workout->title()])">
-                        @foreach ($this->items as $item)
-                            <li
-                                wire:key="item-{{ $item->id }}"
-                                wire:sort:item="{{ $item->id }}"
-                                data-reorder-id="{{ $item->id }}"
-                                data-reorder-label="{{ $item->exercise()->name }}"
-                                :class="grabbed === '{{ $item->id }}' && 'relative z-10 scale-[1.01] bg-surface-2 shadow-float'"
-                                class="flex gap-2 bg-surface px-2 py-3 transition-[scale,box-shadow] duration-200 ease-fluid sm:gap-3 sm:px-3"
-                                data-test="workout-item"
-                            >
-                                <div class="flex flex-col items-center gap-1 pt-0.5">
-                                    @if ($canEdit)
-                                        <x-aco.reorder-handle :label="$item->exercise()->name" />
-                                    @endif
-                                    <span class="text-2xs font-medium tabular-nums text-ink-subtle">{{ $loop->iteration }}</span>
-                                </div>
-
-                                <livewire:pages::programs.workout-item :item="$item" wire:key="item-body-{{ $item->id }}" />
-
-                                @if ($canEdit)
-                                    <x-aco.icon-button
-                                        icon="x-mark"
-                                        :label="__('Remove :name', ['name' => $item->exercise()->name])"
-                                        wire:click="removeItem({{ $item->id }})"
-                                        class="shrink-0"
-                                    />
-                                @endif
-                            </li>
+                        @foreach ($this->blocks as $block)
+                            @foreach ($block->items as $index => $item)
+                                <x-workout.item :item="$item" :block="$block" :index="$index" :editable="$canEdit" :linkable="! ($loop->parent->last && $loop->last)">
+                                    <livewire:pages::programs.workout-item :item="$item" wire:key="item-body-{{ $item->id }}-{{ (int) $item->linked }}" />
+                                </x-workout.item>
+                            @endforeach
                         @endforeach
                     </x-aco.reorder-list>
                 @endif
@@ -217,6 +185,6 @@ new class extends Component {
     @include('pages.workouts.form-modal')
 
     @if ($canEdit)
-        <livewire:exercise-picker :in-workout="$this->inWorkout" :workout-title="$this->letter.' · '.$workout->title()" wire:key="exercise-picker" />
+        <livewire:exercise-picker :lineup="$this->lineup" :workout-title="$this->letter.' · '.$workout->title()" wire:key="exercise-picker" />
     @endif
 </x-aco.page>

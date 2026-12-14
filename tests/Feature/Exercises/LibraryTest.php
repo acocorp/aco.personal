@@ -148,16 +148,16 @@ describe('adding to a workout', function () {
 });
 
 describe('workout builder exercise picker', function () {
-    it('browses a muscle group without typing and hands the pick to the builder', function () {
+    it('browses a muscle area without typing and hands the pick to the builder', function () {
         $workout = libraryWorkout(Client::factory()->assignedTo($this->owner)->create());
 
         Livewire::test('exercise-picker', ['clientUlid' => $workout->program->client->ulid])
             ->assertDontSee('Puxar para baixo')
             ->call('open')
-            ->set('group', 'costas')
-            ->assertSee(['Puxar para baixo', 'Levantamento terra'])
+            ->call('toggleArea', 'lats')
+            ->assertSee('Puxar para baixo')
             ->assertDontSee('Extensões de pernas')
-            ->set('group', '')
+            ->call('toggleArea', 'lats')
             ->set('search', 'extens')
             ->call('pick', 'api:leg-extensions')
             ->assertSet('search', 'extens')
@@ -170,7 +170,10 @@ describe('workout builder exercise picker', function () {
     });
 
     it('has the filters of the Exercises page and marks what is already in the workout', function () {
-        Livewire::test('exercise-picker', ['inWorkout' => ['api:lat-pulldown' => 2]])
+        Livewire::test('exercise-picker', ['lineup' => [
+            ['id' => 1, 'key' => 'api:lat-pulldown', 'name' => 'Puxada', 'linked' => false, 'label' => '1', 'place' => null, 'summary' => ''],
+            ['id' => 2, 'key' => 'api:lat-pulldown', 'name' => 'Puxada', 'linked' => false, 'label' => '2', 'place' => null, 'summary' => ''],
+        ]])
             ->call('open')
             ->set('equipmentFilters', ['cabo'])
             ->assertSee('Puxar para baixo')
@@ -185,5 +188,39 @@ describe('workout builder exercise picker', function () {
             ->assertDontSee('Extensões de pernas')
             ->set('search', 'supino')
             ->assertSeeHtml('data-test="picker-empty"');
+    });
+
+    it('lists what is in the workout, in order, and hands reorders and removals to the builder', function () {
+        Livewire::test('exercise-picker', ['lineup' => [
+            ['id' => 7, 'key' => 'api:leg-extensions', 'name' => 'Extensões de pernas', 'linked' => true, 'label' => 'A1', 'place' => 'first', 'summary' => '2 exercises · rest after A2'],
+            ['id' => 9, 'key' => 'api:lat-pulldown', 'name' => 'Puxar para baixo', 'linked' => false, 'label' => 'A2', 'place' => 'last', 'summary' => '2 exercises · rest after A2'],
+        ]])
+            ->assertSeeInOrder(['Superset', 'A1', 'Extensões de pernas', 'A2', 'Puxar para baixo'])
+            ->assertSeeHtml('data-test="workout-item-unlink"')
+            ->call('move', 9, 0)
+            ->assertDispatched('workout-item-moved', itemId: 9, position: 0)
+            ->call('linkItem', 7, false)
+            ->assertDispatched('workout-item-linked', itemId: 7, linked: false)
+            ->call('drop', 7)
+            ->assertDispatched('workout-item-removed', itemId: 7);
+    });
+
+    it('reorders, links and removes from the picker list on the workout page', function () {
+        $workout = libraryWorkout(Client::factory()->assignedTo($this->owner)->create());
+
+        $page = Livewire::test('pages::workouts.show', ['client' => $workout->program->client, 'program' => $workout->program, 'workout' => $workout])
+            ->dispatch('exercise-picked', key: 'api:leg-extensions')
+            ->dispatch('exercise-picked', key: 'api:lat-pulldown');
+
+        [$legs, $back] = $workout->items()->pluck('id')->all();
+
+        $page->dispatch('workout-item-moved', itemId: $back, position: 0);
+        expect($workout->items()->pluck('exercise_key')->all())->toBe(['api:lat-pulldown', 'api:leg-extensions']);
+
+        $page->dispatch('workout-item-linked', itemId: $back, linked: true);
+        expect($workout->items()->pluck('linked')->all())->toBe([true, false]);
+
+        $page->dispatch('workout-item-removed', itemId: $legs);
+        expect($workout->items()->pluck('exercise_key')->all())->toBe(['api:lat-pulldown']);
     });
 });

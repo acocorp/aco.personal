@@ -11,7 +11,7 @@
         match ($size) {
             'sm' => 'max-w-sm',
             'lg' => 'max-w-2xl',
-            'xl' => 'max-w-6xl max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none',
+            'xl' => 'max-w-7xl max-sm:min-h-dvh max-sm:max-w-none max-sm:rounded-none',
             default => 'max-w-lg',
         },
     ]);

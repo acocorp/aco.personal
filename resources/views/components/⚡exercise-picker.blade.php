@@ -18,8 +18,9 @@ use Livewire\Component;
 new class extends Component {
     use FiltersExerciseCatalog;
 
+    /** @var list<array{id: int, key: string, name: string, linked: bool, label: string, place: ?string, summary: string}> */
     #[Reactive]
-    public array $inWorkout = [];
+    public array $lineup = [];
 
     #[Locked]
     public ?string $clientUlid = null;
@@ -81,6 +82,21 @@ new class extends Component {
 
         $this->dispatch('exercise-picked', key: $key);
     }
+
+    public function move(int $item, int $position): void
+    {
+        $this->dispatch('workout-item-moved', itemId: $item, position: $position);
+    }
+
+    public function drop(int $item): void
+    {
+        $this->dispatch('workout-item-removed', itemId: $item);
+    }
+
+    public function linkItem(int $item, bool $linked): void
+    {
+        $this->dispatch('workout-item-linked', itemId: $item, linked: $linked);
+    }
 }; ?>
 
 @php
@@ -91,6 +107,8 @@ new class extends Component {
     $results = $ready ? $this->exercises : collect();
     $total = $results->count();
     $catalog = app(App\Services\ExerciseCatalog::class);
+    $inWorkout = collect($lineup)->countBy('key')->all();
+    $lined = $lineup ? __('In the workout').' · '.count($lineup) : __('In the workout');
     $loadingTargets = 'search,group,selectedAreas,equipmentFilters,mechanicFilters,levelFilters,onlyFavorites,sort,toggleArea,removeFilter,clearFilters,showMore';
 @endphp
 
@@ -102,10 +120,19 @@ new class extends Component {
         :description="$workoutTitle ? __('To :name. Each exercise goes in at the end; the list stays open for the next one.', ['name' => $workoutTitle]) : null"
     >
         <div x-data="{ tab: 'results' }" class="space-y-4" data-test="exercise-picker">
-            <x-aco.segmented x-model="tab" :label="__('Panel')" :options="['results' => __('Exercises'), 'filters' => $chips ? __('Filters').' · '.count($chips) : __('Filters')]" class="w-full *:flex-1 lg:hidden" />
+            <x-aco.segmented x-model="tab" :label="__('Panel')" :options="['results' => __('Exercises'), 'filters' => $chips ? __('Filters').' · '.count($chips) : __('Filters'), 'lineup' => $lined]" class="w-full *:flex-1 lg:hidden" />
 
-            <div class="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+            <div class="grid items-start gap-6 lg:grid-cols-[14rem_minmax(0,1fr)_16rem] xl:grid-cols-[16rem_minmax(0,1fr)_18rem]">
                 <div class="space-y-4 lg:sticky lg:top-0 lg:max-h-[70dvh] lg:overflow-y-auto lg:pe-2" :class="tab === 'filters' || 'max-lg:hidden'" data-test="picker-filters">
+                    <x-exercise.filter-section :title="__('Favorites')">
+                        <div class="flex items-center justify-between gap-3">
+                            <flux:checkbox wire:model.live="onlyFavorites" :label="__('Only favorites')" data-test="picker-favorites" />
+                            @if ($favorites)
+                                <span class="text-sm tabular-nums text-ink-subtle">{{ count($favorites) }}</span>
+                            @endif
+                        </div>
+                    </x-exercise.filter-section>
+
                     <x-exercise.filter-section :title="__('Muscles')" :clear="$picked ? 'area' : null">
                         <x-exercise.body-map-picker handler="toggleArea" :selected="$picked" class="mx-auto h-72" />
 
@@ -149,21 +176,8 @@ new class extends Component {
                         data-test="picker-search"
                     />
 
-                    <div class="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-0.5 scrollbar-none sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="{{ __('Muscle group') }}">
-                        <x-aco.filter-chip :active="$onlyFavorites" wire:click="$toggle('onlyFavorites')" :count="count($favorites) ?: null" data-test="picker-favorites">
-                            <flux:icon.star variant="micro" class="size-3.5" />
-                            {{ __('Favorites') }}
-                        </x-aco.filter-chip>
-
-                        <span aria-hidden="true" class="mx-1 w-px shrink-0 self-stretch bg-line"></span>
-
-                        @foreach (['' => __('All')] + ($ready ? $this->groups->all() : []) as $slug => $label)
-                            <x-aco.filter-chip :active="$group === (string) $slug" wire:click="$set('group', '{{ $slug }}')" data-test="picker-group-{{ $slug ?: 'all' }}">{{ $label }}</x-aco.filter-chip>
-                        @endforeach
-                    </div>
-
                     @if ($chips)
-                        <div class="flex flex-wrap items-center gap-1.5" data-test="picker-active-filters">
+                        <div class="flex flex-wrap items-center gap-1.5 lg:hidden" data-test="picker-active-filters">
                             @foreach ($chips as [$filter, $value, $label])
                                 <x-aco.chip :remove="'removeFilter(\''.$filter.'\', \''.$value.'\')'" :label="$label" wire:key="picker-chip-{{ $filter }}-{{ $value }}">{{ $label }}</x-aco.chip>
                             @endforeach
@@ -239,7 +253,7 @@ new class extends Component {
                                         </div>
 
                                         @if ($catalog->thumbnailFor($exercise))
-                                            <span class="hidden md:block" aria-hidden="true"><x-exercise.body-map :exercise="$exercise" class="h-12" /></span>
+                                            <span class="hidden xl:block" aria-hidden="true"><x-exercise.body-map :exercise="$exercise" class="h-12" /></span>
                                         @endif
 
                                         <div class="flex shrink-0 items-center gap-0.5">
@@ -269,6 +283,48 @@ new class extends Component {
                             @endif
                         @endif
                     </div>
+                </div>
+
+                <div class="space-y-3 lg:sticky lg:top-0 lg:max-h-[70dvh] lg:overflow-y-auto" :class="tab === 'lineup' || 'max-lg:hidden'" data-test="picker-lineup">
+                    <h3 class="headline text-[1.1875rem] leading-6 text-ink max-lg:sr-only">
+                        {{ __('In the workout') }}@if ($lineup)<span class="ms-1.5 font-semibold tabular-nums text-ink-subtle">{{ count($lineup) }}</span>@endif
+                    </h3>
+
+                    @if ($lineup)
+                        <x-aco.reorder-list handler="move" :label="__('Exercises of :name', ['name' => $workoutTitle])">
+                            @foreach ($lineup as $entry)
+                                <x-workout.step
+                                    :place="$entry['place']"
+                                    :summary="$entry['summary']"
+                                    row="items-center gap-2 py-2 ps-1.5 pe-1"
+                                    wire:key="lineup-{{ $entry['id'] }}"
+                                    wire:sort:item="{{ $entry['id'] }}"
+                                    data-reorder-id="{{ $entry['id'] }}"
+                                    data-reorder-label="{{ $entry['name'] }}"
+                                    ::class="grabbed === '{{ $entry['id'] }}' && 'z-20 scale-[1.01] shadow-float'"
+                                    class="group/item transition-[scale,box-shadow] duration-200 ease-fluid"
+                                    data-test="picker-lineup-item"
+                                >
+                                    @if ($loop->last)
+                                        <span x-init="$el.closest('li').scrollIntoView({ block: 'nearest' })" class="hidden"></span>
+                                    @endif
+                                    <x-aco.reorder-handle :label="$entry['name']" />
+                                    <span @class(['w-5 shrink-0 text-center text-2xs tabular-nums', 'font-bold text-ink' => $entry['place'], 'font-medium text-ink-subtle' => ! $entry['place']])>{{ $entry['label'] }}</span>
+                                    <x-exercise.thumb :exercise="$catalog->find($entry['key'])" size="sm" :interactive="false" />
+                                    <span class="min-w-0 flex-1 truncate text-sm font-medium text-ink">{{ $entry['name'] }}</span>
+                                    <x-aco.icon-button icon="x-mark" :label="__('Remove :name', ['name' => $entry['name']])" wire:click="drop({{ $entry['id'] }})" class="shrink-0" />
+
+                                    <x-slot:after>
+                                        @unless ($loop->last)
+                                            <x-workout.link :item="$entry['id']" :name="$entry['name']" :linked="$entry['linked']" offset="start-4 sm:start-4.5" />
+                                        @endunless
+                                    </x-slot:after>
+                                </x-workout.step>
+                            @endforeach
+                        </x-aco.reorder-list>
+                    @else
+                        <p class="text-sm text-ink-muted">{{ __('What you add shows up here, in order. Drag to change it.') }}</p>
+                    @endif
                 </div>
             </div>
         </div>
