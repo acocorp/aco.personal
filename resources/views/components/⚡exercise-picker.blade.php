@@ -18,7 +18,7 @@ use Livewire\Component;
 new class extends Component {
     use FiltersExerciseCatalog;
 
-    /** @var list<array{id: int, key: string, name: string}> */
+    /** @var list<array{id: int, key: string, name: string, linked: bool, label: string, place: ?string, summary: string}> */
     #[Reactive]
     public array $lineup = [];
 
@@ -91,6 +91,11 @@ new class extends Component {
     public function drop(int $item): void
     {
         $this->dispatch('workout-item-removed', itemId: $item);
+    }
+
+    public function linkItem(int $item, bool $linked): void
+    {
+        $this->dispatch('workout-item-linked', itemId: $item, linked: $linked);
     }
 }; ?>
 
@@ -288,22 +293,33 @@ new class extends Component {
                     @if ($lineup)
                         <x-aco.reorder-list handler="move" :label="__('Exercises of :name', ['name' => $workoutTitle])">
                             @foreach ($lineup as $entry)
-                                <li
+                                <x-workout.step
+                                    :place="$entry['place']"
+                                    :summary="$entry['summary']"
+                                    row="items-center gap-2 py-2 ps-1.5 pe-1"
                                     wire:key="lineup-{{ $entry['id'] }}"
                                     wire:sort:item="{{ $entry['id'] }}"
                                     data-reorder-id="{{ $entry['id'] }}"
                                     data-reorder-label="{{ $entry['name'] }}"
-                                    :class="grabbed === '{{ $entry['id'] }}' && 'relative z-10 scale-[1.01] bg-surface-2 shadow-float'"
-                                    class="flex items-center gap-2 bg-surface py-2 ps-1.5 pe-1 transition-[scale,box-shadow] duration-200 ease-fluid"
-                                    @if ($loop->last) x-init="$el.scrollIntoView({ block: 'nearest' })" @endif
+                                    ::class="grabbed === '{{ $entry['id'] }}' && 'z-20 scale-[1.01] shadow-float'"
+                                    class="group/item transition-[scale,box-shadow] duration-200 ease-fluid"
                                     data-test="picker-lineup-item"
                                 >
+                                    @if ($loop->last)
+                                        <span x-init="$el.closest('li').scrollIntoView({ block: 'nearest' })" class="hidden"></span>
+                                    @endif
                                     <x-aco.reorder-handle :label="$entry['name']" />
-                                    <span class="w-4 shrink-0 text-center text-2xs font-medium tabular-nums text-ink-subtle">{{ $loop->iteration }}</span>
+                                    <span @class(['w-5 shrink-0 text-center text-2xs tabular-nums', 'font-bold text-ink' => $entry['place'], 'font-medium text-ink-subtle' => ! $entry['place']])>{{ $entry['label'] }}</span>
                                     <x-exercise.thumb :exercise="$catalog->find($entry['key'])" size="sm" :interactive="false" />
                                     <span class="min-w-0 flex-1 truncate text-sm font-medium text-ink">{{ $entry['name'] }}</span>
                                     <x-aco.icon-button icon="x-mark" :label="__('Remove :name', ['name' => $entry['name']])" wire:click="drop({{ $entry['id'] }})" class="shrink-0" />
-                                </li>
+
+                                    <x-slot:after>
+                                        @unless ($loop->last)
+                                            <x-workout.link :item="$entry['id']" :name="$entry['name']" :linked="$entry['linked']" offset="start-4 sm:start-4.5" />
+                                        @endunless
+                                    </x-slot:after>
+                                </x-workout.step>
                             @endforeach
                         </x-aco.reorder-list>
                     @else

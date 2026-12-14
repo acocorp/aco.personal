@@ -170,7 +170,10 @@ describe('workout builder exercise picker', function () {
     });
 
     it('has the filters of the Exercises page and marks what is already in the workout', function () {
-        Livewire::test('exercise-picker', ['lineup' => [['id' => 1, 'key' => 'api:lat-pulldown', 'name' => 'Puxada'], ['id' => 2, 'key' => 'api:lat-pulldown', 'name' => 'Puxada']]])
+        Livewire::test('exercise-picker', ['lineup' => [
+            ['id' => 1, 'key' => 'api:lat-pulldown', 'name' => 'Puxada', 'linked' => false, 'label' => '1', 'place' => null, 'summary' => ''],
+            ['id' => 2, 'key' => 'api:lat-pulldown', 'name' => 'Puxada', 'linked' => false, 'label' => '2', 'place' => null, 'summary' => ''],
+        ]])
             ->call('open')
             ->set('equipmentFilters', ['cabo'])
             ->assertSee('Puxar para baixo')
@@ -189,17 +192,20 @@ describe('workout builder exercise picker', function () {
 
     it('lists what is in the workout, in order, and hands reorders and removals to the builder', function () {
         Livewire::test('exercise-picker', ['lineup' => [
-            ['id' => 7, 'key' => 'api:leg-extensions', 'name' => 'Extensões de pernas'],
-            ['id' => 9, 'key' => 'api:lat-pulldown', 'name' => 'Puxar para baixo'],
+            ['id' => 7, 'key' => 'api:leg-extensions', 'name' => 'Extensões de pernas', 'linked' => true, 'label' => 'A1', 'place' => 'first', 'summary' => '2 exercises · rest after A2'],
+            ['id' => 9, 'key' => 'api:lat-pulldown', 'name' => 'Puxar para baixo', 'linked' => false, 'label' => 'A2', 'place' => 'last', 'summary' => '2 exercises · rest after A2'],
         ]])
-            ->assertSeeInOrder(['Extensões de pernas', 'Puxar para baixo'])
+            ->assertSeeInOrder(['Superset', 'A1', 'Extensões de pernas', 'A2', 'Puxar para baixo'])
+            ->assertSeeHtml('data-test="workout-item-unlink"')
             ->call('move', 9, 0)
             ->assertDispatched('workout-item-moved', itemId: 9, position: 0)
+            ->call('linkItem', 7, false)
+            ->assertDispatched('workout-item-linked', itemId: 7, linked: false)
             ->call('drop', 7)
             ->assertDispatched('workout-item-removed', itemId: 7);
     });
 
-    it('reorders and removes from the picker list on the workout page', function () {
+    it('reorders, links and removes from the picker list on the workout page', function () {
         $workout = libraryWorkout(Client::factory()->assignedTo($this->owner)->create());
 
         $page = Livewire::test('pages::workouts.show', ['client' => $workout->program->client, 'program' => $workout->program, 'workout' => $workout])
@@ -210,6 +216,9 @@ describe('workout builder exercise picker', function () {
 
         $page->dispatch('workout-item-moved', itemId: $back, position: 0);
         expect($workout->items()->pluck('exercise_key')->all())->toBe(['api:lat-pulldown', 'api:leg-extensions']);
+
+        $page->dispatch('workout-item-linked', itemId: $back, linked: true);
+        expect($workout->items()->pluck('linked')->all())->toBe([true, false]);
 
         $page->dispatch('workout-item-removed', itemId: $legs);
         expect($workout->items()->pluck('exercise_key')->all())->toBe(['api:lat-pulldown']);

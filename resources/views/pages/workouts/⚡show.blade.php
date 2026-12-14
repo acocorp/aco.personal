@@ -1,7 +1,6 @@
 <?php
 
 use App\Actions\Programs\AddWorkoutItem;
-use App\Actions\Programs\MoveWorkoutItem;
 use App\Data\CatalogExercise;
 use App\Enums\RestrictionSeverity;
 use App\Livewire\Concerns\BuildsWorkout;
@@ -111,24 +110,9 @@ new class extends Component {
         }
     }
 
-    #[On('workout-item-moved')]
-    public function moveItem(int $itemId, int $position, MoveWorkoutItem $move): void
+    protected function authorizeEdit(): void
     {
         Gate::authorize('update', $this->program);
-
-        $move->handle($this->workout, $itemId, $position);
-
-        $this->forgetItems();
-    }
-
-    #[On('workout-item-removed')]
-    public function removeItem(int $itemId): void
-    {
-        Gate::authorize('update', $this->program);
-
-        $this->workout->items()->whereKey($itemId)->delete();
-
-        $this->forgetItems();
     }
 
     public function editWorkout(): void
@@ -227,41 +211,15 @@ new class extends Component {
                         </x-aco.empty-state>
                     @else
                         <x-aco.reorder-list handler="moveItem" :label="__('Exercises of :name', ['name' => $workout->title()])">
-                            @foreach ($this->items as $item)
-                                @php
-                                    $conflicts = $this->conflictsFor($item);
-                                    $avoid = collect($conflicts)->contains('severity', 'avoid');
-                                @endphp
-                                <li
-                                    wire:key="item-{{ $item->id }}"
-                                    wire:sort:item="{{ $item->id }}"
-                                    data-reorder-id="{{ $item->id }}"
-                                    data-reorder-label="{{ $item->exercise()->name }}"
-                                    :class="grabbed === '{{ $item->id }}' && 'relative z-10 scale-[1.01] bg-surface-2 shadow-float'"
-                                    @class([
-                                        'flex gap-2 bg-surface px-2 py-3 transition-[scale,box-shadow] duration-200 ease-fluid sm:gap-3 sm:px-3',
-                                        'shadow-[inset_2px_0_0_var(--color-red-500)]' => $avoid,
-                                    ])
-                                    data-test="workout-item"
-                                >
-                                    <div class="flex flex-col items-center gap-1 pt-0.5">
-                                        @can('update', $program)
-                                            <x-aco.reorder-handle :label="$item->exercise()->name" />
-                                        @endcan
-                                        <span class="text-2xs font-medium tabular-nums text-ink-subtle">{{ $loop->iteration }}</span>
-                                    </div>
-
-                                    <livewire:pages::programs.workout-item :item="$item" :conflicts="$conflicts" wire:key="item-body-{{ $item->id }}-{{ md5(json_encode($conflicts)) }}" />
-
-                                    @can('update', $program)
-                                        <x-aco.icon-button
-                                            icon="x-mark"
-                                            :label="__('Remove :name', ['name' => $item->exercise()->name])"
-                                            wire:click="removeItem({{ $item->id }})"
-                                            class="shrink-0"
-                                        />
-                                    @endcan
-                                </li>
+                            @foreach ($this->blocks as $block)
+                                @foreach ($block->items as $index => $item)
+                                    @php
+                                        $conflicts = $this->conflictsFor($item);
+                                    @endphp
+                                    <x-workout.item :item="$item" :block="$block" :index="$index" :editable="auth()->user()->can('update', $program)" :linkable="! ($loop->parent->last && $loop->last)" :avoid="collect($conflicts)->contains('severity', 'avoid')">
+                                        <livewire:pages::programs.workout-item :item="$item" :conflicts="$conflicts" wire:key="item-body-{{ $item->id }}-{{ (int) $item->linked }}-{{ md5(json_encode($conflicts)) }}" />
+                                    </x-workout.item>
+                                @endforeach
                             @endforeach
                         </x-aco.reorder-list>
                     @endif

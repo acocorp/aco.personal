@@ -115,7 +115,11 @@ new class extends Component {
 
         <div class="space-y-1">
             <div class="{{ $field }}" aria-hidden="true">{{ __('Rest') }}</div>
-            <x-aco.stepper wire:model.live.debounce.600ms="restSeconds" :label="__('Rest in seconds')" :min="0" :max="600" :step="15" suffix="s" size="sm" />
+            @if ($item->linked)
+                <div class="flex h-8 min-w-24 items-center justify-center rounded-lg border border-line px-3 text-xs text-ink-subtle" data-test="rest-in-block">{{ __('in the block') }}</div>
+            @else
+                <x-aco.stepper wire:model.live.debounce.600ms="restSeconds" :label="__('Rest in seconds')" :min="0" :max="600" :step="15" suffix="s" size="sm" />
+            @endif
         </div>
 
         <x-aco.loading target="sets,reps,load,restSeconds,notes" class="col-span-2 pb-2 sm:col-span-1">{{ __('Saving…') }}</x-aco.loading>
