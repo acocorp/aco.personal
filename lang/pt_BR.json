@@ -1080,7 +1080,6 @@
     "Update password": "Atualizar a senha",
     "Update your account profile information and email address.": "Atualize as informações do perfil e o endereço de e-mail da sua conta.",
     "Update your account's profile information and email address.": "Atualize as informações do perfil da sua conta e o endereço de e-mail.",
-    "Update your name and email address": "Atualize seu nome e endereço de e-mail",
     "Urgent": "Urgente",
     "Use a number of kilograms, e.g., 22.5.": "Use um número em kg, por exemplo 22,5.",
     "Use a recovery code": "Use o código recuperado",
@@ -1397,5 +1396,12 @@
     "E.g. Strength Studio": "Ex.: Studio Força",
     "Your first student": "Seu primeiro aluno",
     "Add one now to start building their workout, or leave it for later.": "Cadastre agora para já montar o treino, ou deixe para depois.",
-    "Wrong account? Log out": "Conta errada? Sair"
+    "Wrong account? Log out": "Conta errada? Sair",
+    "Update your photo, name and email address": "Atualize sua foto, nome e endereço de e-mail",
+    "This image could not be read. Use a JPG, PNG or WebP.": "Não deu para ler esta imagem. Use JPG, PNG ou WebP.",
+    "Change photo": "Trocar foto",
+    "JPG, PNG or WebP. It is cropped square.": "JPG, PNG ou WebP. A foto é recortada em quadrado.",
+    "Sending…": "Enviando…",
+    "Photo updated.": "Foto atualizada.",
+    "Photo removed.": "Foto removida."
 }

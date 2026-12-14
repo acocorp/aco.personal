@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Users\Avatar;
 use App\Concerns\ProfileValidationRules;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Flux\Flux;
@@ -8,12 +9,16 @@ use Illuminate\Support\Facades\Session;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 new #[Title('Profile settings')] class extends Component {
-    use ProfileValidationRules;
+    use ProfileValidationRules, WithFileUploads;
 
     public string $name = '';
     public string $email = '';
+
+    public ?TemporaryUploadedFile $photo = null;
 
     public function mount(): void
     {
@@ -36,6 +41,28 @@ new #[Title('Profile settings')] class extends Component {
         $user->save();
 
         Flux::toast(variant: 'success', text: __('Profile updated.'));
+    }
+
+    public function updatedPhoto(Avatar $avatar): void
+    {
+        $this->validate(['photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1024', 'dimensions:max_width=512,max_height=512']]);
+
+        $avatar->store(Auth::user(), (string) $this->photo?->get(), (string) $this->photo?->extension());
+
+        $this->reset('photo');
+
+        Flux::toast(variant: 'success', text: __('Photo updated.'));
+
+        $this->redirectRoute('profile.edit', navigate: true);
+    }
+
+    public function removePhoto(Avatar $avatar): void
+    {
+        $avatar->remove(Auth::user());
+
+        Flux::toast(variant: 'success', text: __('Photo removed.'));
+
+        $this->redirectRoute('profile.edit', navigate: true);
     }
 
     public function resendVerificationNotification(): void
@@ -67,8 +94,17 @@ new #[Title('Profile settings')] class extends Component {
     }
 }; ?>
 
-<x-pages::settings.layout :heading="__('Profile')" :subheading="__('Update your name and email address')">
+<x-pages::settings.layout :heading="__('Profile')" :subheading="__('Update your photo, name and email address')">
     <x-aco.panel :title="__('Your details')">
+        <x-aco.avatar-input
+            class="mb-6"
+            model="photo"
+            remove="removePhoto"
+            :name="auth()->user()->name"
+            :initials="auth()->user()->initials()"
+            :src="auth()->user()->avatarUrl()"
+        />
+
         <form wire:submit="updateProfileInformation" id="profile-form" class="space-y-5">
             <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="name" />
 

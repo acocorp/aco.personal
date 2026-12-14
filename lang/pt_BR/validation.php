@@ -184,6 +184,7 @@ return [
         'number' => 'número',
         'password' => 'senha',
         'phone' => 'telefone',
+        'photo' => 'foto',
         'second' => 'segundo',
         'sex' => 'sexo',
         'state' => 'estado',

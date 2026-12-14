@@ -1,3 +1,4 @@
+import acoAvatarInput from './aco/avatar-input';
 import registerConfirm from './aco/confirm';
 import acoDateInput from './aco/date-input';
 import registerNewPassword from './aco/new-password';
@@ -9,6 +10,7 @@ registerConfirm();
 registerNewPassword();
 
 document.addEventListener('alpine:init', () => {
+    window.Alpine.data('acoAvatarInput', acoAvatarInput);
     window.Alpine.data('acoDateInput', acoDateInput);
     window.Alpine.data('acoReorderList', acoReorderList);
     window.Alpine.data('acoStepper', acoStepper);
