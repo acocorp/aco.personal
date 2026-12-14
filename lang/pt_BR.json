@@ -1405,5 +1405,7 @@
     "Photo updated.": "Foto atualizada.",
     "Photo removed.": "Foto removida.",
     "Enter the CREF as on your card, e.g., 012345-G/SP.": "Digite o CREF como está na sua carteira, por exemplo 012345-G/SP.",
-    "CREF": "CREF"
+    "CREF": "CREF",
+    "Prescribed by :name": "Prescrito por :name",
+    "Talk to :trainer on WhatsApp": "Falar com :trainer no WhatsApp"
 }

@@ -237,6 +237,38 @@ describe('the area', function () {
             ->assertDontSee('09:30');
     });
 
+    it('offers the trainer\'s WhatsApp only when the trainer marked it', function () {
+        $student = studentWithAccess($this->trainer);
+        signInAs($student);
+
+        Livewire::test('pages::student.home')->assertDontSeeHtml('data-test="student-trainer-whatsapp"');
+
+        $this->trainer->update(['phone' => '(11) 97777-6666', 'whatsapp' => true]);
+        signInAs($student->fresh());
+
+        Livewire::test('pages::student.home')
+            ->assertSeeHtml('data-test="student-trainer-whatsapp"')
+            ->assertSee('Talk to Ana on WhatsApp')
+            ->assertSeeHtml('https://wa.me/5511977776666');
+    });
+
+    it('shows who prescribed the workout, with the CREF when there is one', function () {
+        $student = studentWithAccess($this->trainer);
+        areaWorkout(areaPhase($student), 'Pernas');
+        signInAs($student);
+
+        Livewire::test('pages::student.workout', ['label' => 'A'])
+            ->assertSee('Prescribed by Ana Personal')
+            ->assertDontSee('CREF');
+
+        $this->trainer->update(['cref' => '012345-G/SP']);
+        signInAs($student->fresh());
+
+        Livewire::test('pages::student.workout', ['label' => 'A'])
+            ->assertSee('Prescribed by Ana Personal')
+            ->assertSee('CREF 012345-G/SP');
+    });
+
     it('says the phase is not ready when there is none', function () {
         signInAs(studentWithAccess($this->trainer));
 
