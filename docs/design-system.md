@@ -178,7 +178,8 @@ A diretiva usa o gancho do próprio Livewire (`el.__livewire_confirm`), o mesmo 
 
 - **≥ md**: barra superior fixa com a marca (`aço` em Barlow Condensed), a navegação em pílulas
   (Painel, Agenda, Tarefas, Alunos, Exercícios, Cronogramas, Perfis; a atual em preto, contagens
-  em âmbar), o seletor de equipe e o menu da conta (Perfil, Segurança, Equipe, sair). Abaixo de
+  em âmbar), o seletor de equipe (chip cinza com o ícone de grupo, sem avatar, para não parecer
+  uma segunda conta) e o menu da conta (avatar redondo; Perfil, Segurança, Equipe, sair). Abaixo de
   `xl` a navegação desce para uma segunda linha.
 - **< md (celular)**: barra superior (marca, conta) e barra inferior com Início, Agenda,
   Alunos, Exercícios e Mais (gaveta com o seletor de equipe e o resto); o item atual ganha a

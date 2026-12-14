@@ -82,12 +82,12 @@ new class extends Component {
     <flux:dropdown position="bottom" align="end">
         <button
             type="button"
-            class="group flex h-10 w-full items-center gap-2 rounded-full border border-line bg-surface ps-1.5 pe-3 text-start transition-colors duration-150 ease-fluid hover:border-line-strong focus-ring"
+            class="group flex h-8 w-full items-center gap-1.5 rounded-full bg-selected ps-2.5 pe-2 text-start transition-colors duration-150 ease-fluid hover:bg-line-strong focus-ring"
             aria-label="{{ __('Switch team') }}"
             data-test="team-switcher-trigger"
         >
-            <span class="grid size-7 shrink-0 place-items-center rounded-full bg-ink font-display text-sm font-bold text-surface uppercase">{{ Str::substr($this->currentTeam()['name'] ?? '?', 0, 1) }}</span>
-            <span class="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">{{ $this->currentTeam()['name'] ?? __('Select team') }}</span>
+            <flux:icon.user-group variant="micro" class="size-4 shrink-0 text-ink-muted" />
+            <span class="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{{ $this->currentTeam()['name'] ?? __('Select team') }}</span>
             <flux:icon.chevron-down variant="micro" class="size-4 shrink-0 text-ink-subtle" />
         </button>
 
