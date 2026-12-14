@@ -19,7 +19,7 @@ class FindOverlaps
                 $start = $startsAt->copy()->addWeeks($week);
 
                 return Appointment::query()
-                    ->with('student:id,name')
+                    ->with('client:id,name')
                     ->where('trainer_id', $trainerId)
                     ->where('status', '!=', AppointmentStatus::Canceled)
                     ->when($exceptId, fn ($query) => $query->whereKeyNot($exceptId))

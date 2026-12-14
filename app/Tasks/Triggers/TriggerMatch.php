@@ -9,7 +9,7 @@ final readonly class TriggerMatch
      */
     public function __construct(
         public string $key,
-        public int $studentId,
+        public int $clientId,
         public ?int $responsibleId,
         public ?int $programId = null,
         public ?int $workoutId = null,

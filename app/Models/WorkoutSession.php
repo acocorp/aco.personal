@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property string $ulid
- * @property int $student_id
+ * @property int $client_id
  * @property int|null $workout_id
  * @property int|null $appointment_id
  * @property int|null $logged_by
@@ -32,7 +32,7 @@ class WorkoutSession extends Model
 
     protected static function booted(): void
     {
-        static::addGlobalScope('student', fn (Builder $query) => $query->whereHas('student'));
+        static::addGlobalScope('client', fn (Builder $query) => $query->whereHas('client'));
     }
 
     /**
@@ -44,11 +44,11 @@ class WorkoutSession extends Model
     }
 
     /**
-     * @return BelongsTo<Student, $this>
+     * @return BelongsTo<Client, $this>
      */
-    public function student(): BelongsTo
+    public function client(): BelongsTo
     {
-        return $this->belongsTo(Student::class);
+        return $this->belongsTo(Client::class);
     }
 
     /**

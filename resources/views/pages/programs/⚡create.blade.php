@@ -2,14 +2,14 @@
 
 use App\Actions\Programs\Create;
 use App\Models\Program;
-use App\Models\Student;
+use App\Models\Client;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 new class extends Component {
-    public Student $student;
+    public Client $client;
 
     public string $name = '';
 
@@ -21,18 +21,18 @@ new class extends Component {
 
     public string $endsOn = '';
 
-    public function mount(Student $student): void
+    public function mount(Client $client): void
     {
-        Gate::authorize('update', $student);
+        Gate::authorize('update', $client);
 
-        $this->student = $student;
+        $this->client = $client;
         $this->startsOn = now()->toDateString();
         $this->endsOn = now()->addDays(29)->toDateString();
     }
 
     public function save(Create $createProgram): void
     {
-        Gate::authorize('update', $this->student);
+        Gate::authorize('update', $this->client);
 
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -42,26 +42,26 @@ new class extends Component {
             'endsOn' => ['required_if:validity,date', 'nullable', 'date', 'after_or_equal:startsOn'],
         ]);
 
-        $program = $createProgram->handle($this->student, $validated, Auth::user());
+        $program = $createProgram->handle($this->client, $validated, Auth::user());
 
         Flux::toast(variant: 'success', text: __('Phase created. Now add its workouts.'));
 
-        $this->redirectRoute('programs.show', ['student' => $this->student, 'program' => $program], navigate: true);
+        $this->redirectRoute('programs.show', ['client' => $this->client, 'program' => $program], navigate: true);
     }
 
     public function render()
     {
-        return $this->view()->title(__('New program for :name', ['name' => $this->student->name]));
+        return $this->view()->title(__('New program for :name', ['name' => $this->client->name]));
     }
 }; ?>
 
-<x-aco.page width="form" :title="__('New program')" :description="__('For :name. You add its workouts, and the day of each one, right after.', ['name' => $student->name])">
+<x-aco.page width="form" :title="__('New program')" :description="__('For :name. You add its workouts, and the day of each one, right after.', ['name' => $client->name])">
     <x-slot:context>
-        <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="shrink-0 text-sm">{{ __('Students') }}</flux:link>
+        <flux:link :href="route('clients.index')" wire:navigate variant="subtle" class="shrink-0 text-sm">{{ __('Clients') }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
-        <flux:link :href="route('students.show', $student)" wire:navigate variant="subtle" class="min-w-0 truncate text-sm">{{ $student->name }}</flux:link>
+        <flux:link :href="route('clients.show', $client)" wire:navigate variant="subtle" class="min-w-0 truncate text-sm">{{ $client->name }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
-        <flux:link :href="route('students.show', $student).'#fases'" wire:navigate variant="subtle" class="shrink-0 text-sm" data-test="crumb-phases">{{ __('Phases') }}</flux:link>
+        <flux:link :href="route('clients.show', $client).'#fases'" wire:navigate variant="subtle" class="shrink-0 text-sm" data-test="crumb-phases">{{ __('Phases') }}</flux:link>
     </x-slot:context>
 
     <form wire:submit="save">
@@ -90,7 +90,7 @@ new class extends Component {
         </x-aco.form-section>
 
         <x-aco.form-actions divided>
-            <flux:button variant="ghost" :href="route('students.show', $student)" wire:navigate>{{ __('Cancel') }}</flux:button>
+            <flux:button variant="ghost" :href="route('clients.show', $client)" wire:navigate>{{ __('Cancel') }}</flux:button>
             <flux:button variant="primary" type="submit" data-test="program-save">{{ __('Create program') }}</flux:button>
         </x-aco.form-actions>
     </form>

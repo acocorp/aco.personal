@@ -24,7 +24,7 @@ class SuggestWorkout
             return $planned;
         }
 
-        $lastId = $program->student?->sessions()->whereIn('workout_id', $workouts->pluck('id'))->value('workout_id');
+        $lastId = $program->client?->sessions()->whereIn('workout_id', $workouts->pluck('id'))->value('workout_id');
         $index = $workouts->search(fn (Workout $workout) => $workout->id === $lastId);
 
         return $index === false ? $workouts->first() : $workouts->get(($index + 1) % $workouts->count());

@@ -5,9 +5,9 @@ use App\Actions\Programs\AddWorkout;
 use App\Actions\Programs\Create;
 use App\Actions\Sessions\Record;
 use App\Enums\AppointmentStatus;
-use App\Enums\StudentStatus;
+use App\Enums\ClientStatus;
 use App\Enums\TeamRole;
-use App\Models\Student;
+use App\Models\Client;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -22,15 +22,15 @@ beforeEach(function () {
 
 afterEach(fn () => Carbon::setTestNow());
 
-function dashboardPhase(Student $student, string $startsOn, int $days = 30)
+function dashboardPhase(Client $client, string $startsOn, int $days = 30)
 {
-    return app(Create::class)->handle($student, ['name' => 'Hipertrofia', 'startsOn' => $startsOn, 'validity' => 'days', 'days' => $days]);
+    return app(Create::class)->handle($client, ['name' => 'Hipertrofia', 'startsOn' => $startsOn, 'validity' => 'days', 'days' => $days]);
 }
 
 describe('today', function () {
     it('greets the personal and lists the sessions of the day in order', function () {
-        $maria = Student::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
-        $joao = Student::factory()->assignedTo($this->owner)->create(['name' => 'João']);
+        $maria = Client::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
+        $joao = Client::factory()->assignedTo($this->owner)->create(['name' => 'João']);
         app(Schedule::class)->handle($joao, Carbon::parse('2026-09-28 18:00'), 60);
         app(Schedule::class)->handle($maria, Carbon::parse('2026-09-28 07:00'), 60);
         app(Schedule::class)->handle($maria, Carbon::parse('2026-09-29 07:00'), 60);
@@ -47,8 +47,8 @@ describe('today', function () {
     });
 
     it('marks a session done or missed from the row', function () {
-        $student = Student::factory()->assignedTo($this->owner)->create();
-        $appointment = app(Schedule::class)->handle($student, Carbon::parse('2026-09-28 07:00'), 60)->first();
+        $client = Client::factory()->assignedTo($this->owner)->create();
+        $appointment = app(Schedule::class)->handle($client, Carbon::parse('2026-09-28 07:00'), 60)->first();
 
         Livewire::test('pages::dashboard')->call('mark', $appointment->ulid, 'missed');
 
@@ -59,7 +59,7 @@ describe('today', function () {
         $colleague = User::factory()->create();
         $this->owner->currentTeam->members()->attach($colleague, ['role' => TeamRole::Member->value]);
         $colleague->switchTeam($this->owner->currentTeam);
-        $appointment = app(Schedule::class)->handle(Student::factory()->assignedTo($this->owner)->create(), Carbon::parse('2026-09-28 07:00'), 60)->first();
+        $appointment = app(Schedule::class)->handle(Client::factory()->assignedTo($this->owner)->create(), Carbon::parse('2026-09-28 07:00'), 60)->first();
 
         $this->actingAs($colleague->fresh());
 
@@ -70,17 +70,17 @@ describe('today', function () {
 });
 
 describe('needs you', function () {
-    it('lists phases to renew, students without a phase, empty workouts and absent students', function () {
-        $renew = Student::factory()->assignedTo($this->owner)->create(['name' => 'Renova']);
+    it('lists phases to renew, clients without a phase, empty workouts and absent clients', function () {
+        $renew = Client::factory()->assignedTo($this->owner)->create(['name' => 'Renova']);
         dashboardPhase($renew, '2026-09-01');
 
-        Student::factory()->assignedTo($this->owner)->create(['name' => 'Sem Fase']);
-        Student::factory()->assignedTo($this->owner)->create(['name' => 'Inativo', 'status' => StudentStatus::Inactive]);
+        Client::factory()->assignedTo($this->owner)->create(['name' => 'Sem Fase']);
+        Client::factory()->assignedTo($this->owner)->create(['name' => 'Inativo', 'status' => ClientStatus::Inactive]);
 
-        $empty = Student::factory()->assignedTo($this->owner)->create(['name' => 'Treino Vazio']);
+        $empty = Client::factory()->assignedTo($this->owner)->create(['name' => 'Treino Vazio']);
         app(AddWorkout::class)->handle(dashboardPhase($empty, '2026-09-20', 60), 'Pernas');
 
-        $absent = Student::factory()->assignedTo($this->owner)->create(['name' => 'Sumido']);
+        $absent = Client::factory()->assignedTo($this->owner)->create(['name' => 'Sumido']);
         dashboardPhase($absent, '2026-09-10', 60);
         app(Record::class)->handle($this->owner, $absent, null, ['performedOn' => '2026-09-01', 'status' => 'done', 'items' => []]);
 
@@ -93,17 +93,17 @@ describe('needs you', function () {
     });
 
     it('renews a phase from the list', function () {
-        $student = Student::factory()->assignedTo($this->owner)->create();
-        $program = dashboardPhase($student, '2026-09-01');
+        $client = Client::factory()->assignedTo($this->owner)->create();
+        $program = dashboardPhase($client, '2026-09-01');
 
         Livewire::test('pages::dashboard')->call('renew', $program->ulid)->assertHasNoErrors();
 
-        expect($student->programs()->count())->toBe(2);
+        expect($client->programs()->count())->toBe(2);
     });
 
     it('is all caught up without pending work', function () {
-        $student = Student::factory()->assignedTo($this->owner)->create();
-        dashboardPhase($student, '2026-09-20', 60);
+        $client = Client::factory()->assignedTo($this->owner)->create();
+        dashboardPhase($client, '2026-09-20', 60);
 
         Livewire::test('pages::dashboard')->assertSee('All caught up.')->assertDontSeeHtml('data-test="dashboard-attention"');
     });

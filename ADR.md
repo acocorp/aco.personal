@@ -121,10 +121,25 @@ Sem dependência nova e sem mexer no Dockerfile. O enquadramento é sempre o cen
 
 ### Decisão
 
-O aluno pertence à equipe (`team_id`). O vínculo com o personal é `students.responsible_id`, que pode ficar vazio. O banco garante a regra sozinho: a FK composta `(team_id, responsible_id) → team_members (team_id, user_id)` só aceita como responsável um membro da equipe do aluno, e `ON DELETE SET NULL (responsible_id)` (Postgres 15+) deixa o aluno sem responsável quando o membro sai da equipe ou apaga a conta.
+O aluno pertence à equipe (`team_id`). O vínculo com o personal é `clients.responsible_id`, que pode ficar vazio. O banco garante a regra sozinho: a FK composta `(team_id, responsible_id) → team_members (team_id, user_id)` só aceita como responsável um membro da equipe do aluno, e `ON DELETE SET NULL (responsible_id)` (Postgres 15+) deixa o aluno sem responsável quando o membro sai da equipe ou apaga a conta.
 
-Só o dono (`TeamPermission::ManageStudents`) vê todos os alunos e aloca o responsável; admin e personal veem os alunos pelos quais respondem. Quem cadastra sem ser dono fica como responsável. Atendimento de aluno sem responsável fica com o dono (`Student::trainerId()`), porque `appointments.trainer_id` continua obrigatório: é quem dá a aula. Ao sair ou ser removido, os alunos ficam sem responsável ou passam para quem o dono escolher, e os próximos atendimentos, as tarefas abertas e as regras vão para essa pessoa ou para o dono (`Teams\RemoveMember`). A regra de tarefa "responsável pelo aluno" passou a se chamar `responsible`.
+Só o dono (`TeamPermission::ManageClients`) vê todos os alunos e aloca o responsável; admin e personal veem os alunos pelos quais respondem. Quem cadastra sem ser dono fica como responsável. Atendimento de aluno sem responsável fica com o dono (`Client::trainerId()`), porque `appointments.trainer_id` continua obrigatório: é quem dá a aula. Ao sair ou ser removido, os alunos ficam sem responsável ou passam para quem o dono escolher, e os próximos atendimentos, as tarefas abertas e as regras vão para essa pessoa ou para o dono (`Teams\RemoveMember`). A regra de tarefa "responsável pelo aluno" passou a se chamar `responsible`.
 
 ### Consequências
 
 Aluno sem responsável aparece só para o dono: no Painel, no filtro "Sem responsável" de Alunos e na página da equipe. Admin perdeu a visão de todos os alunos. O histórico antigo (`activity_log`) foi renomeado de `trainer_id` para `responsible_id`, e alunos cujo personal já não era da equipe ficaram sem responsável na migração.
+
+## ADR-010: Cliente no código, aluno na tela
+
+### Contexto
+
+O código chamava de `student` quem contrata o personal, tradução literal de "aluno". No inglês do ramo, o termo é `client`; `student` lembra escola e curso.
+
+### Decisão
+
+Todo identificador passou a usar `client`: tabelas (`clients`, `client_notes`, `client_tags`, `client_restrictions`), colunas `client_id`, modelos, enums, policies, ações, guard e provider de autenticação (`client`), rotas (`clients.*` e `client.*`), componentes e o alias de morph. A migração renomeia também índices, constraints, sequências e o tipo `student` em `activity_log` e `share_links`. A tela continua em português com "aluno", e os caminhos públicos que já foram enviados (`/aluno/...`) não mudaram.
+
+### Consequências
+
+O guard novo desloga uma vez quem estava logado na área do aluno. Endereços salvos em `/{equipe}/students/...` deixam de abrir; o caminho agora é `/{equipe}/clients/...`. Jobs `ReconcileStudentTasks` que estiverem na fila no deploy falham, então a fila precisa estar vazia antes de migrar.
+

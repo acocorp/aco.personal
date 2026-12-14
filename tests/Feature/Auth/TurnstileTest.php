@@ -23,7 +23,7 @@ it('is on every public form', function (Closure $url) {
     'personal login' => fn () => route('login'),
     'personal sign-up' => fn () => route('register'),
     'forgotten password' => fn () => route('password.request'),
-    'student login' => fn () => route('student.login'),
+    'client login' => fn () => route('client.login'),
 ]);
 
 it('keeps the personal\'s forms shut without a solved captcha', function (?bool $solved) {

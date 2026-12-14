@@ -3,11 +3,11 @@
 use App\Actions\Teams\RemoveMember;
 use App\Data\TeamPermissions;
 use App\Enums\AppointmentStatus;
-use App\Enums\StudentStatus;
+use App\Enums\ClientStatus;
 use App\Enums\TeamRole;
 use App\Livewire\Concerns\InteractsWithTrainers;
 use App\Models\Appointment;
-use App\Models\Student;
+use App\Models\Client;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\TeamInvitation;
@@ -67,7 +67,7 @@ new class extends Component {
     public function open(int $userId): void
     {
         $this->memberId = $userId;
-        unset($this->member, $this->students, $this->holds);
+        unset($this->member, $this->clients, $this->holds);
         abort_if($this->member === null, 404);
 
         Flux::modal('member')->show();
@@ -162,12 +162,12 @@ new class extends Component {
     }
 
     /**
-     * @return array<int, array{students: int, sessions: int, tasks: int}>
+     * @return array<int, array{clients: int, sessions: int, tasks: int}>
      */
     #[Computed]
     public function workload(): array
     {
-        if (! $this->managesStudents) {
+        if (! $this->managesClients) {
             return [];
         }
 
@@ -176,32 +176,32 @@ new class extends Component {
             ->groupBy($column)
             ->pluck('total', $column);
 
-        $students = $tally(Student::query()->where('status', StudentStatus::Active), 'responsible_id');
+        $clients = $tally(Client::query()->where('status', ClientStatus::Active), 'responsible_id');
         $sessions = $tally(Appointment::query()
             ->where('status', '!=', AppointmentStatus::Canceled)
             ->whereBetween('starts_at', [now()->startOfWeek(CarbonInterface::MONDAY), now()->endOfWeek(CarbonInterface::SUNDAY)]), 'trainer_id');
         $tasks = $tally(Task::query()->open()->whereNotNull('assignee_id'), 'assignee_id');
 
         return $this->members->mapWithKeys(fn (User $member) => [$member->id => [
-            'students' => (int) ($students[$member->id] ?? 0),
+            'clients' => (int) ($clients[$member->id] ?? 0),
             'sessions' => (int) ($sessions[$member->id] ?? 0),
             'tasks' => (int) ($tasks[$member->id] ?? 0),
         ]])->all();
     }
 
     /**
-     * @return Collection<int, Student>
+     * @return Collection<int, Client>
      */
     #[Computed]
-    public function students(): Collection
+    public function clients(): Collection
     {
-        if ($this->memberId === null || ! $this->managesStudents) {
+        if ($this->memberId === null || ! $this->managesClients) {
             return collect();
         }
 
-        return Student::query()
+        return Client::query()
             ->where('responsible_id', $this->memberId)
-            ->where('status', StudentStatus::Active)
+            ->where('status', ClientStatus::Active)
             ->orderBy('name')
             ->get(['id', 'ulid', 'name']);
     }
@@ -209,7 +209,7 @@ new class extends Component {
     #[Computed]
     public function unassigned(): int
     {
-        return $this->managesStudents ? Student::query()->unassigned()->where('status', StudentStatus::Active)->count() : 0;
+        return $this->managesClients ? Client::query()->unassigned()->where('status', ClientStatus::Active)->count() : 0;
     }
 
     /**
@@ -235,7 +235,7 @@ new class extends Component {
     <x-slot:meta>
         <x-aco.meta :items="[
             trans_choice(':count member|:count members', $this->members->count()),
-            $workload ? trans_choice(':count student|:count students', array_sum(array_column($workload, 'students'))) : null,
+            $workload ? trans_choice(':count client|:count clients', array_sum(array_column($workload, 'clients'))) : null,
         ]" />
     </x-slot:meta>
 
@@ -256,10 +256,10 @@ new class extends Component {
 
     <div class="space-y-8">
         @if ($this->unassigned > 0)
-            <x-aco.alert tone="warning" :title="trans_choice(':count student without a responsible|:count students without a responsible', $this->unassigned)" data-test="team-unassigned">
+            <x-aco.alert tone="warning" :title="trans_choice(':count client without a responsible|:count clients without a responsible', $this->unassigned)" data-test="team-unassigned">
                 {{ __('Only you see them until someone is responsible for them.') }}
                 <x-slot:actions>
-                    <flux:button size="sm" :href="route('students.index', ['atencao' => 'sem-responsavel'])" wire:navigate>{{ __('Assign') }}</flux:button>
+                    <flux:button size="sm" :href="route('clients.index', ['atencao' => 'sem-responsavel'])" wire:navigate>{{ __('Assign') }}</flux:button>
                 </x-slot:actions>
             </x-aco.alert>
         @endif
@@ -274,7 +274,7 @@ new class extends Component {
                         <x-slot:meta>
                             <x-aco.meta :items="[
                                 $member->cref ? 'CREF '.$member->cref : null,
-                                $load ? trans_choice(':count student|:count students', $load['students']) : null,
+                                $load ? trans_choice(':count client|:count clients', $load['clients']) : null,
                                 $load ? trans_choice(':count session this week|:count sessions this week', $load['sessions']) : null,
                                 $load ? trans_choice(':count open task|:count open tasks', $load['tasks']) : null,
                             ]" />
@@ -355,7 +355,7 @@ new class extends Component {
             <div class="space-y-6">
                 @if ($load)
                     <div class="card grid grid-cols-3 divide-x divide-line overflow-hidden" data-test="member-workload">
-                        <x-aco.stat :label="__('Students')" :value="$load['students']" :hint="__('active')" :href="route('students.index', ['responsavel' => $member->id])" />
+                        <x-aco.stat :label="__('Clients')" :value="$load['clients']" :hint="__('active')" :href="route('clients.index', ['responsavel' => $member->id])" />
                         <x-aco.stat :label="__('Sessions')" :value="$load['sessions']" :hint="__('this week')" :href="route('agenda.index', ['trainer' => $member->id])" />
                         <x-aco.stat :label="__('Tasks')" :value="$load['tasks']" :hint="__('open')" :href="route('tasks.index', ['responsavel' => $member->id])" />
                     </div>
@@ -399,16 +399,16 @@ new class extends Component {
                     </div>
                 </dl>
 
-                @if ($this->managesStudents)
-                    <x-aco.section :title="__('Students')" :count="$this->students->count()">
-                        @if ($this->students->isEmpty())
-                            <x-aco.empty-state plain icon="users" :title="__('No active students.')" class="card py-6" />
+                @if ($this->managesClients)
+                    <x-aco.section :title="__('Clients')" :count="$this->clients->count()">
+                        @if ($this->clients->isEmpty())
+                            <x-aco.empty-state plain icon="users" :title="__('No active clients.')" class="card py-6" />
                         @else
-                            <x-aco.rows data-test="member-students">
-                                @foreach ($this->students as $student)
-                                    <x-aco.row dense :href="route('students.show', $student)" wire:key="member-student-{{ $student->ulid }}">
-                                        <x-slot:leading><flux:avatar :name="$student->name" size="xs" circle /></x-slot:leading>
-                                        {{ $student->name }}
+                            <x-aco.rows data-test="member-clients">
+                                @foreach ($this->clients as $client)
+                                    <x-aco.row dense :href="route('clients.show', $client)" wire:key="member-client-{{ $client->ulid }}">
+                                        <x-slot:leading><flux:avatar :name="$client->name" size="xs" circle /></x-slot:leading>
+                                        {{ $client->name }}
                                     </x-aco.row>
                                 @endforeach
                             </x-aco.rows>
@@ -438,7 +438,7 @@ new class extends Component {
                     <flux:select
                         wire:model="heirId"
                         :label="__('Hand over to')"
-                        :description="__('Without someone, their students are left without a responsible, and their upcoming sessions and open tasks go to the owner.')"
+                        :description="__('Without someone, their clients are left without a responsible, and their upcoming sessions and open tasks go to the owner.')"
                         data-test="member-heir"
                     >
                         <flux:select.option value="">{{ __('No one') }}</flux:select.option>

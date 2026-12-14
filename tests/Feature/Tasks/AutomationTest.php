@@ -15,8 +15,8 @@ use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Enums\TeamRole;
 use App\Models\Appointment;
+use App\Models\Client;
 use App\Models\Program;
-use App\Models\Student;
 use App\Models\Task;
 use App\Models\TaskRule;
 use App\Models\User;
@@ -33,7 +33,7 @@ beforeEach(function () {
     $this->travelTo(Carbon::parse('2026-10-15 09:00'));
     $this->actingAs($this->owner = User::factory()->create(['name' => 'Ana Personal']));
     $this->team = $this->owner->currentTeam;
-    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'João Silva', 'created_at' => '2026-09-01']);
+    $this->client = Client::factory()->assignedTo($this->owner)->create(['name' => 'João Silva', 'created_at' => '2026-09-01']);
 });
 
 function taskRule(string $trigger): TaskRule
@@ -50,14 +50,14 @@ function onlyRule(string $trigger, array $changes = []): TaskRule
     return $rule->fresh();
 }
 
-function reconcileTeam(?Student $student = null): array
+function reconcileTeam(?Client $client = null): array
 {
-    return app(ReconcileRules::class)->handle(test()->team->id, $student?->id);
+    return app(ReconcileRules::class)->handle(test()->team->id, $client?->id);
 }
 
-function phaseFor(Student $student, string $startsOn, int $days, string $name = 'Hipertrofia'): Program
+function phaseFor(Client $client, string $startsOn, int $days, string $name = 'Hipertrofia'): Program
 {
-    return app(Create::class)->handle($student, ['name' => $name, 'startsOn' => $startsOn, 'validity' => 'days', 'days' => $days]);
+    return app(Create::class)->handle($client, ['name' => $name, 'startsOn' => $startsOn, 'validity' => 'days', 'days' => $days]);
 }
 
 describe('the rules a team starts with', function () {
@@ -77,7 +77,7 @@ describe('the rules a team starts with', function () {
 describe('reconciling', function () {
     it('opens one task for a phase ending, and closes it on its own once cloned', function () {
         onlyRule('phase_ending');
-        $phase = phaseFor($this->student, '2026-09-20', 30);
+        $phase = phaseFor($this->client, '2026-09-20', 30);
 
         expect(reconcileTeam())->toBe(['opened' => 1, 'closed' => 0])
             ->and(reconcileTeam())->toBe(['opened' => 0, 'closed' => 0]);
@@ -86,7 +86,7 @@ describe('reconciling', function () {
 
         expect($task->title)->toBe('Clone the phase of João Silva')
             ->and($task->description)->toBe('The phase Hipertrofia of João Silva ends on 19/10/2026. Clone it or create the next one.')
-            ->and($task->only(['student_id', 'program_id', 'assignee_id']))->toBe(['student_id' => $this->student->id, 'program_id' => $phase->id, 'assignee_id' => $this->owner->id])
+            ->and($task->only(['client_id', 'program_id', 'assignee_id']))->toBe(['client_id' => $this->client->id, 'program_id' => $phase->id, 'assignee_id' => $this->owner->id])
             ->and($task->priority)->toBe(TaskPriority::High)
             ->and($task->due_on->toDateString())->toBe('2026-10-18');
 
@@ -111,7 +111,7 @@ describe('reconciling', function () {
 
         expect(Task::count())->toBe(1);
 
-        $phase = phaseFor($this->student, '2026-10-15', 30);
+        $phase = phaseFor($this->client, '2026-10-15', 30);
         reconcileTeam();
         $phase->delete();
         reconcileTeam();
@@ -120,15 +120,15 @@ describe('reconciling', function () {
             ->and(Task::query()->open()->count())->toBe(1);
     });
 
-    it('opens tasks for absent students, empty workouts and unmarked sessions', function () {
+    it('opens tasks for absent clients, empty workouts and unmarked sessions', function () {
         TaskRule::query()->update(['enabled' => true]);
         taskRule('without_phase')->update(['enabled' => false]);
         taskRule('phase_ending')->update(['enabled' => false]);
 
-        app(Record::class)->handle($this->owner, $this->student, null, ['performedOn' => '2026-09-20', 'status' => 'done', 'items' => []]);
-        $phase = phaseFor($this->student, '2026-10-01', 60);
+        app(Record::class)->handle($this->owner, $this->client, null, ['performedOn' => '2026-09-20', 'status' => 'done', 'items' => []]);
+        $phase = phaseFor($this->client, '2026-10-01', 60);
         app(AddWorkout::class)->handle($phase, 'Superiores');
-        Appointment::factory()->create(['team_id' => $this->team->id, 'trainer_id' => $this->owner->id, 'student_id' => $this->student->id, 'starts_at' => '2026-10-14 07:00', 'ends_at' => '2026-10-14 08:00', 'status' => AppointmentStatus::Scheduled]);
+        Appointment::factory()->create(['team_id' => $this->team->id, 'trainer_id' => $this->owner->id, 'client_id' => $this->client->id, 'starts_at' => '2026-10-14 07:00', 'ends_at' => '2026-10-14 08:00', 'status' => AppointmentStatus::Scheduled]);
 
         reconcileTeam();
 
@@ -142,20 +142,20 @@ describe('reconciling', function () {
 
     it('closes the right task when a workout gets an exercise or a session is marked', function () {
         onlyRule('workout_empty');
-        $phase = phaseFor($this->student, '2026-10-01', 60);
+        $phase = phaseFor($this->client, '2026-10-01', 60);
         $workout = app(AddWorkout::class)->handle($phase, 'Superiores');
         reconcileTeam();
 
         app(AddWorkoutItem::class)->handle($workout, app(ExerciseCatalog::class)->find('api:barbell-squat'));
 
-        expect(reconcileTeam($this->student))->toBe(['opened' => 0, 'closed' => 1]);
+        expect(reconcileTeam($this->client))->toBe(['opened' => 0, 'closed' => 1]);
     });
 
-    it('looks only at the student given, and never across teams', function () {
+    it('looks only at the client given, and never across teams', function () {
         onlyRule('without_phase');
-        $other = Student::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
+        $other = Client::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
         $stranger = User::factory()->create();
-        Student::factory()->assignedTo($stranger)->create(['name' => 'De outro time']);
+        Client::factory()->assignedTo($stranger)->create(['name' => 'De outro time']);
 
         expect(reconcileTeam($other))->toBe(['opened' => 1, 'closed' => 0])
             ->and(Task::query()->pluck('title')->all())->toBe(['Create a phase for Maria'])
@@ -189,14 +189,14 @@ describe('reconciling', function () {
 });
 
 describe('running on its own', function () {
-    it('reconciles a student when their data changes, and every team from the command', function () {
+    it('reconciles a client when their data changes, and every team from the command', function () {
         config(['tasks.automations' => true]);
         onlyRule('without_phase');
 
         $this->artisan('tasks:reconcile')->expectsOutputToContain('1 task(s) opened')->assertSuccessful();
         $task = Task::query()->sole();
 
-        phaseFor($this->student, '2026-10-15', 30);
+        phaseFor($this->client, '2026-10-15', 30);
 
         expect($task->fresh()->status)->toBe(TaskStatus::Done)
             ->and($task->fresh()->resolved_automatically)->toBeTrue();
@@ -214,7 +214,7 @@ describe('running on its own', function () {
         expect($task->team_id)->toBe($teamId)
             ->and(Activity::query()->forSubject($task)->first()->getProperty('rule'))->toBe('Create a phase for {aluno}');
 
-        phaseFor($this->student->fresh(), '2026-10-15', 30);
+        phaseFor($this->client->fresh(), '2026-10-15', 30);
 
         expect(app(ReconcileRules::class)->handle($teamId))->toBe(['opened' => 0, 'closed' => 1]);
     });
@@ -223,7 +223,7 @@ describe('running on its own', function () {
         onlyRule('without_phase');
         reconcileTeam();
 
-        phaseFor($this->student, '2026-10-15', 30);
+        phaseFor($this->client, '2026-10-15', 30);
 
         expect(Task::query()->open()->count())->toBe(1);
     });

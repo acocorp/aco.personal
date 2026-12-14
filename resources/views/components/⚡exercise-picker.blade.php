@@ -2,8 +2,8 @@
 
 use App\Data\CatalogExercise;
 use App\Livewire\Concerns\FiltersExerciseCatalog;
-use App\Models\Student;
-use App\Models\StudentRestriction;
+use App\Models\Client;
+use App\Models\ClientRestriction;
 use App\Services\ExerciseCatalog;
 use App\Services\RestrictionChecker;
 use Flux\Flux;
@@ -22,7 +22,7 @@ new class extends Component {
     public array $inWorkout = [];
 
     #[Locked]
-    public ?string $studentUlid = null;
+    public ?string $clientUlid = null;
 
     #[Locked]
     public string $workoutTitle = '';
@@ -60,19 +60,19 @@ new class extends Component {
     }
 
     #[Computed]
-    public function student(): ?Student
+    public function client(): ?Client
     {
-        return $this->studentUlid
-            ? Student::query()->visibleTo(Auth::user())->with('restrictions')->where('ulid', $this->studentUlid)->first()
+        return $this->clientUlid
+            ? Client::query()->visibleTo(Auth::user())->with('restrictions')->where('ulid', $this->clientUlid)->first()
             : null;
     }
 
     /**
-     * @return Collection<int, StudentRestriction>
+     * @return Collection<int, ClientRestriction>
      */
     public function conflicts(CatalogExercise $exercise): Collection
     {
-        return $this->student ? app(RestrictionChecker::class)->conflicts($exercise, $this->student->restrictions) : collect();
+        return $this->client ? app(RestrictionChecker::class)->conflicts($exercise, $this->client->restrictions) : collect();
     }
 
     public function pick(string $key): void

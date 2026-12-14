@@ -3,9 +3,9 @@
 use App\Data\CatalogExercise;
 use App\Enums\RestrictionSeverity;
 use App\Enums\RestrictionTarget;
+use App\Models\ClientRestriction;
 use App\Models\CustomExercise;
 use App\Models\ExerciseAlias;
-use App\Models\StudentRestriction;
 use App\Models\User;
 use App\Services\AcoApi;
 use App\Services\ExerciseCatalog;
@@ -124,9 +124,9 @@ describe('search', function () {
 });
 
 describe('restriction checker', function () {
-    function restriction(RestrictionTarget $type, string $slug): StudentRestriction
+    function restriction(RestrictionTarget $type, string $slug): ClientRestriction
     {
-        return new StudentRestriction([
+        return new ClientRestriction([
             'target_type' => $type, 'target_slug' => $slug, 'target_name' => $slug, 'severity' => RestrictionSeverity::Avoid,
         ]);
     }

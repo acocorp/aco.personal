@@ -11,7 +11,7 @@
         $due->year === $today->year => $due->format('d/m'),
         default => $due->format('d/m/Y'),
     };
-    $about = $task->student ? implode(' · ', array_filter([$task->student->name, $task->workout?->title() ?? $task->program?->name])) : null;
+    $about = $task->client ? implode(' · ', array_filter([$task->client->name, $task->workout?->title() ?? $task->program?->name])) : null;
 @endphp
 
 <div {{ $attributes->class('flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-subtle') }}>

@@ -4,8 +4,8 @@ use App\Actions\Programs\AddWorkout;
 use App\Actions\Programs\AddWorkoutItem;
 use App\Actions\Programs\Create;
 use App\Data\CatalogExercise;
+use App\Models\Client;
 use App\Models\CustomExercise;
-use App\Models\Student;
 use App\Models\User;
 use App\Services\AcoApi;
 use App\Services\BodyMap;
@@ -104,13 +104,13 @@ describe('preview', function () {
 
 describe('where exercises show', function () {
     it('shows the picture and the body map in the workout editor', function () {
-        $student = Student::factory()->assignedTo($this->owner)->create();
-        $program = app(Create::class)->handle($student, ['name' => 'Hipertrofia', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
+        $client = Client::factory()->assignedTo($this->owner)->create();
+        $program = app(Create::class)->handle($client, ['name' => 'Hipertrofia', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
         $workout = app(AddWorkout::class)->handle($program, 'Superiores');
         app(AddWorkoutItem::class)->handle($workout, app(ExerciseCatalog::class)->find('api:lat-pulldown'));
         app(AddWorkoutItem::class)->handle($workout, app(ExerciseCatalog::class)->find('api:stiff-legged-deadlift'));
 
-        $this->get(route('workouts.show', ['current_team' => $this->owner->currentTeam->slug, 'student' => $student->ulid, 'program' => $program->ulid, 'workout' => $workout->id]))
+        $this->get(route('workouts.show', ['current_team' => $this->owner->currentTeam->slug, 'client' => $client->ulid, 'program' => $program->ulid, 'workout' => $workout->id]))
             ->assertOk()
             ->assertSeeHtml('src="https://cdn.test/images/lat-pulldown.jpg"')
             ->assertSeeHtml('aria-label="See Levantamento terra"')

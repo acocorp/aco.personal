@@ -15,7 +15,7 @@ class FindPhasesToRenew
     public function handle(User $user, ?int $trainerId = null): Collection
     {
         return $this->query($user, $trainerId)
-            ->with('student.team')
+            ->with('client.team')
             ->orderBy('ends_on')
             ->get();
     }
@@ -32,7 +32,7 @@ class FindPhasesToRenew
     {
         return Program::query()
             ->needsRenewal()
-            ->whereHas('student', fn (Builder $student) => $student
+            ->whereHas('client', fn (Builder $client) => $client
                 ->visibleTo($user)
                 ->when($trainerId, fn (Builder $query) => $query->where('responsible_id', $trainerId)));
     }

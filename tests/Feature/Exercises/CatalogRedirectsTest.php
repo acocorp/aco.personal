@@ -6,10 +6,10 @@ use App\Actions\Programs\Create;
 use App\Actions\Sessions\Record;
 use App\Data\CatalogExercise;
 use App\Enums\Weekday;
+use App\Models\Client;
 use App\Models\ExerciseAlias;
 use App\Models\ExerciseFavorite;
 use App\Models\SessionItemLog;
-use App\Models\Student;
 use App\Models\User;
 use App\Models\WorkoutItem;
 use App\Services\ExerciseCatalog;
@@ -24,15 +24,15 @@ beforeEach(function () {
 
 function storeKeysOfMergedExercise(User $owner): void
 {
-    $student = Student::factory()->assignedTo($owner)->create();
-    $program = app(Create::class)->handle($student, ['name' => 'Hipertrofia', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
+    $client = Client::factory()->assignedTo($owner)->create();
+    $program = app(Create::class)->handle($client, ['name' => 'Hipertrofia', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
     $workout = app(AddWorkout::class)->handle($program, 'Costas', [Weekday::Monday]);
 
     app(AddWorkoutItem::class)->handle($workout, CatalogExercise::fromSnapshot([
         'source' => CatalogExercise::SOURCE_API, 'ref' => 'wide-grip-lat-pulldown', 'name' => 'Puxada frontal aberta',
     ]));
 
-    app(Record::class)->handle($owner, $student, null, [
+    app(Record::class)->handle($owner, $client, null, [
         'performedOn' => now()->toDateString(),
         'status' => 'done',
         'items' => [[

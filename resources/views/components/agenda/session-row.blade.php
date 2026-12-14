@@ -13,7 +13,7 @@
 
 <x-aco.row
     :action="$action"
-    :href="$action || ! $appointment->student ? null : route('students.show', $appointment->student)"
+    :href="$action || ! $appointment->client ? null : route('clients.show', $appointment->client)"
     {{ $attributes->merge(['data-test' => 'session-row']) }}
 >
     <x-slot:leading>
@@ -26,7 +26,7 @@
         </div>
     </x-slot:leading>
 
-    <span @class(['line-through opacity-60' => $canceled])>{{ $appointment->student?->name }}</span>
+    <span @class(['line-through opacity-60' => $canceled])>{{ $appointment->client?->name }}</span>
 
     <x-slot:meta>
         <x-aco.meta :items="[
@@ -43,10 +43,10 @@
                 <x-aco.icon-button icon="minus-circle" :label="__('Mark as missed')" wire:click="mark('{{ $appointment->ulid }}', 'missed')" data-test="mark-missed" />
             @endif
             @if ($canLog)
-                <flux:button size="sm" icon="clipboard-document-check" :href="route('sessions.create', ['student' => $appointment->student, 'agenda' => $appointment->ulid])" wire:navigate class="max-sm:hidden" data-test="session-row-log">
+                <flux:button size="sm" icon="clipboard-document-check" :href="route('sessions.create', ['client' => $appointment->client, 'agenda' => $appointment->ulid])" wire:navigate class="max-sm:hidden" data-test="session-row-log">
                     {{ __('Log workout') }}
                 </flux:button>
-                <x-aco.icon-button icon="clipboard-document-check" :label="__('Log workout')" :href="route('sessions.create', ['student' => $appointment->student, 'agenda' => $appointment->ulid])" wire:navigate class="sm:hidden" />
+                <x-aco.icon-button icon="clipboard-document-check" :label="__('Log workout')" :href="route('sessions.create', ['client' => $appointment->client, 'agenda' => $appointment->ulid])" wire:navigate class="sm:hidden" />
             @endif
         </x-slot:trailing>
     @endcan

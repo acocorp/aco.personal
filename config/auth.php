@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\Student;
+use App\Models\Client;
 use App\Models\User;
 
 return [
@@ -15,9 +15,9 @@ return [
             'provider' => 'users',
         ],
 
-        'student' => [
+        'client' => [
             'driver' => 'session',
-            'provider' => 'students',
+            'provider' => 'clients',
         ],
     ],
 
@@ -27,9 +27,9 @@ return [
             'model' => env('AUTH_MODEL', User::class),
         ],
 
-        'students' => [
-            'driver' => 'students',
-            'model' => Student::class,
+        'clients' => [
+            'driver' => 'clients',
+            'model' => Client::class,
         ],
     ],
 
@@ -41,8 +41,8 @@ return [
             'throttle' => 60,
         ],
 
-        'students' => [
-            'provider' => 'students',
+        'clients' => [
+            'provider' => 'clients',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
             'expire' => 60 * 24 * 7,
             'throttle' => 0,

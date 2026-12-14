@@ -14,5 +14,5 @@ enum TeamPermission: string
     case CreateInvitation = 'invitation:create';
     case CancelInvitation = 'invitation:cancel';
 
-    case ManageStudents = 'student:manage';
+    case ManageClients = 'client:manage';
 }

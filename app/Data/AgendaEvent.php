@@ -4,8 +4,8 @@ namespace App\Data;
 
 use App\Enums\AgendaLayer;
 use App\Models\Appointment;
+use App\Models\Client;
 use App\Models\Program;
-use App\Models\Student;
 use Carbon\CarbonInterface;
 
 readonly class AgendaEvent
@@ -19,7 +19,7 @@ readonly class AgendaEvent
         public ?CarbonInterface $endsAt = null,
         public ?Appointment $appointment = null,
         public ?Program $program = null,
-        public ?Student $student = null,
+        public ?Client $client = null,
         public bool $attention = false,
     ) {}
 

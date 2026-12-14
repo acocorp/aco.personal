@@ -4,7 +4,7 @@ use App\Actions\Programs\AddWorkout;
 use App\Actions\Programs\Renew;
 use App\Livewire\Concerns\ManagesWorkoutForm;
 use App\Models\Program;
-use App\Models\Student;
+use App\Models\Client;
 use App\Models\Workout;
 use Flux\Flux;
 use Illuminate\Support\Collection;
@@ -18,7 +18,7 @@ new class extends Component {
     use ManagesWorkoutForm;
 
     #[Locked]
-    public Student $student;
+    public Client $client;
 
     #[Locked]
     public Program $program;
@@ -29,12 +29,12 @@ new class extends Component {
 
     public string $endsOn = '';
 
-    public function mount(Student $student, Program $program): void
+    public function mount(Client $client, Program $program): void
     {
-        abort_unless($program->student_id === $student->id, 404);
+        abort_unless($program->client_id === $client->id, 404);
         Gate::authorize('view', $program);
 
-        $this->student = $student;
+        $this->client = $client;
         $this->program = $program;
     }
 
@@ -130,7 +130,7 @@ new class extends Component {
 
         Flux::toast(variant: 'success', text: __('Phase cloned. It starts on :date.', ['date' => $renewal->starts_on->format('d/m/Y')]));
 
-        $this->redirectRoute('programs.show', ['student' => $this->student, 'program' => $renewal], navigate: true);
+        $this->redirectRoute('programs.show', ['client' => $this->client, 'program' => $renewal], navigate: true);
     }
 
     public function deleteProgram(): void
@@ -141,12 +141,12 @@ new class extends Component {
 
         Flux::toast(variant: 'success', text: __('Program deleted.'));
 
-        $this->redirectRoute('students.show', $this->student, navigate: true);
+        $this->redirectRoute('clients.show', $this->client, navigate: true);
     }
 
     public function render()
     {
-        return $this->view()->title($this->program->name.' · '.$this->student->name);
+        return $this->view()->title($this->program->name.' · '.$this->client->name);
     }
 }; ?>
 
@@ -158,11 +158,11 @@ new class extends Component {
 
 <x-aco.page :title="$program->name">
     <x-slot:context>
-        <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="shrink-0 text-sm">{{ __('Students') }}</flux:link>
+        <flux:link :href="route('clients.index')" wire:navigate variant="subtle" class="shrink-0 text-sm">{{ __('Clients') }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
-        <flux:link :href="route('students.show', $student)" wire:navigate variant="subtle" class="min-w-0 truncate text-sm">{{ $student->name }}</flux:link>
+        <flux:link :href="route('clients.show', $client)" wire:navigate variant="subtle" class="min-w-0 truncate text-sm">{{ $client->name }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
-        <flux:link :href="route('students.show', $student).'#fases'" wire:navigate variant="subtle" class="shrink-0 text-sm" data-test="crumb-phases">{{ __('Phases') }}</flux:link>
+        <flux:link :href="route('clients.show', $client).'#fases'" wire:navigate variant="subtle" class="shrink-0 text-sm" data-test="crumb-phases">{{ __('Phases') }}</flux:link>
     </x-slot:context>
 
     <x-slot:badges>
@@ -178,10 +178,10 @@ new class extends Component {
     </x-slot:meta>
 
     <x-slot:actions>
-        <flux:button size="sm" icon="user" class="lg:hidden" x-on:click="$dispatch('aco-side-panel', 'student-summary')" data-test="open-student-summary">{{ __('Student details') }}</flux:button>
+        <flux:button size="sm" icon="user" class="lg:hidden" x-on:click="$dispatch('aco-side-panel', 'client-summary')" data-test="open-client-summary">{{ __('Client details') }}</flux:button>
         @can('update', $program)
             @if ($this->workouts->isNotEmpty())
-                <flux:button size="sm" icon="clipboard-document-check" :href="route('sessions.create', $student)" wire:navigate>{{ __('Log workout') }}</flux:button>
+                <flux:button size="sm" icon="clipboard-document-check" :href="route('sessions.create', $client)" wire:navigate>{{ __('Log workout') }}</flux:button>
             @endif
             <flux:button size="sm" icon="document-duplicate" wire:click="renew" wire:aco-confirm.safe="{{ __('Create a copy of this program for the next period?') }}" data-confirm-label="{{ __('Clone') }}" data-test="program-renew">{{ __('Clone') }}</flux:button>
             <flux:dropdown align="end">
@@ -201,11 +201,11 @@ new class extends Component {
         @endcan
     </x-slot:actions>
 
-    <x-student.with-summary :student="$student" :program="$program">
+    <x-client.with-summary :client="$client" :program="$program">
         <div class="space-y-8">
             @if ($this->workouts->isNotEmpty())
                 <x-aco.section :title="__('Week')">
-                    <x-workout.week :workouts="$this->workouts" :student="$student" :program="$program" />
+                    <x-workout.week :workouts="$this->workouts" :client="$client" :program="$program" />
                 </x-aco.section>
             @endif
 
@@ -234,7 +234,7 @@ new class extends Component {
                 @else
                     <x-aco.rows data-test="phase-workouts">
                         @foreach ($this->workouts as $workout)
-                            <x-aco.row :href="route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout])" wire:key="workout-{{ $workout->id }}" data-test="phase-workout">
+                            <x-aco.row :href="route('workouts.show', ['client' => $client, 'program' => $program, 'workout' => $workout])" wire:key="workout-{{ $workout->id }}" data-test="phase-workout">
                                 <x-slot:leading><x-workout.day :weekdays="$workout->weekdays" /></x-slot:leading>
                                 {{ $workout->title() }}
                                 <x-slot:meta>{{ $workout->days() ?? __('Any day') }} · {{ trans_choice(':count exercise|:count exercises', $workout->items_count) }}</x-slot:meta>
@@ -268,7 +268,7 @@ new class extends Component {
                 @endif
             </x-aco.section>
         </div>
-    </x-student.with-summary>
+    </x-client.with-summary>
 
     @include('pages.workouts.form-modal')
 

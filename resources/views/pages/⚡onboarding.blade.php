@@ -89,11 +89,11 @@ new class extends Component {
         $this->advance();
     }
 
-    public function student(): void
+    public function client(): void
     {
         $this->user()->forceFill(['onboarded_at' => now()])->save();
 
-        $this->redirectRoute('students.create', ['current_team' => $this->user()->currentTeam?->slug], navigate: true);
+        $this->redirectRoute('clients.create', ['current_team' => $this->user()->currentTeam?->slug], navigate: true);
     }
 
     public function skip(): void
@@ -152,7 +152,7 @@ new class extends Component {
                     :name="$step->value"
                     icon="shield-check"
                     :title="__('Protect your account')"
-                    :description="__('Your account holds your students\' health data, so a password alone is not enough. Turn on two-factor authentication.')"
+                    :description="__('Your account holds your clients\' health data, so a password alone is not enough. Turn on two-factor authentication.')"
                     action="setup"
                     :label="__('Enable 2FA')"
                     :back="false"
@@ -192,7 +192,7 @@ new class extends Component {
                     :name="$step->value"
                     icon="user-group"
                     :title="__('Your team')"
-                    :description="__('Students, workouts and agenda live inside a team. Create yours, or join one you were invited to.')"
+                    :description="__('Clients, workouts and agenda live inside a team. Create yours, or join one you were invited to.')"
                     action="createTeam"
                     :label="__('Create team')"
                     :back="false"
@@ -218,14 +218,14 @@ new class extends Component {
                 </x-aco.step>
                 @break
 
-            @case(App\Enums\OnboardingStep::Student)
+            @case(App\Enums\OnboardingStep::Client)
                 <x-aco.step
                     :name="$step->value"
                     icon="user-plus"
-                    :title="__('Your first student')"
+                    :title="__('Your first client')"
                     :description="__('Add one now to start building their workout, or leave it for later.')"
-                    action="student"
-                    :label="__('Add student')"
+                    action="client"
+                    :label="__('Add client')"
                     :back="false"
                     skip="skip"
                 />

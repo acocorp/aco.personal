@@ -6,7 +6,7 @@ use App\Actions\Appointments\Schedule;
 use App\Enums\AppointmentStatus;
 use App\Enums\TeamRole;
 use App\Models\Appointment;
-use App\Models\Student;
+use App\Models\Client;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -17,7 +17,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     Carbon::setTestNow('2026-09-28 10:00');
     $this->actingAs($this->owner = User::factory()->create());
-    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
+    $this->client = Client::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
 });
 
 afterEach(fn () => Carbon::setTestNow());
@@ -32,8 +32,8 @@ function teamMember(User $owner): User
 }
 
 describe('scheduling', function () {
-    it('schedules a weekly series with the student personal', function () {
-        $created = app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60, weeks: 4);
+    it('schedules a weekly series with the client personal', function () {
+        $created = app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-29 07:00'), 60, weeks: 4);
 
         expect($created)->toHaveCount(4)
             ->and($created->pluck('series_id')->unique())->toHaveCount(1)
@@ -43,8 +43,8 @@ describe('scheduling', function () {
     });
 
     it('warns about clashes but ignores canceled sessions', function () {
-        $existing = app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-29 07:30'), 60)->first();
-        $other = Student::factory()->assignedTo($this->owner)->create();
+        $existing = app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-29 07:30'), 60)->first();
+        $other = Client::factory()->assignedTo($this->owner)->create();
 
         expect(app(FindOverlaps::class)->handle($this->owner->id, Carbon::parse('2026-09-29 07:00'), 60))->toHaveCount(1)
             ->and(app(FindOverlaps::class)->handle($this->owner->id, Carbon::parse('2026-09-29 08:30'), 60))->toBeEmpty();
@@ -55,12 +55,12 @@ describe('scheduling', function () {
     });
 
     it('asks before scheduling over another session, then schedules on confirmation', function () {
-        app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-30 07:00'), 60);
-        $other = Student::factory()->assignedTo($this->owner)->create(['name' => 'João']);
+        app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-30 07:00'), 60);
+        $other = Client::factory()->assignedTo($this->owner)->create(['name' => 'João']);
 
         $page = Livewire::test('schedule-appointment')
             ->call('start', '2026-09-30')
-            ->set('studentId', $other->id)
+            ->set('clientId', $other->id)
             ->set('time', '07:30')
             ->call('schedule')
             ->assertSee('This time clashes with other sessions');
@@ -74,65 +74,65 @@ describe('scheduling', function () {
 
     it('schedules with weekly repeat and tells the page behind', function () {
         Livewire::test('schedule-appointment')
-            ->call('start', '2026-09-29', null, $this->student->ulid)
+            ->call('start', '2026-09-29', null, $this->client->ulid)
             ->set('time', '18:00')
             ->set('minutes', 45)
             ->set('repeat', true)
             ->set('weeks', 3)
             ->call('schedule')
             ->assertHasNoErrors()
-            ->assertDispatched('appointments-scheduled', date: '2026-09-29', student: $this->student->ulid);
+            ->assertDispatched('appointments-scheduled', date: '2026-09-29', client: $this->client->ulid);
 
         expect(Appointment::count())->toBe(3)
             ->and(Appointment::first()->durationInMinutes())->toBe(45);
     });
 
-    it('rejects scheduling a student the personal cannot see', function () {
+    it('rejects scheduling a client the personal cannot see', function () {
         $trainer = teamMember($this->owner);
         $this->actingAs($trainer);
 
         Livewire::test('schedule-appointment')
-            ->set('studentId', $this->student->id)
+            ->set('clientId', $this->client->id)
             ->set('date', '2026-09-29')
             ->call('schedule')
-            ->assertHasErrors(['studentId']);
+            ->assertHasErrors(['clientId']);
 
         expect(Appointment::count())->toBe(0);
     });
 
-    it('opens the dialog for a student linked with ?aluno=', function () {
-        $this->get(route('agenda.index', ['current_team' => $this->owner->currentTeam->slug, 'aluno' => $this->student->ulid]))->assertOk();
+    it('opens the dialog for a client linked with ?aluno=', function () {
+        $this->get(route('agenda.index', ['current_team' => $this->owner->currentTeam->slug, 'aluno' => $this->client->ulid]))->assertOk();
 
-        Livewire::withQueryParams(['aluno' => $this->student->ulid])
+        Livewire::withQueryParams(['aluno' => $this->client->ulid])
             ->test('pages::agenda.index')
-            ->assertDispatched('new-appointment', student: $this->student->ulid);
+            ->assertDispatched('new-appointment', client: $this->client->ulid);
     });
 
-    it('shows the student instead of the list when opened for one', function () {
+    it('shows the client instead of the list when opened for one', function () {
         Livewire::test('schedule-appointment')
-            ->call('start', null, null, $this->student->ulid)
-            ->assertSet('studentId', $this->student->id)
-            ->assertSet('studentFixed', true)
-            ->assertSeeHtml('data-test="appointment-student-fixed"')
-            ->assertDontSeeHtml('data-test="appointment-student"');
+            ->call('start', null, null, $this->client->ulid)
+            ->assertSet('clientId', $this->client->id)
+            ->assertSet('clientFixed', true)
+            ->assertSeeHtml('data-test="appointment-client-fixed"')
+            ->assertDontSeeHtml('data-test="appointment-client"');
 
         Livewire::test('schedule-appointment')
             ->call('start', '2026-09-29')
-            ->assertSet('studentFixed', false)
-            ->assertSeeHtml('data-test="appointment-student"');
+            ->assertSet('clientFixed', false)
+            ->assertSeeHtml('data-test="appointment-client"');
     });
 
     it('goes to the scheduled day in the agenda', function () {
         Livewire::test('pages::agenda.index')
-            ->dispatch('appointments-scheduled', date: '2026-10-14', student: $this->student->ulid)
+            ->dispatch('appointments-scheduled', date: '2026-10-14', client: $this->client->ulid)
             ->assertSet('day', '2026-10-14');
     });
 });
 
 describe('week view', function () {
     it('shows the week sessions and moves between weeks', function () {
-        app(Schedule::class)->handle($this->student, Carbon::parse('2026-10-01 07:00'), 60);
-        app(Schedule::class)->handle($this->student, Carbon::parse('2026-10-08 07:00'), 60);
+        app(Schedule::class)->handle($this->client, Carbon::parse('2026-10-01 07:00'), 60);
+        app(Schedule::class)->handle($this->client, Carbon::parse('2026-10-08 07:00'), 60);
 
         Livewire::test('pages::agenda.index')
             ->assertSet('mode', 'semana')
@@ -148,9 +148,9 @@ describe('week view', function () {
 
     it('shows a personal only their own sessions and the owner everyone', function () {
         $trainer = teamMember($this->owner);
-        $theirs = Student::factory()->assignedTo($trainer)->create(['name' => 'Carla']);
+        $theirs = Client::factory()->assignedTo($trainer)->create(['name' => 'Carla']);
         app(Schedule::class)->handle($theirs, Carbon::parse('2026-09-29 07:00'), 60);
-        app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-29 09:00'), 60);
+        app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-29 09:00'), 60);
 
         Livewire::test('pages::agenda.index')->assertSee('Carla')->assertSee('Maria');
 
@@ -160,7 +160,7 @@ describe('week view', function () {
     });
 
     it('hides other teams sessions', function () {
-        app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60);
+        app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-29 07:00'), 60);
 
         $this->actingAs(User::factory()->create());
 
@@ -171,7 +171,7 @@ describe('week view', function () {
 
 describe('managing a session', function () {
     it('marks a session as done and keeps the note encrypted', function () {
-        $appointment = app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60)->first();
+        $appointment = app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-29 07:00'), 60)->first();
 
         Livewire::test('pages::agenda.index')
             ->call('open', $appointment->ulid)
@@ -186,7 +186,7 @@ describe('managing a session', function () {
     });
 
     it('removes a session or it and the following ones of the series', function () {
-        $series = app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60, weeks: 5);
+        $series = app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-29 07:00'), 60, weeks: 5);
 
         app(Delete::class)->handle($series[4]);
         expect(Appointment::count())->toBe(4);
@@ -197,17 +197,17 @@ describe('managing a session', function () {
     });
 
     it('does not open a session of another team', function () {
-        $appointment = app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60)->first();
+        $appointment = app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-29 07:00'), 60)->first();
 
         $this->actingAs(User::factory()->create());
 
         Livewire::test('pages::agenda.index')->call('open', $appointment->ulid)->assertNotFound();
     });
 
-    it('shows the next sessions on the student follow-up', function () {
-        $first = app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60, weeks: 2)->first();
+    it('shows the next sessions on the client follow-up', function () {
+        $first = app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-29 07:00'), 60, weeks: 2)->first();
 
-        $this->get(route('students.show', ['current_team' => $this->owner->currentTeam->slug, 'student' => $this->student->ulid]))
+        $this->get(route('clients.show', ['current_team' => $this->owner->currentTeam->slug, 'client' => $this->client->ulid]))
             ->assertOk()
             ->assertSeeHtml('data-test="next-session"')
             ->assertSeeInOrder(['Tomorrow', '07:00–08:00', 'then tue 06/10 07:00'])
@@ -215,7 +215,7 @@ describe('managing a session', function () {
     });
 
     it('opens the drawer of a session linked from elsewhere', function () {
-        $appointment = app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60)->first();
+        $appointment = app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-29 07:00'), 60)->first();
 
         Livewire::withQueryParams(['visao' => 'dia', 'data' => '2026-09-29', 'atendimento' => $appointment->ulid])
             ->test('pages::agenda.index')

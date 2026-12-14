@@ -7,8 +7,8 @@ use App\Enums\RestrictionSeverity;
 use App\Livewire\Concerns\BuildsWorkout;
 use App\Livewire\Concerns\ManagesWorkoutForm;
 use App\Models\Program;
-use App\Models\Student;
-use App\Models\StudentRestriction;
+use App\Models\Client;
+use App\Models\ClientRestriction;
 use App\Models\Workout;
 use App\Models\WorkoutItem;
 use App\Services\ExerciseCatalog;
@@ -25,7 +25,7 @@ new class extends Component {
     use BuildsWorkout, ManagesWorkoutForm;
 
     #[Locked]
-    public Student $student;
+    public Client $client;
 
     #[Locked]
     public Program $program;
@@ -35,23 +35,23 @@ new class extends Component {
 
     public ?string $pendingKey = null;
 
-    public function mount(Student $student, Program $program, Workout $workout): void
+    public function mount(Client $client, Program $program, Workout $workout): void
     {
-        abort_unless($program->student_id === $student->id && $workout->program_id === $program->id, 404);
+        abort_unless($program->client_id === $client->id && $workout->program_id === $program->id, 404);
         Gate::authorize('view', $program);
 
-        $this->student = $student;
+        $this->client = $client;
         $this->program = $program;
         $this->workout = $workout;
     }
 
     /**
-     * @return Collection<int, StudentRestriction>
+     * @return Collection<int, ClientRestriction>
      */
     #[Computed]
     public function restrictions(): Collection
     {
-        return $this->student->restrictions()->get();
+        return $this->client->restrictions()->get();
     }
 
     #[Computed]
@@ -69,7 +69,7 @@ new class extends Component {
         $exercise = $item->exercise();
 
         return $checker->conflicts($exercise, $this->restrictions)
-            ->map(fn (StudentRestriction $restriction) => [
+            ->map(fn (ClientRestriction $restriction) => [
                 'name' => $restriction->target_name,
                 'severity' => $restriction->severity->value,
                 'label' => $restriction->severity->label(),
@@ -87,7 +87,7 @@ new class extends Component {
         abort_if($exercise === null, 404);
 
         $avoid = app(RestrictionChecker::class)->conflicts($exercise, $this->restrictions)
-            ->contains(fn (StudentRestriction $restriction) => $restriction->severity === RestrictionSeverity::Avoid);
+            ->contains(fn (ClientRestriction $restriction) => $restriction->severity === RestrictionSeverity::Avoid);
 
         if ($avoid && $this->pendingKey !== $key) {
             $this->pendingKey = $key;
@@ -154,24 +154,24 @@ new class extends Component {
 
         Flux::toast(variant: 'success', text: __('Workout deleted.'));
 
-        $this->redirectRoute('programs.show', ['student' => $this->student, 'program' => $this->program], navigate: true);
+        $this->redirectRoute('programs.show', ['client' => $this->client, 'program' => $this->program], navigate: true);
     }
 
     public function render()
     {
-        return $this->view()->title($this->workout->title().' · '.$this->student->name);
+        return $this->view()->title($this->workout->title().' · '.$this->client->name);
     }
 }; ?>
 
 <x-aco.page :title="$workout->title()">
     <x-slot:context>
-        <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="shrink-0 text-sm">{{ __('Students') }}</flux:link>
+        <flux:link :href="route('clients.index')" wire:navigate variant="subtle" class="shrink-0 text-sm">{{ __('Clients') }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
-        <flux:link :href="route('students.show', $student)" wire:navigate variant="subtle" class="min-w-0 truncate text-sm">{{ $student->name }}</flux:link>
+        <flux:link :href="route('clients.show', $client)" wire:navigate variant="subtle" class="min-w-0 truncate text-sm">{{ $client->name }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
-        <flux:link :href="route('students.show', $student).'#fases'" wire:navigate variant="subtle" class="shrink-0 text-sm" data-test="crumb-phases">{{ __('Phases') }}</flux:link>
+        <flux:link :href="route('clients.show', $client).'#fases'" wire:navigate variant="subtle" class="shrink-0 text-sm" data-test="crumb-phases">{{ __('Phases') }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0" />
-        <flux:link :href="route('programs.show', ['student' => $student, 'program' => $program])" wire:navigate variant="subtle" class="min-w-0 truncate text-sm" data-test="crumb-phase">{{ $program->name }}</flux:link>
+        <flux:link :href="route('programs.show', ['client' => $client, 'program' => $program])" wire:navigate variant="subtle" class="min-w-0 truncate text-sm" data-test="crumb-phase">{{ $program->name }}</flux:link>
     </x-slot:context>
 
     <x-slot:badges>
@@ -183,9 +183,9 @@ new class extends Component {
     </x-slot:meta>
 
     <x-slot:actions>
-        <flux:button size="sm" icon="user" x-on:click="$dispatch('aco-side-panel', 'student-summary')" data-test="open-student-summary">{{ __('Student details') }}</flux:button>
+        <flux:button size="sm" icon="user" x-on:click="$dispatch('aco-side-panel', 'client-summary')" data-test="open-client-summary">{{ __('Client details') }}</flux:button>
         @can('update', $program)
-            <flux:button size="sm" icon="clipboard-document-check" :href="route('sessions.create', ['student' => $student, 'treino' => $workout->id])" wire:navigate data-test="workout-log">{{ __('Log workout') }}</flux:button>
+            <flux:button size="sm" icon="clipboard-document-check" :href="route('sessions.create', ['client' => $client, 'treino' => $workout->id])" wire:navigate data-test="workout-log">{{ __('Log workout') }}</flux:button>
             <flux:dropdown align="end">
                 <flux:button size="sm" icon="ellipsis-horizontal" :aria-label="__('More actions')" />
                 <flux:menu>
@@ -203,7 +203,7 @@ new class extends Component {
         @endcan
     </x-slot:actions>
 
-    <x-student.with-summary :student="$student" :program="$program" :docked="false">
+    <x-client.with-summary :client="$client" :program="$program" :docked="false">
         <div @class(['grid items-start gap-6', 'lg:grid-cols-[minmax(0,1fr)_20rem]' => $this->items->isNotEmpty()])>
             <div class="min-w-0 space-y-8">
                 <x-aco.section :title="__('Exercises')" :count="$this->items->count() ?: null">
@@ -216,7 +216,7 @@ new class extends Component {
                     @endcan
 
                     @if ($this->items->isEmpty())
-                        <x-aco.empty-state icon="queue-list" :title="__('No exercises in :name yet.', ['name' => $workout->title()])" :description="__('Search the catalog with every filter. Exercises that hit a restriction of :name are flagged.', ['name' => $student->name])" data-test="workout-empty">
+                        <x-aco.empty-state icon="queue-list" :title="__('No exercises in :name yet.', ['name' => $workout->title()])" :description="__('Search the catalog with every filter. Exercises that hit a restriction of :name are flagged.', ['name' => $client->name])" data-test="workout-empty">
                             @can('update', $program)
                                 <x-slot:actions>
                                     <flux:button size="sm" variant="primary" icon="plus" x-on:click="Livewire.dispatch('open-exercise-picker')" data-test="open-exercise-picker">{{ __('Add exercise') }}</flux:button>
@@ -272,15 +272,15 @@ new class extends Component {
                 </x-aco.section>
             @endif
         </div>
-    </x-student.with-summary>
+    </x-client.with-summary>
 
     @can('update', $program)
-        <livewire:exercise-picker :in-workout="$this->inWorkout" :student-ulid="$student->ulid" :workout-title="$workout->title()" wire:key="exercise-picker" />
+        <livewire:exercise-picker :in-workout="$this->inWorkout" :client-ulid="$client->ulid" :workout-title="$workout->title()" wire:key="exercise-picker" />
     @endcan
 
     @include('pages.workouts.form-modal')
 
-    <x-aco.dialog name="confirm-conflict" :title="__(':name has a restriction', ['name' => $student->name])" size="sm">
+    <x-aco.dialog name="confirm-conflict" :title="__(':name has a restriction', ['name' => $client->name])" size="sm">
         @if ($this->pendingExercise)
             <p class="text-sm text-ink-muted">
                 {{ __(':exercise works :targets, marked as "avoid". Add it anyway?', [

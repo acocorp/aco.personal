@@ -11,7 +11,7 @@ use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Livewire\Concerns\InteractsWithTrainers;
 use App\Models\Program;
-use App\Models\Student;
+use App\Models\Client;
 use App\Models\Task;
 use App\Models\TaskAttachment;
 use App\Models\User;
@@ -51,13 +51,13 @@ new class extends Component {
 
     public int $recurrenceEvery = 1;
 
-    public ?int $studentId = null;
+    public ?int $clientId = null;
 
     public string $programId = '';
 
     public string $workoutId = '';
 
-    public string $studentSearch = '';
+    public string $clientSearch = '';
 
     public string $comment = '';
 
@@ -73,20 +73,20 @@ new class extends Component {
     }
 
     #[Computed]
-    public function linkedStudent(): ?Student
+    public function linkedClient(): ?Client
     {
-        return $this->studentId ? Student::query()->find($this->studentId) : null;
+        return $this->clientId ? Client::query()->find($this->clientId) : null;
     }
 
     /**
-     * @return Collection<int, Student>
+     * @return Collection<int, Client>
      */
     #[Computed]
-    public function studentOptions(): Collection
+    public function clientOptions(): Collection
     {
-        $search = trim($this->studentSearch);
+        $search = trim($this->clientSearch);
 
-        return Student::query()->visibleTo(Auth::user())
+        return Client::query()->visibleTo(Auth::user())
             ->when($search !== '', fn ($query) => $query->whereLike('name', '%'.$search.'%'))
             ->orderBy('name')
             ->limit(6)
@@ -99,7 +99,7 @@ new class extends Component {
     #[Computed]
     public function phases(): Collection
     {
-        return $this->linkedStudent?->programs()->get(['id', 'ulid', 'name', 'starts_on', 'ends_on']) ?? collect();
+        return $this->linkedClient?->programs()->get(['id', 'ulid', 'name', 'starts_on', 'ends_on']) ?? collect();
     }
 
     /**
@@ -145,31 +145,31 @@ new class extends Component {
     }
 
     #[On('new-task')]
-    public function create(?string $student = null): void
+    public function create(?string $client = null): void
     {
         Gate::authorize('create', Task::class);
 
         $this->taskUlid = null;
-        $this->reset('title', 'description', 'status', 'priority', 'assigneeId', 'dueOn', 'recurrenceUnit', 'recurrenceEvery', 'studentId', 'programId', 'workoutId', 'studentSearch', 'comment', 'uploads');
-        $this->studentId = $student ? Student::query()->where('ulid', $student)->value('id') : null;
+        $this->reset('title', 'description', 'status', 'priority', 'assigneeId', 'dueOn', 'recurrenceUnit', 'recurrenceEvery', 'clientId', 'programId', 'workoutId', 'clientSearch', 'comment', 'uploads');
+        $this->clientId = $client ? Client::query()->where('ulid', $client)->value('id') : null;
         $this->resetValidation();
         $this->forget();
 
         Flux::modal('task')->show();
     }
 
-    public function pickStudent(int $id): void
+    public function pickClient(int $id): void
     {
-        abort_unless($this->studentOptions->contains('id', $id), 404);
+        abort_unless($this->clientOptions->contains('id', $id), 404);
 
-        $this->studentId = $id;
-        $this->reset('programId', 'workoutId', 'studentSearch');
+        $this->clientId = $id;
+        $this->reset('programId', 'workoutId', 'clientSearch');
         $this->forget();
     }
 
-    public function clearStudent(): void
+    public function clearClient(): void
     {
-        $this->reset('studentId', 'programId', 'workoutId');
+        $this->reset('clientId', 'programId', 'workoutId');
         $this->forget();
     }
 
@@ -207,7 +207,7 @@ new class extends Component {
             'dueOn' => $this->dueOn ?: null,
             'recurrenceUnit' => $this->recurrenceUnit ?: null,
             'recurrenceEvery' => $this->recurrenceEvery,
-            'studentId' => $this->studentId,
+            'clientId' => $this->clientId,
             'programId' => $this->programId !== '' ? (int) $this->programId : null,
             'workoutId' => $this->workoutId !== '' ? (int) $this->workoutId : null,
         ], $task);
@@ -315,17 +315,17 @@ new class extends Component {
         $this->dueOn = (string) $task->due_on?->toDateString();
         $this->recurrenceUnit = (string) $task->recurrence_unit?->value;
         $this->recurrenceEvery = $task->recurrence_every ?? 1;
-        $this->studentId = $task->student_id;
+        $this->clientId = $task->client_id;
         $this->programId = (string) ($task->program_id ?? '');
         $this->workoutId = (string) ($task->workout_id ?? '');
-        $this->reset('studentSearch', 'comment', 'uploads');
+        $this->reset('clientSearch', 'comment', 'uploads');
         $this->resetValidation();
         $this->forget();
     }
 
     private function forget(): void
     {
-        unset($this->task, $this->linkedStudent, $this->studentOptions, $this->phases, $this->workouts, $this->history);
+        unset($this->task, $this->linkedClient, $this->clientOptions, $this->phases, $this->workouts, $this->history);
     }
 }; ?>
 
@@ -362,16 +362,16 @@ new class extends Component {
                 <flux:input wire:model="title" :label="__('Title')" :placeholder="__('e.g., Call João about the new phase')" required data-test="task-title" />
                 <flux:textarea wire:model="description" :label="__('Description')" rows="4" :placeholder="__('What has to be done, and anything that helps to do it.')" required data-test="task-description" />
 
-                <flux:field data-test="task-student-field">
-                    <flux:label :badge="__('Optional')">{{ __('Student') }}</flux:label>
-                    @if ($student = $this->linkedStudent)
+                <flux:field data-test="task-client-field">
+                    <flux:label :badge="__('Optional')">{{ __('Client') }}</flux:label>
+                    @if ($client = $this->linkedClient)
                         <div class="space-y-3 rounded-lg bg-surface-2 p-3" data-test="task-link">
                             <div class="flex items-center justify-between gap-3">
                                 <span class="inline-flex min-w-0 items-center gap-2">
-                                    <flux:avatar :name="$student->name" size="xs" />
-                                    <span class="truncate text-sm font-medium text-ink">{{ $student->name }}</span>
+                                    <flux:avatar :name="$client->name" size="xs" />
+                                    <span class="truncate text-sm font-medium text-ink">{{ $client->name }}</span>
                                 </span>
-                                <flux:button size="sm" variant="ghost" wire:click="clearStudent" data-test="task-link-clear">{{ __('Change') }}</flux:button>
+                                <flux:button size="sm" variant="ghost" wire:click="clearClient" data-test="task-link-clear">{{ __('Change') }}</flux:button>
                             </div>
                             @if ($this->phases->isNotEmpty())
                                 <div class="grid gap-3 sm:grid-cols-2">
@@ -391,26 +391,26 @@ new class extends Component {
                                     @endif
                                 </div>
                             @else
-                                <p class="text-xs text-ink-subtle">{{ __(':name has no phase yet.', ['name' => $student->name]) }}</p>
+                                <p class="text-xs text-ink-subtle">{{ __(':name has no phase yet.', ['name' => $client->name]) }}</p>
                             @endif
                         </div>
                     @else
                         <div x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape.stop="open = false" x-on:focusin="open = true">
-                            <x-aco.search wire:model.live.debounce.250ms="studentSearch" size="sm" :placeholder="__('Search student')" data-test="task-link-search" />
+                            <x-aco.search wire:model.live.debounce.250ms="clientSearch" size="sm" :placeholder="__('Search client')" data-test="task-link-search" />
                             <div x-show="open" x-cloak class="mt-1" data-test="task-link-options">
-                                @if ($this->studentOptions->isNotEmpty())
+                                @if ($this->clientOptions->isNotEmpty())
                                     <x-aco.rows>
-                                        @foreach ($this->studentOptions as $option)
-                                            <x-aco.row dense :action="'pickStudent('.$option->id.')'" wire:key="task-link-{{ $option->ulid }}" data-test="task-link-option">{{ $option->name }}</x-aco.row>
+                                        @foreach ($this->clientOptions as $option)
+                                            <x-aco.row dense :action="'pickClient('.$option->id.')'" wire:key="task-link-{{ $option->ulid }}" data-test="task-link-option">{{ $option->name }}</x-aco.row>
                                         @endforeach
                                     </x-aco.rows>
                                 @else
-                                    <p class="px-1 text-sm text-ink-subtle">{{ __('No student found.') }}</p>
+                                    <p class="px-1 text-sm text-ink-subtle">{{ __('No client found.') }}</p>
                                 @endif
                             </div>
                         </div>
                     @endif
-                    <flux:error name="studentId" />
+                    <flux:error name="clientId" />
                 </flux:field>
 
                 <div class="grid gap-4 sm:grid-cols-2">

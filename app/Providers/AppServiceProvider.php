@@ -4,13 +4,13 @@ namespace App\Providers;
 
 use App\Actions\ProfileTemplates\CreateDefaults;
 use App\Actions\Tasks\CreateRules;
-use App\Auth\StudentUserProvider;
-use App\Http\Middleware\AuthenticateStudent;
-use App\Jobs\ReconcileStudentTasks;
+use App\Auth\ClientUserProvider;
+use App\Http\Middleware\AuthenticateClient;
+use App\Jobs\ReconcileClientTasks;
 use App\Models\Appointment;
+use App\Models\Client;
 use App\Models\Program;
 use App\Models\ProgramTemplate;
-use App\Models\Student;
 use App\Models\Team;
 use App\Models\Workout;
 use App\Models\WorkoutItem;
@@ -40,23 +40,23 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
-        Auth::provider('students', fn ($app, array $config) => new StudentUserProvider($app['hash'], $config['model']));
-        Livewire::addPersistentMiddleware([AuthenticateStudent::class]);
+        Auth::provider('clients', fn ($app, array $config) => new ClientUserProvider($app['hash'], $config['model']));
+        Livewire::addPersistentMiddleware([AuthenticateClient::class]);
 
         Team::created(function (Team $team) {
             app(CreateDefaults::class)->handle($team);
             app(CreateRules::class)->handle($team);
         });
 
-        foreach ([Student::class, Program::class, Workout::class, WorkoutItem::class, WorkoutSession::class, Appointment::class] as $model) {
-            $model::saved(fn (Model $record) => ReconcileStudentTasks::after($record));
-            $model::deleted(fn (Model $record) => ReconcileStudentTasks::after($record));
+        foreach ([Client::class, Program::class, Workout::class, WorkoutItem::class, WorkoutSession::class, Appointment::class] as $model) {
+            $model::saved(fn (Model $record) => ReconcileClientTasks::after($record));
+            $model::deleted(fn (Model $record) => ReconcileClientTasks::after($record));
         }
 
         Relation::morphMap([
             'program_template' => ProgramTemplate::class,
             'workout' => Workout::class,
-            'student' => Student::class,
+            'client' => Client::class,
         ]);
     }
 

@@ -4,7 +4,7 @@ use App\Actions\Tasks\Save;
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Enums\TeamRole;
-use App\Models\Student;
+use App\Models\Client;
 use App\Models\Task;
 use App\Models\TaskAttachment;
 use App\Models\User;
@@ -21,7 +21,7 @@ beforeEach(function () {
     Storage::fake(TaskAttachment::DISK);
     $this->travelTo(Carbon::parse('2026-10-15 09:00'));
     $this->actingAs($this->owner = User::factory()->create(['name' => 'Ana Personal']));
-    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'João Silva']);
+    $this->client = Client::factory()->assignedTo($this->owner)->create(['name' => 'João Silva']);
 });
 
 /**
@@ -44,7 +44,7 @@ function tasksPage(array $query = [])
 
 describe('the board', function () {
     it('shows the three columns, and dragging moves a task between them', function () {
-        $call = boardTask('Ligar para o João', ['studentId' => test()->student->id, 'dueOn' => '2026-10-14', 'priority' => TaskPriority::Urgent->value]);
+        $call = boardTask('Ligar para o João', ['clientId' => test()->client->id, 'dueOn' => '2026-10-14', 'priority' => TaskPriority::Urgent->value]);
         boardTask('Comprar anilhas', ['status' => 'doing']);
 
         $page = tasksPage()
@@ -80,16 +80,16 @@ describe('the board', function () {
         expect(Task::query()->where('title', 'Sem data')->first()->status)->toBe(TaskStatus::Done);
     });
 
-    it('filters by who does it, overdue and student', function () {
+    it('filters by who does it, overdue and client', function () {
         $colleague = User::factory()->create(['name' => 'Bruno Colega']);
         $this->owner->currentTeam->members()->attach($colleague, ['role' => TeamRole::Member->value]);
         boardTask('Minha', ['assigneeId' => $this->owner->id]);
         boardTask('Do Bruno', ['assigneeId' => $colleague->id, 'dueOn' => '2026-10-01']);
-        boardTask('Do João', ['studentId' => $this->student->id]);
+        boardTask('Do João', ['clientId' => $this->client->id]);
 
         tasksPage(['responsavel' => 'eu'])->assertSee('Minha')->assertDontSee('Do Bruno');
         tasksPage(['atrasadas' => '1'])->assertSee('Do Bruno')->assertDontSee('Minha');
-        tasksPage(['aluno' => $this->student->ulid])->assertSee('Do João')->assertDontSee('Minha')->assertSeeHtml('data-test="task-student-filter"');
+        tasksPage(['aluno' => $this->client->ulid])->assertSee('Do João')->assertDontSee('Minha')->assertSeeHtml('data-test="task-client-filter"');
         tasksPage(['busca' => 'bruno'])->assertSee('Do Bruno')->assertDontSee('Do João');
     });
 
@@ -107,9 +107,9 @@ describe('the board', function () {
 });
 
 describe('the drawer', function () {
-    it('needs a title and a description, and creates the task about a student', function () {
+    it('needs a title and a description, and creates the task about a client', function () {
         Livewire::test('pages::tasks.task-drawer')
-            ->call('create', $this->student->ulid)
+            ->call('create', $this->client->ulid)
             ->assertSee('João Silva')
             ->call('save')
             ->assertHasErrors(['title' => 'required', 'description' => 'required'])
@@ -127,33 +127,33 @@ describe('the drawer', function () {
 
         $task = Task::query()->sole();
 
-        expect($task->only(['title', 'student_id', 'assignee_id']))->toBe(['title' => 'Pedir o laudo', 'student_id' => $this->student->id, 'assignee_id' => $this->owner->id])
+        expect($task->only(['title', 'client_id', 'assignee_id']))->toBe(['title' => 'Pedir o laudo', 'client_id' => $this->client->id, 'assignee_id' => $this->owner->id])
             ->and($task->priority)->toBe(TaskPriority::High)
             ->and($task->due_on->toDateString())->toBe('2026-10-17')
             ->and($task->recurrenceLabel())->toBe('Every week');
     });
 
-    it('offers students to link before anything is typed, then the phases', function () {
-        Student::factory()->assignedTo($this->owner)->create(['name' => 'Ana Beatriz']);
+    it('offers clients to link before anything is typed, then the phases', function () {
+        Client::factory()->assignedTo($this->owner)->create(['name' => 'Ana Beatriz']);
 
         Livewire::test('pages::tasks.task-drawer')
             ->call('create')
-            ->assertSeeHtml('data-test="task-student-field"')
+            ->assertSeeHtml('data-test="task-client-field"')
             ->assertSeeInOrder(['Ana Beatriz', 'Silva'])
-            ->call('pickStudent', $this->student->id)
+            ->call('pickClient', $this->client->id)
             ->assertSeeHtml('data-test="task-link"')
             ->assertSee('João Silva has no phase yet.');
     });
 
-    it('links a student by search, and edits, comments, attaches, completes and deletes', function () {
+    it('links a client by search, and edits, comments, attaches, completes and deletes', function () {
         $this->travelBack();
         $task = boardTask('Ligar');
 
         $drawer = Livewire::test('pages::tasks.task-drawer')
             ->call('open', $task->ulid)
-            ->set('studentSearch', 'joão')
+            ->set('clientSearch', 'joão')
             ->assertSee('João Silva')
-            ->call('pickStudent', $this->student->id)
+            ->call('pickClient', $this->client->id)
             ->set('title', 'Ligar para o João')
             ->call('save')
             ->assertHasNoErrors()
@@ -168,7 +168,7 @@ describe('the drawer', function () {
             ->call('toggleDone')
             ->assertSee('Commented');
 
-        expect($task->fresh()->only(['title', 'student_id']))->toBe(['title' => 'Ligar para o João', 'student_id' => $this->student->id])
+        expect($task->fresh()->only(['title', 'client_id']))->toBe(['title' => 'Ligar para o João', 'client_id' => $this->client->id])
             ->and($task->fresh()->status)->toBe(TaskStatus::Done)
             ->and($task->comments()->count())->toBe(1)
             ->and($task->attachments()->pluck('name')->all())->toBe(['ficha.pdf']);
@@ -180,20 +180,20 @@ describe('the drawer', function () {
     });
 });
 
-describe('the student', function () {
+describe('the client', function () {
     it('shows their open tasks in the follow-up, and starts a new one about them', function () {
-        boardTask('Ligar para o João', ['studentId' => $this->student->id]);
-        boardTask('Já feita', ['studentId' => $this->student->id, 'status' => 'done']);
+        boardTask('Ligar para o João', ['clientId' => $this->client->id]);
+        boardTask('Já feita', ['clientId' => $this->client->id, 'status' => 'done']);
         boardTask('De outro assunto');
 
-        Livewire::test('pages::students.tasks-panel', ['student' => $this->student])
+        Livewire::test('pages::clients.tasks-panel', ['client' => $this->client])
             ->assertSee('Ligar para o João')
             ->assertDontSee('Já feita')
             ->assertDontSee('De outro assunto')
-            ->assertSeeHtml('data-test="student-task-new"');
+            ->assertSeeHtml('data-test="client-task-new"');
 
-        $this->get(route('students.show', ['current_team' => $this->owner->currentTeam->slug, 'student' => $this->student->ulid]))
+        $this->get(route('clients.show', ['current_team' => $this->owner->currentTeam->slug, 'client' => $this->client->ulid]))
             ->assertOk()
-            ->assertSeeHtml('data-test="student-tasks"');
+            ->assertSeeHtml('data-test="client-tasks"');
     });
 });

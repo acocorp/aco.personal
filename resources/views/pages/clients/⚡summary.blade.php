@@ -1,0 +1,245 @@
+<?php
+
+use App\Actions\Clients\AddNote;
+use App\Actions\Clients\SummarizeFrequency;
+use App\Models\Program;
+use App\Models\Client;
+use App\Models\ClientNote;
+use App\Models\WorkoutSession;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
+use Livewire\Component;
+
+new class extends Component {
+    public const WEEKS = 8;
+
+    #[Locked]
+    public Client $client;
+
+    #[Locked]
+    public ?int $programId = null;
+
+    public string $note = '';
+
+    public function mount(Client $client, ?Program $program = null): void
+    {
+        $this->client = $client->loadMissing(['profileTemplate:id,name', 'responsible:id,name']);
+        $this->programId = $program?->id;
+    }
+
+    /**
+     * @return Collection<int, Program>
+     */
+    #[Computed]
+    public function programs(): Collection
+    {
+        return $this->client->programs()->withCount('workouts')->get();
+    }
+
+    /**
+     * @return Collection<int, WorkoutSession>
+     */
+    #[Computed]
+    public function sessions(): Collection
+    {
+        return $this->client->sessions()->limit(5)->get();
+    }
+
+    /**
+     * @return array{weeks: list<array{start: \Carbon\CarbonInterface, count: int}>, last30: int, attended: int, missed: int}
+     */
+    #[Computed]
+    public function frequency(): array
+    {
+        return app(SummarizeFrequency::class)->handle($this->client, self::WEEKS);
+    }
+
+    /**
+     * @return Collection<int, ClientNote>
+     */
+    #[Computed]
+    public function notes(): Collection
+    {
+        return $this->client->notes()->with('author:id,name')->limit(3)->get();
+    }
+
+    #[On('client-history-changed')]
+    public function refreshNotes(): void
+    {
+        $this->client->refresh();
+        unset($this->notes);
+    }
+
+    public function addNote(AddNote $addNote): void
+    {
+        Gate::authorize('update', $this->client);
+
+        $this->validate(['note' => ['required', 'string', 'max:2000']]);
+
+        $addNote->handle(Auth::user(), $this->client, $this->note);
+
+        $this->reset('note');
+        unset($this->notes);
+    }
+}; ?>
+
+@php
+    $frequency = $this->frequency;
+@endphp
+
+<div class="text-sm" data-test="client-summary">
+    <div class="flex items-center gap-3 pb-3">
+        <flux:avatar :name="$client->name" size="sm" />
+        <div class="min-w-0">
+            <a href="{{ route('clients.show', $client) }}" wire:navigate class="block truncate font-medium text-ink hover:underline focus-ring">{{ $client->name }}</a>
+            <div class="truncate text-xs text-ink-subtle">
+                <x-aco.meta :items="[$client->status->label(), $client->age() !== null ? trans_choice(':count year|:count years', $client->age()) : null]" />
+            </div>
+        </div>
+    </div>
+
+    @if ($goalSummary = $client->goalSummary())
+        <p class="pb-3 text-xs text-ink-muted"><span class="font-medium text-ink">{{ __('Goal') }}:</span> {{ $goalSummary }}</p>
+    @endif
+
+    <x-client.summary-section :title="__('Contacts')">
+        @if ($client->phone)
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="tel:{{ preg_replace('/[^\d+]/', '', $client->phone) }}" class="tabular-nums text-ink hover:underline focus-ring">{{ $client->phone }}</a>
+                @if ($whatsapp = $client->whatsappUrl())
+                    <flux:button size="xs" variant="ghost" icon="chat-bubble-left-right" :href="$whatsapp" target="_blank" rel="noopener">WhatsApp</flux:button>
+                @endif
+            </div>
+        @else
+            <p class="text-xs text-ink-subtle">{{ __('No contact yet.') }}</p>
+        @endif
+    </x-client.summary-section>
+
+    <x-client.summary-section :title="__('Phase history')" :count="$this->programs->count()">
+        <ul class="-mx-2 space-y-0.5" data-test="summary-phases">
+            @forelse ($this->programs as $program)
+                <li wire:key="summary-phase-{{ $program->ulid }}">
+                    <a
+                        href="{{ route('programs.show', ['client' => $client, 'program' => $program]) }}"
+                        wire:navigate
+                        @class([
+                            'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 transition-colors focus-ring',
+                            'bg-selected' => $program->id === $programId,
+                            'hover:bg-hover' => $program->id !== $programId,
+                        ])
+                        @if ($program->id === $programId) aria-current="page" @endif
+                    >
+                        <span class="min-w-0">
+                            <span class="block truncate font-medium text-ink">{{ $program->name }}</span>
+                            <span class="block text-xs tabular-nums text-ink-subtle">{{ $program->starts_on->format('d/m/y') }} – {{ $program->ends_on->format('d/m/y') }} · {{ trans_choice(':count workout|:count workouts', $program->workouts_count) }}</span>
+                        </span>
+                        <x-aco.status :value="$program->status()" />
+                    </a>
+                </li>
+            @empty
+                <li class="px-2 text-xs text-ink-subtle">{{ __('No programs yet.') }}</li>
+            @endforelse
+        </ul>
+    </x-client.summary-section>
+
+    <x-client.summary-section :title="__('Workout history')">
+        <ul class="space-y-1.5" data-test="summary-sessions">
+            @forelse ($this->sessions as $session)
+                <li wire:key="summary-session-{{ $session->ulid }}" class="flex items-center gap-2">
+                    <x-aco.status-icon :status="$session->status" />
+                    <span class="min-w-0 flex-1 truncate text-ink">{{ $session->workout_label }}</span>
+                    <span class="shrink-0 text-xs tabular-nums text-ink-subtle">
+                        {{ $session->performed_on->format('d/m') }}@if ($session->difficulty) · {{ $session->difficulty->value }}/5 @endif
+                    </span>
+                    <span class="sr-only">{{ $session->status->label() }}</span>
+                </li>
+            @empty
+                <li class="text-xs text-ink-subtle">{{ __('No workouts logged yet.') }}</li>
+            @endforelse
+        </ul>
+    </x-client.summary-section>
+
+    <x-client.summary-section :title="__('Frequency')">
+        <div class="space-y-3" data-test="summary-frequency">
+            <x-aco.bars
+                class="h-16"
+                :label="trans_choice(':count workout in the last 30 days.|:count workouts in the last 30 days.', $frequency['last30'])"
+                :bars="array_map(fn ($week) => [__('Week of :date', ['date' => $week['start']->format('d/m')]), $week['count']], $frequency['weeks'])"
+                :from="trans_choice(':count week ago|:count weeks ago', $this::WEEKS - 1)"
+                :to="__('This week')"
+            />
+            <p class="text-xs text-ink-muted">
+                {{ trans_choice(':count workout in the last 30 days.|:count workouts in the last 30 days.', $frequency['last30']) }}
+                @if ($frequency['attended'] + $frequency['missed'] > 0)
+                    <br>{{ __('Attendance: :attended of :total sessions (:rate%).', [
+                        'attended' => $frequency['attended'],
+                        'total' => $frequency['attended'] + $frequency['missed'],
+                        'rate' => (int) round($frequency['attended'] / ($frequency['attended'] + $frequency['missed']) * 100),
+                    ]) }}
+                @endif
+            </p>
+        </div>
+    </x-client.summary-section>
+
+    <x-client.summary-section :title="__('Restrictions')" :count="$client->restrictions->count()">
+        <ul class="space-y-2" data-test="summary-restrictions">
+            @forelse ($client->restrictions as $restriction)
+                <li wire:key="summary-restriction-{{ $restriction->id }}">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <x-aco.status :value="$restriction->severity" />
+                        <span class="font-medium text-ink">{{ $restriction->target_name }}</span>
+                    </div>
+                    @if ($restriction->note)
+                        <div class="mt-0.5 text-xs text-ink-subtle">{{ $restriction->note }}</div>
+                    @endif
+                </li>
+            @empty
+                <li class="text-xs text-ink-subtle">{{ __('No restrictions.') }}</li>
+            @endforelse
+        </ul>
+    </x-client.summary-section>
+
+    <x-client.summary-section :title="__('Profile')">
+        <div class="space-y-2">
+            <div class="text-xs text-ink-subtle">{{ $client->profileTemplate?->name ?? __('No profile applied.') }}</div>
+            @if ($client->tags->isNotEmpty())
+                <div class="flex flex-wrap gap-1">
+                    @foreach ($client->tags as $tag)
+                        <x-aco.badge wire:key="summary-tag-{{ $tag->id }}">{{ $tag->name }}</x-aco.badge>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+    </x-client.summary-section>
+
+    <x-client.summary-section :title="__('History and notes')" :last="true">
+        <div class="space-y-3">
+            @can('update', $client)
+                <form wire:submit="addNote" class="space-y-2">
+                    <flux:textarea wire:model="note" rows="2" :placeholder="$client->consent_at ? __('A note for the next time, e.g., prefers machines, knee sore on Mondays') : __('A note for the next time, e.g., prefers machines, trains before work')" data-test="summary-note" />
+                    @unless ($client->consent_at)
+                        <p class="text-2xs text-ink-subtle">{{ __('No health consent on record yet: leave injuries and health conditions out of the notes for now.') }}</p>
+                    @endunless
+                    <flux:button type="submit" size="xs" icon="plus">{{ __('Add note') }}</flux:button>
+                </form>
+            @endcan
+
+            <ul class="space-y-2.5" data-test="summary-notes">
+                @forelse ($this->notes as $note)
+                    <li wire:key="summary-note-{{ $note->id }}">
+                        <div class="text-2xs text-ink-subtle">{{ $note->created_at->format('d/m/Y') }}@if ($note->author) · {{ $note->author->name }}@endif</div>
+                        <div class="line-clamp-3 text-xs whitespace-pre-line text-ink">{{ $note->body }}</div>
+                    </li>
+                @empty
+                    <li class="text-xs text-ink-subtle">{{ __('Nothing recorded yet.') }}</li>
+                @endforelse
+            </ul>
+
+            <flux:link :href="route('clients.show', $client).'#historico'" wire:navigate class="text-xs">{{ __('See the full history') }}</flux:link>
+        </div>
+    </x-client.summary-section>
+</div>

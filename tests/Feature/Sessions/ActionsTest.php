@@ -12,9 +12,9 @@ use App\Enums\AppointmentStatus;
 use App\Enums\SessionDifficulty;
 use App\Enums\SessionStatus;
 use App\Enums\Weekday;
+use App\Models\Client;
 use App\Models\Program;
 use App\Models\SessionItemLog;
-use App\Models\Student;
 use App\Models\User;
 use App\Models\Workout;
 use App\Models\WorkoutSession;
@@ -31,22 +31,22 @@ beforeEach(function () {
     Carbon::setTestNow('2026-09-28 10:00');
     fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create());
-    $this->student = Student::factory()->assignedTo($this->owner)->create();
+    $this->client = Client::factory()->assignedTo($this->owner)->create();
 });
 
 afterEach(fn () => Carbon::setTestNow());
 
-function trainingProgram(Student $student, string $startsOn = '2026-09-01'): Program
+function trainingProgram(Client $client, string $startsOn = '2026-09-01'): Program
 {
-    return app(Create::class)->handle($student, ['name' => 'Hipertrofia', 'startsOn' => $startsOn, 'validity' => 'days', 'days' => 60]);
+    return app(Create::class)->handle($client, ['name' => 'Hipertrofia', 'startsOn' => $startsOn, 'validity' => 'days', 'days' => 60]);
 }
 
 /**
  * @param  array<string, ?float>  $loads
  */
-function logSession(Student $student, string $on, array $loads, ?Workout $workout = null): WorkoutSession
+function logSession(Client $client, string $on, array $loads, ?Workout $workout = null): WorkoutSession
 {
-    return app(Record::class)->handle(test()->owner, $student, $workout, [
+    return app(Record::class)->handle(test()->owner, $client, $workout, [
         'performedOn' => $on,
         'status' => 'done',
         'items' => collect($loads)->map(fn (?float $kg, string $key) => [
@@ -102,10 +102,10 @@ describe('rules', function () {
 
 describe('logging', function () {
     it('records the session with a snapshot of each exercise', function () {
-        $workout = app(AddWorkout::class)->handle(trainingProgram($this->student), 'Superiores');
+        $workout = app(AddWorkout::class)->handle(trainingProgram($this->client), 'Superiores');
         $item = app(AddWorkoutItem::class)->handle($workout, app(ExerciseCatalog::class)->find('api:lat-pulldown'));
 
-        $session = app(Record::class)->handle($this->owner, $this->student, $workout, [
+        $session = app(Record::class)->handle($this->owner, $this->client, $workout, [
             'performedOn' => '2026-09-28',
             'status' => 'partial',
             'difficulty' => 4,
@@ -131,7 +131,7 @@ describe('logging', function () {
     });
 
     it('keeps the feedback encrypted at rest and out of the activity log', function () {
-        app(Record::class)->handle($this->owner, $this->student, null, [
+        app(Record::class)->handle($this->owner, $this->client, null, [
             'performedOn' => '2026-09-28', 'status' => 'done', 'feedback' => 'Dor leve no ombro', 'items' => [],
         ]);
 
@@ -146,9 +146,9 @@ describe('logging', function () {
     });
 
     it('marks the linked appointment as done', function () {
-        $appointment = app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-28 07:00'), 60)->first();
+        $appointment = app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-28 07:00'), 60)->first();
 
-        app(Record::class)->handle($this->owner, $this->student, null, [
+        app(Record::class)->handle($this->owner, $this->client, null, [
             'performedOn' => '2026-09-28', 'status' => 'done', 'items' => [],
         ], $appointment);
 
@@ -158,12 +158,12 @@ describe('logging', function () {
 });
 
 describe('history', function () {
-    it('finds the last load lifted per exercise, ignoring skipped ones and other students', function () {
-        logSession($this->student, '2026-09-20', ['api:lat-pulldown' => 30.0, 'api:barbell-squat' => 50.0]);
-        logSession($this->student, '2026-09-24', ['api:lat-pulldown' => 32.5, 'api:barbell-squat' => null]);
-        logSession(Student::factory()->assignedTo($this->owner)->create(), '2026-09-27', ['api:lat-pulldown' => 80.0]);
+    it('finds the last load lifted per exercise, ignoring skipped ones and other clients', function () {
+        logSession($this->client, '2026-09-20', ['api:lat-pulldown' => 30.0, 'api:barbell-squat' => 50.0]);
+        logSession($this->client, '2026-09-24', ['api:lat-pulldown' => 32.5, 'api:barbell-squat' => null]);
+        logSession(Client::factory()->assignedTo($this->owner)->create(), '2026-09-27', ['api:lat-pulldown' => 80.0]);
 
-        $last = app(FindLastPerformances::class)->handle($this->student, ['api:lat-pulldown', 'api:barbell-squat', 'api:leg-extensions']);
+        $last = app(FindLastPerformances::class)->handle($this->client, ['api:lat-pulldown', 'api:barbell-squat', 'api:leg-extensions']);
 
         expect($last->keys()->sort()->values()->all())->toBe(['api:barbell-squat', 'api:lat-pulldown'])
             ->and($last['api:lat-pulldown']->load_kg)->toBe('32.50')
@@ -172,20 +172,20 @@ describe('history', function () {
     });
 
     it('suggests the workout after the last one logged, wrapping around', function () {
-        $program = trainingProgram($this->student);
+        $program = trainingProgram($this->client);
         [$a, $b, $c] = collect(['A', 'B', 'C'])->map(fn (string $name) => app(AddWorkout::class)->handle($program, $name))->all();
 
         expect(app(SuggestWorkout::class)->handle($program)->is($a))->toBeTrue();
 
-        logSession($this->student, '2026-09-21', [], $a);
+        logSession($this->client, '2026-09-21', [], $a);
         expect(app(SuggestWorkout::class)->handle($program)->is($b))->toBeTrue();
 
-        logSession($this->student, '2026-09-23', [], $c);
+        logSession($this->client, '2026-09-23', [], $c);
         expect(app(SuggestWorkout::class)->handle($program)->is($a))->toBeTrue();
     });
 
     it('suggests the workout planned for the day before the rotation', function () {
-        $program = trainingProgram($this->student);
+        $program = trainingProgram($this->client);
         $upper = app(AddWorkout::class)->handle($program, 'Superiores', [Weekday::Monday, Weekday::Saturday]);
         $legs = app(AddWorkout::class)->handle($program, 'Pernas', [Weekday::Wednesday]);
 
@@ -196,14 +196,14 @@ describe('history', function () {
     });
 
     it('trains with the latest program already started, else the next one scheduled', function () {
-        $scheduled = trainingProgram($this->student, '2026-10-10');
+        $scheduled = trainingProgram($this->client, '2026-10-10');
 
-        expect($this->student->currentProgram()?->is($scheduled))->toBeTrue();
+        expect($this->client->currentProgram()?->is($scheduled))->toBeTrue();
 
-        $old = trainingProgram($this->student, '2026-07-01');
-        $current = trainingProgram($this->student, '2026-09-01');
+        $old = trainingProgram($this->client, '2026-07-01');
+        $current = trainingProgram($this->client, '2026-09-01');
 
-        expect($this->student->currentProgram()?->is($current))->toBeTrue()
-            ->and($this->student->currentProgram(Carbon::parse('2026-08-01'))?->is($old))->toBeTrue();
+        expect($this->client->currentProgram()?->is($current))->toBeTrue()
+            ->and($this->client->currentProgram(Carbon::parse('2026-08-01'))?->is($old))->toBeTrue();
     });
 });

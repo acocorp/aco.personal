@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\Students\GiveConsentThroughLink;
+use App\Actions\Clients\GiveConsentThroughLink;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -10,7 +10,7 @@ new class extends Component {
     public string $token = '';
 
     #[Locked]
-    public string $studentName = '';
+    public string $clientName = '';
 
     #[Locked]
     public string $trainerName = '';
@@ -25,14 +25,14 @@ new class extends Component {
 
     public function mount(string $token): void
     {
-        $student = GiveConsentThroughLink::studentFor($token);
-        abort_if($student === null, 404);
+        $client = GiveConsentThroughLink::clientFor($token);
+        abort_if($client === null, 404);
 
         $this->token = $token;
-        $this->studentName = $student->name;
-        $this->trainerName = (string) $student->responsible()->value('name');
-        $this->minor = $student->isMinor();
-        $this->state = $student->consent_at === null ? 'open' : 'sent';
+        $this->clientName = $client->name;
+        $this->trainerName = (string) $client->responsible()->value('name');
+        $this->minor = $client->isMinor();
+        $this->state = $client->consent_at === null ? 'open' : 'sent';
     }
 
     public function save(GiveConsentThroughLink $giveConsent): void
@@ -47,9 +47,9 @@ new class extends Component {
             'consent.accepted' => __('Tick the authorization to send it.'),
         ]);
 
-        $student = $giveConsent->handle($this->token);
+        $client = $giveConsent->handle($this->token);
 
-        $this->state = $student === null ? 'closed' : 'sent';
+        $this->state = $client === null ? 'closed' : 'sent';
     }
 
     public function render()
@@ -61,7 +61,7 @@ new class extends Component {
 }; ?>
 
 @php
-    $firstName = Str::before(Str::squish($studentName), ' ') ?: $studentName;
+    $firstName = Str::before(Str::squish($clientName), ' ') ?: $clientName;
     $trainer = $trainerName !== '' ? $trainerName : __('your personal trainer');
 @endphp
 
@@ -91,7 +91,7 @@ new class extends Component {
                 <flux:checkbox
                     wire:model="consent"
                     :label="$minor
-                        ? __('I am the legal guardian and I authorize :trainer to record the student\'s health information', ['trainer' => $trainer])
+                        ? __('I am the legal guardian and I authorize :trainer to record the client\'s health information', ['trainer' => $trainer])
                         : __('I authorize :trainer to record my health information', ['trainer' => $trainer])"
                     :description="__('Health information is sensitive (LGPD): it is only kept with this authorization, which you can withdraw whenever you want.')"
                     data-test="consent-checkbox"

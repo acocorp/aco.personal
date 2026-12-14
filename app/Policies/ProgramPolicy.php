@@ -10,12 +10,12 @@ class ProgramPolicy
 {
     public function view(User $user, Program $program): bool
     {
-        return $program->student !== null && Gate::forUser($user)->allows('view', $program->student);
+        return $program->client !== null && Gate::forUser($user)->allows('view', $program->client);
     }
 
     public function update(User $user, Program $program): bool
     {
-        return $program->student !== null && Gate::forUser($user)->allows('update', $program->student);
+        return $program->client !== null && Gate::forUser($user)->allows('update', $program->client);
     }
 
     public function delete(User $user, Program $program): bool

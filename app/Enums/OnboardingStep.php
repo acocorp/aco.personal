@@ -9,7 +9,7 @@ enum OnboardingStep: string
     case TwoFactor = 'two-factor';
     case Recovery = 'recovery';
     case Team = 'team';
-    case Student = 'student';
+    case Client = 'client';
 
     public static function current(User $user): ?self
     {
@@ -28,7 +28,7 @@ enum OnboardingStep: string
             self::TwoFactor => $user->hasEnabledTwoFactorAuthentication(),
             self::Recovery => $user->recovery_saved_at !== null,
             self::Team => $user->currentTeam !== null,
-            self::Student => $user->onboarded_at !== null,
+            self::Client => $user->onboarded_at !== null,
         };
     }
 

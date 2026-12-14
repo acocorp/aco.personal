@@ -101,7 +101,7 @@ new class extends Component {
                             'left' => $link->expires_at->diffForHumans(['parts' => 1]),
                         ]) }}
                     </p>
-                    <p class="text-sm text-ink-muted">{{ __('Anyone with the link sees it without logging in. Students and the team never show.') }}</p>
+                    <p class="text-sm text-ink-muted">{{ __('Anyone with the link sees it without logging in. Clients and the team never show.') }}</p>
 
                     <x-aco.form-actions>
                         <flux:modal.close>
@@ -120,7 +120,7 @@ new class extends Component {
 
                     <ul class="list-inside list-disc space-y-1 text-sm text-ink-muted">
                         <li>{{ __('Shows the workouts, exercises and prescription.') }}</li>
-                        <li>{{ __('Never shows students, the team or history.') }}</li>
+                        <li>{{ __('Never shows clients, the team or history.') }}</li>
                         <li>{{ __('Opens for 24 hours, then stops working on its own.') }}</li>
                     </ul>
 

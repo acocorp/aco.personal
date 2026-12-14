@@ -9,7 +9,7 @@ use App\Enums\SessionStatus;
 use App\Models\Appointment;
 use App\Models\Program;
 use App\Models\SessionItemLog;
-use App\Models\Student;
+use App\Models\Client;
 use App\Models\Workout;
 use App\Models\WorkoutItem;
 use Flux\Flux;
@@ -26,7 +26,7 @@ new class extends Component {
     public const FREE = 0;
 
     #[Locked]
-    public Student $student;
+    public Client $client;
 
     #[Locked]
     public ?Program $program = null;
@@ -45,19 +45,19 @@ new class extends Component {
 
     public string $feedback = '';
 
-    public function mount(Student $student): void
+    public function mount(Client $client): void
     {
-        Gate::authorize('update', $student);
+        Gate::authorize('update', $client);
 
-        $this->student = $student;
+        $this->client = $client;
         $this->performedOn = now()->toDateString();
 
         if ($ulid = request()->query('agenda')) {
-            $appointment = $student->appointments()->where('ulid', $ulid)->first();
+            $appointment = $client->appointments()->where('ulid', $ulid)->first();
             abort_if($appointment === null, 404);
 
             if ($appointment->session()->exists()) {
-                $this->redirectRoute('students.show', $student, navigate: true);
+                $this->redirectRoute('clients.show', $client, navigate: true);
 
                 return;
             }
@@ -67,10 +67,10 @@ new class extends Component {
         }
 
         $requested = request()->query('treino')
-            ? Workout::whereKey((int) request()->query('treino'))->whereHas('program', fn ($query) => $query->where('student_id', $student->id))->first()
+            ? Workout::whereKey((int) request()->query('treino'))->whereHas('program', fn ($query) => $query->where('client_id', $client->id))->first()
             : null;
 
-        $this->program = $requested?->program ?? $student->currentProgram(Date::parse($this->performedOn));
+        $this->program = $requested?->program ?? $client->currentProgram(Date::parse($this->performedOn));
         $workout = $requested ?? ($this->program ? app(SuggestWorkout::class)->handle($this->program, Date::parse($this->performedOn)) : null);
 
         $this->workoutId = $workout?->id ?? self::FREE;
@@ -107,13 +107,13 @@ new class extends Component {
     #[Computed]
     public function lastPerformances(): Collection
     {
-        return app(FindLastPerformances::class)->handle($this->student, $this->plan->pluck('exercise_key')->unique()->values()->all());
+        return app(FindLastPerformances::class)->handle($this->client, $this->plan->pluck('exercise_key')->unique()->values()->all());
     }
 
     #[Computed]
     public function appointment(): ?Appointment
     {
-        return $this->appointmentUlid ? $this->student->appointments()->where('ulid', $this->appointmentUlid)->first() : null;
+        return $this->appointmentUlid ? $this->client->appointments()->where('ulid', $this->appointmentUlid)->first() : null;
     }
 
     #[Computed]
@@ -129,7 +129,7 @@ new class extends Component {
 
     public function save(Record $log): void
     {
-        Gate::authorize('update', $this->student);
+        Gate::authorize('update', $this->client);
 
         $this->validate([
             'workoutId' => ['required', 'integer', Rule::in([self::FREE, ...$this->workouts->pluck('id')->all()])],
@@ -171,7 +171,7 @@ new class extends Component {
             ->values()
             ->all();
 
-        $log->handle(Auth::user(), $this->student, $this->workout, [
+        $log->handle(Auth::user(), $this->client, $this->workout, [
             'performedOn' => $this->performedOn,
             'status' => SessionStatus::fromCounts(collect($items)->where('done', true)->count(), count($items))->value,
             'difficulty' => $this->difficulty,
@@ -183,12 +183,12 @@ new class extends Component {
 
         $appointment
             ? $this->redirectRoute('agenda.index', ['data' => $appointment->starts_at->toDateString()], navigate: true)
-            : $this->redirectRoute('students.show', $this->student, navigate: true);
+            : $this->redirectRoute('clients.show', $this->client, navigate: true);
     }
 
     public function render()
     {
-        return $this->view()->title(__('Log workout for :name', ['name' => $this->student->name]));
+        return $this->view()->title(__('Log workout for :name', ['name' => $this->client->name]));
     }
 
     private function fillItems(): void
@@ -214,9 +214,9 @@ new class extends Component {
 
 <x-aco.page width="form" :title="__('Log workout')" :description="$program ? __('Program :name', ['name' => $program->name]) : __('No program yet: log a free workout with how it went.')">
     <x-slot:context>
-        <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="text-sm">{{ __('Students') }}</flux:link>
+        <flux:link :href="route('clients.index')" wire:navigate variant="subtle" class="text-sm">{{ __('Clients') }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5" />
-        <flux:link :href="route('students.show', $student)" wire:navigate variant="subtle" class="truncate text-sm">{{ $student->name }}</flux:link>
+        <flux:link :href="route('clients.show', $client)" wire:navigate variant="subtle" class="truncate text-sm">{{ $client->name }}</flux:link>
     </x-slot:context>
 
     <form wire:submit="save" class="space-y-8">
@@ -305,7 +305,7 @@ new class extends Component {
         <x-aco.section :title="__('How it went')">
             <flux:field>
                 <flux:label>{{ __('Effort') }}</flux:label>
-                <flux:description>{{ __('How hard the session felt to the student.') }}</flux:description>
+                <flux:description>{{ __('How hard the session felt to the client.') }}</flux:description>
                 <div class="flex flex-wrap items-center gap-3">
                     <x-aco.segmented
                         wire:model.live="difficulty"
@@ -331,7 +331,7 @@ new class extends Component {
         </x-aco.section>
 
         <x-aco.form-actions divided>
-            <flux:button variant="ghost" :href="route('students.show', $student)" wire:navigate>{{ __('Cancel') }}</flux:button>
+            <flux:button variant="ghost" :href="route('clients.show', $client)" wire:navigate>{{ __('Cancel') }}</flux:button>
             <flux:button variant="primary" type="submit" data-test="session-save">{{ __('Save workout') }}</flux:button>
         </x-aco.form-actions>
     </form>

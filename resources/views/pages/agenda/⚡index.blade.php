@@ -11,7 +11,7 @@ use App\Livewire\Concerns\InteractsWithTrainers;
 use App\Livewire\Concerns\MarksAppointments;
 use App\Models\Appointment;
 use App\Models\Program;
-use App\Models\Student;
+use App\Models\Client;
 use Carbon\CarbonInterface;
 use Flux\Flux;
 use Illuminate\Support\Collection;
@@ -72,8 +72,8 @@ new #[Title('Agenda')] class extends Component {
         $this->to = $this->parseDay($this->to ?: now()->addDays(30)->toDateString())->toDateString();
         $this->layers = $this->layers === [] ? AgendaLayer::values() : $this->layers;
 
-        if (($ulid = request()->query('aluno')) && Student::visibleTo(Auth::user())->where('ulid', $ulid)->exists()) {
-            $this->dispatch('new-appointment', student: (string) $ulid);
+        if (($ulid = request()->query('aluno')) && Client::visibleTo(Auth::user())->where('ulid', $ulid)->exists()) {
+            $this->dispatch('new-appointment', client: (string) $ulid);
         }
 
         if (($ulid = request()->query('atendimento')) && Appointment::visibleTo(Auth::user())->where('ulid', $ulid)->exists()) {
@@ -145,7 +145,7 @@ new #[Title('Agenda')] class extends Component {
     #[Computed]
     public function showsTrainers(): bool
     {
-        return $this->managesStudents && $this->trainers->count() > 1;
+        return $this->managesClients && $this->trainers->count() > 1;
     }
 
     /**
@@ -213,7 +213,7 @@ new #[Title('Agenda')] class extends Component {
     public function selected(): ?Appointment
     {
         return $this->selectedUlid
-            ? Appointment::visibleTo(Auth::user())->with(['student', 'session:id,appointment_id,workout_label,status'])->where('ulid', $this->selectedUlid)->first()
+            ? Appointment::visibleTo(Auth::user())->with(['client', 'session:id,appointment_id,workout_label,status'])->where('ulid', $this->selectedUlid)->first()
             : null;
     }
 
@@ -259,13 +259,13 @@ new #[Title('Agenda')] class extends Component {
 
     public function renewPhase(string $ulid, Renew $renew): void
     {
-        $program = Program::query()->with('student')->where('ulid', $ulid)->firstOrFail();
+        $program = Program::query()->with('client')->where('ulid', $ulid)->firstOrFail();
         Gate::authorize('update', $program);
 
         $renewal = $renew->handle($program, author: Auth::user());
 
         Flux::toast(variant: 'success', text: __(':name: phase cloned, starting :date.', [
-            'name' => $program->student?->name,
+            'name' => $program->client?->name,
             'date' => $renewal->starts_on->format('d/m/Y'),
         ]));
 
@@ -348,7 +348,7 @@ new #[Title('Agenda')] class extends Component {
 
     private function trainerScope(): ?int
     {
-        return $this->managesStudents ? $this->trainerFilter : null;
+        return $this->managesClients ? $this->trainerFilter : null;
     }
 
     private function shift(int $direction): void
@@ -414,7 +414,7 @@ new #[Title('Agenda')] class extends Component {
                         @endphp
                         <li wire:key="renew-{{ $program->ulid }}" class="flex flex-wrap items-center justify-between gap-2 py-1.5" data-test="agenda-renewal">
                             <span class="min-w-0">
-                                <span class="font-medium text-ink">{{ $program->student?->name }}</span>
+                                <span class="font-medium text-ink">{{ $program->client?->name }}</span>
                                 <span>· {{ $program->name }} ·</span>
                                 <span @class(['font-medium', 'text-danger' => $daysLeft < 0, 'text-warning' => $daysLeft >= 0])>
                                     {{ match (true) {
@@ -425,9 +425,9 @@ new #[Title('Agenda')] class extends Component {
                                 </span>
                             </span>
                             <span class="flex gap-1">
-                                <flux:button size="xs" variant="ghost" :href="route('programs.show', ['student' => $program->student, 'program' => $program])" wire:navigate>{{ __('See phase') }}</flux:button>
+                                <flux:button size="xs" variant="ghost" :href="route('programs.show', ['client' => $program->client, 'program' => $program])" wire:navigate>{{ __('See phase') }}</flux:button>
                                 @can('update', $program)
-                                    <flux:button size="xs" icon="document-duplicate" wire:click="renewPhase('{{ $program->ulid }}')" wire:aco-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $program->student?->name]) }}" data-confirm-label="{{ __('Clone') }}" data-test="agenda-renew">{{ __('Clone') }}</flux:button>
+                                    <flux:button size="xs" icon="document-duplicate" wire:click="renewPhase('{{ $program->ulid }}')" wire:aco-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $program->client?->name]) }}" data-confirm-label="{{ __('Clone') }}" data-test="agenda-renew">{{ __('Clone') }}</flux:button>
                                 @endcan
                             </span>
                         </li>
@@ -495,7 +495,7 @@ new #[Title('Agenda')] class extends Component {
     <x-aco.drawer name="appointment" size="sm">
         @if ($appointment = $this->selected)
             <x-slot:heading>
-                <h2 class="headline text-2xl leading-7 text-ink">{{ $appointment->student?->name }}</h2>
+                <h2 class="headline text-2xl leading-7 text-ink">{{ $appointment->client?->name }}</h2>
                 <p class="mt-0.5 text-sm text-ink-muted first-letter:uppercase">
                     {{ $appointment->starts_at->translatedFormat('l, d/m') }} · <span class="tabular-nums">{{ $appointment->starts_at->format('H:i') }}–{{ $appointment->ends_at->format('H:i') }}</span>
                 </p>
@@ -531,7 +531,7 @@ new #[Title('Agenda')] class extends Component {
                     </div>
                 @elseif ($appointment->status !== App\Enums\AppointmentStatus::Canceled && $appointment->starts_at->lte(now()->endOfDay()))
                     @can('update', $appointment)
-                        <flux:button icon="clipboard-document-check" variant="primary" class="w-full" :href="route('sessions.create', ['student' => $appointment->student, 'agenda' => $appointment->ulid])" wire:navigate data-test="appointment-log">
+                        <flux:button icon="clipboard-document-check" variant="primary" class="w-full" :href="route('sessions.create', ['client' => $appointment->client, 'agenda' => $appointment->ulid])" wire:navigate data-test="appointment-log">
                             {{ __('Log workout') }}
                         </flux:button>
                     @endcan
@@ -544,8 +544,8 @@ new #[Title('Agenda')] class extends Component {
                     </div>
                 </form>
 
-                @if ($appointment->student)
-                    <flux:button size="sm" variant="ghost" icon="user" icon:trailing="arrow-right" :href="route('students.show', $appointment->student)" wire:navigate class="-ms-2">{{ __('Open student') }}</flux:button>
+                @if ($appointment->client)
+                    <flux:button size="sm" variant="ghost" icon="user" icon:trailing="arrow-right" :href="route('clients.show', $appointment->client)" wire:navigate class="-ms-2">{{ __('Open client') }}</flux:button>
                 @endif
             </div>
 

@@ -6,9 +6,9 @@ use App\Actions\Programs\Create;
 use App\Actions\ProgramTemplates\Apply;
 use App\Enums\TeamRole;
 use App\Enums\Weekday;
+use App\Models\Client;
 use App\Models\Program;
 use App\Models\ProgramTemplate;
-use App\Models\Student;
 use App\Models\User;
 use App\Models\Workout;
 use App\Services\ExerciseCatalog;
@@ -21,7 +21,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create(['name' => 'Ana Personal']));
-    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'João Silva']);
+    $this->client = Client::factory()->assignedTo($this->owner)->create(['name' => 'João Silva']);
 });
 
 function templateTeamMember(User $owner, TeamRole $role = TeamRole::Member): User
@@ -267,11 +267,11 @@ describe('editor', function () {
             ->notes->toBe('Descida lenta');
     });
 
-    it('keeps template workouts out of every student screen', function () {
+    it('keeps template workouts out of every client screen', function () {
         hypertrophyTemplate($this->owner);
 
         expect(Workout::query()->awaitingExercises()->count())->toBe(0)
-            ->and($this->student->currentProgram())->toBeNull();
+            ->and($this->client->currentProgram())->toBeNull();
 
         $this->get(route('dashboard', ['current_team' => $this->owner->currentTeam->slug]))->assertOk()->assertDontSee('Costas + Pernas');
     });
@@ -295,7 +295,7 @@ describe('editor', function () {
 
     it('deletes a schedule and leaves the phases created from it alone', function () {
         $template = hypertrophyTemplate($this->owner);
-        $program = app(Apply::class)->handle($template, $this->student, now()->toDateString(), now()->addDays(55)->toDateString());
+        $program = app(Apply::class)->handle($template, $this->client, now()->toDateString(), now()->addDays(55)->toDateString());
 
         templatePage($template)->call('delete')->assertRedirect();
 
@@ -305,7 +305,7 @@ describe('editor', function () {
     });
 });
 
-describe('applying to a student', function () {
+describe('applying to a client', function () {
     it('creates a new phase with a copy of every workout and exercise', function () {
         $template = hypertrophyTemplate($this->owner);
 
@@ -315,18 +315,18 @@ describe('applying to a student', function () {
             ->assertSet('durationUnit', 'weeks')
             ->assertSet('endsOn', '')
             ->call('apply')
-            ->assertHasErrors(['studentUlid'])
-            ->set('studentSearch', 'joão')
+            ->assertHasErrors(['clientUlid'])
+            ->set('clientSearch', 'joão')
             ->assertSee('João Silva')
-            ->call('pickStudent', $this->student->ulid)
-            ->assertSeeHtml('data-test="apply-student"')
+            ->call('pickClient', $this->client->ulid)
+            ->assertSeeHtml('data-test="apply-client"')
             ->set('startsOn', '2026-10-05')
             ->set('durationAmount', 8)
             ->call('apply')
             ->assertHasNoErrors()
             ->assertRedirect();
 
-        $program = $this->student->programs()->sole();
+        $program = $this->client->programs()->sole();
         $workouts = $program->workouts()->with('items')->get();
 
         expect($program->name)->toBe('Hipertrofia · Iniciante')
@@ -343,7 +343,7 @@ describe('applying to a student', function () {
 
     it('lets the phase change without touching the template, and the other way round', function () {
         $template = hypertrophyTemplate($this->owner);
-        $program = app(Apply::class)->handle($template, $this->student, now()->toDateString(), now()->addDays(55)->toDateString());
+        $program = app(Apply::class)->handle($template, $this->client, now()->toDateString(), now()->addDays(55)->toDateString());
 
         $phaseItem = $program->workouts()->first()->items()->first();
         Livewire::test('pages::programs.workout-item', ['item' => $phaseItem])
@@ -351,7 +351,7 @@ describe('applying to a student', function () {
             ->set('reps', '6')
             ->set('notes', 'Só para o João');
         $phaseWorkout = $program->workouts()->first();
-        Livewire::test('pages::workouts.show', ['student' => $this->student, 'program' => $program, 'workout' => $phaseWorkout])
+        Livewire::test('pages::workouts.show', ['client' => $this->client, 'program' => $program, 'workout' => $phaseWorkout])
             ->call('addExercise', 'api:stiff-legged-deadlift')
             ->call('moveItem', $phaseWorkout->items()->get()->last()->id, 0);
 
@@ -367,15 +367,15 @@ describe('applying to a student', function () {
         expect($program->workouts()->first()->name)->toBe('Costas + Pernas');
     });
 
-    it('only offers the personal’s own active students', function () {
+    it('only offers the personal’s own active clients', function () {
         $template = hypertrophyTemplate($this->owner);
         $other = User::factory()->create();
-        $foreign = Student::factory()->assignedTo($other)->create(['name' => 'De outro time']);
+        $foreign = Client::factory()->assignedTo($other)->create(['name' => 'De outro time']);
 
         templatePage($template)
             ->call('startApply')
             ->assertDontSee('De outro time')
-            ->call('pickStudent', $foreign->ulid)
+            ->call('pickClient', $foreign->ulid)
             ->assertNotFound();
 
         expect(fn () => app(Apply::class)->handle($template, $foreign, now()->toDateString(), now()->addDays(27)->toDateString()))
@@ -385,7 +385,7 @@ describe('applying to a student', function () {
     it('counts the duration in days, weeks or months', function (string $unit, int $amount, string $endsOn) {
         templatePage(hypertrophyTemplate($this->owner))
             ->call('startApply')
-            ->call('pickStudent', $this->student->ulid)
+            ->call('pickClient', $this->client->ulid)
             ->set('startsOn', '2026-09-28')
             ->set('durationUnit', $unit)
             ->set('durationAmount', $amount)
@@ -393,26 +393,26 @@ describe('applying to a student', function () {
             ->call('apply')
             ->assertHasNoErrors();
 
-        expect($this->student->programs()->sole()->ends_on->toDateString())->toBe($endsOn);
+        expect($this->client->programs()->sole()->ends_on->toDateString())->toBe($endsOn);
     })->with([
         'days' => ['days', 10, '2026-10-07'],
         'weeks' => ['weeks', 4, '2026-10-25'],
         'months' => ['months', 2, '2026-11-27'],
     ]);
 
-    it('starts after the student\'s phase on, and keeps who applied it and from where', function () {
+    it('starts after the client\'s phase on, and keeps who applied it and from where', function () {
         $this->travelTo(Carbon::parse('2026-10-15 09:00'));
-        app(Create::class)->handle($this->student, ['name' => 'Adaptação', 'startsOn' => '2026-10-01', 'validity' => 'days', 'days' => 30]);
+        app(Create::class)->handle($this->client, ['name' => 'Adaptação', 'startsOn' => '2026-10-01', 'validity' => 'days', 'days' => 30]);
         $template = hypertrophyTemplate($this->owner);
 
         templatePage($template)
             ->call('startApply')
-            ->call('pickStudent', $this->student->ulid)
+            ->call('pickClient', $this->client->ulid)
             ->assertSet('startsOn', '2026-10-31')
             ->call('apply')
             ->assertHasNoErrors();
 
-        $program = $this->student->programs()->where('program_template_id', $template->id)->sole();
+        $program = $this->client->programs()->where('program_template_id', $template->id)->sole();
 
         expect($program->starts_on->toDateString())->toBe('2026-10-31')
             ->and($program->user_id)->toBe($this->owner->id)
@@ -426,7 +426,7 @@ describe('applying to a student', function () {
     it('takes an end date instead, starting from the end the duration gave', function () {
         templatePage(hypertrophyTemplate($this->owner))
             ->call('startApply')
-            ->call('pickStudent', $this->student->ulid)
+            ->call('pickClient', $this->client->ulid)
             ->set('startsOn', '2026-09-28')
             ->set('durationAmount', 4)
             ->set('durationUnit', 'date')
@@ -437,7 +437,7 @@ describe('applying to a student', function () {
             ->call('apply')
             ->assertHasNoErrors();
 
-        expect($this->student->programs()->sole()->ends_on->toDateString())->toBe('2026-12-15');
+        expect($this->client->programs()->sole()->ends_on->toDateString())->toBe('2026-12-15');
     });
 
     it('keeps the period when switching units', function () {
@@ -459,7 +459,7 @@ describe('applying to a student', function () {
     it('refuses a missing end, one before the start, or a phase over a year', function () {
         $page = templatePage(hypertrophyTemplate($this->owner))
             ->call('startApply')
-            ->call('pickStudent', $this->student->ulid)
+            ->call('pickClient', $this->client->ulid)
             ->set('startsOn', '2026-09-28')
             ->set('durationUnit', 'date');
 
@@ -470,14 +470,14 @@ describe('applying to a student', function () {
             ->assertHasErrors(['durationAmount' => 'max'])
             ->assertHasNoErrors('endsOn');
 
-        expect($this->student->programs()->count())->toBe(0);
+        expect($this->client->programs()->count())->toBe(0);
     });
 });
 
 describe('activation map', function () {
-    it('shows on a template workout and on the student’s workout made from it', function () {
+    it('shows on a template workout and on the client’s workout made from it', function () {
         $template = hypertrophyTemplate($this->owner);
-        $program = app(Apply::class)->handle($template, $this->student, now()->toDateString(), now()->addDays(55)->toDateString());
+        $program = app(Apply::class)->handle($template, $this->client, now()->toDateString(), now()->addDays(55)->toDateString());
         $phaseWorkout = $program->workouts()->first();
 
         templateWorkoutPage($template->workouts()->first())
@@ -485,7 +485,7 @@ describe('activation map', function () {
             ->assertSeeHtml('--m-lats:var(--am-1)')
             ->assertSeeHtml('--m-quads:var(--am-1)');
 
-        Livewire::test('pages::workouts.show', ['student' => $this->student, 'program' => $program, 'workout' => $phaseWorkout])
+        Livewire::test('pages::workouts.show', ['client' => $this->client, 'program' => $program, 'workout' => $phaseWorkout])
             ->assertSeeHtml('data-test="activation-map"')
             ->assertSeeHtml('--m-lats:var(--am-1)')
             ->call('addExercise', 'api:barbell-squat')
@@ -519,7 +519,7 @@ describe('permissions', function () {
     it('lets any member browse, apply and duplicate, but only the author or an admin edit', function () {
         $template = hypertrophyTemplate($this->owner);
         $member = templateTeamMember($this->owner);
-        $ownStudent = Student::factory()->assignedTo($member)->create(['name' => 'Aluno do membro']);
+        $ownClient = Client::factory()->assignedTo($member)->create(['name' => 'Aluno do membro']);
 
         $this->actingAs($member);
 
@@ -538,11 +538,11 @@ describe('permissions', function () {
 
         templatePage($template)
             ->call('startApply')
-            ->call('pickStudent', $ownStudent->ulid)
+            ->call('pickClient', $ownClient->ulid)
             ->call('apply')
             ->assertHasNoErrors();
 
-        expect($ownStudent->programs()->count())->toBe(1);
+        expect($ownClient->programs()->count())->toBe(1);
 
         templatePage($template)->call('duplicate')->assertRedirect();
         $copy = ProgramTemplate::where('user_id', $member->id)->sole();
@@ -560,13 +560,13 @@ describe('permissions', function () {
         expect($template->fresh()->name)->toBe('Pelo admin');
     });
 
-    it('does not apply to a student the member cannot edit', function () {
+    it('does not apply to a client the member cannot edit', function () {
         $template = hypertrophyTemplate($this->owner);
         $member = templateTeamMember($this->owner);
 
         $this->actingAs($member);
 
-        templatePage($template)->call('startApply')->assertDontSee('João Silva')->call('pickStudent', $this->student->ulid)->assertNotFound();
+        templatePage($template)->call('startApply')->assertDontSee('João Silva')->call('pickClient', $this->client->ulid)->assertNotFound();
 
         expect(Program::count())->toBe(0);
     });

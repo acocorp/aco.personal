@@ -6,7 +6,7 @@ use App\Models;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
-class Signup extends Student
+class Signup extends Client
 {
     public string $injuries = '';
 
@@ -26,7 +26,7 @@ class Signup extends Student
             'injuries' => ['required', Rule::in(['no', 'yes'])],
             'consent' => ['accepted'],
             'health' => [Rule::requiredIf($this->injuries === 'yes'), 'nullable', 'string', 'max:2000'],
-            'password' => ['required', 'string', Password::min(Models\Student::PASSWORD_MIN_LENGTH)],
+            'password' => ['required', 'string', Password::min(Models\Client::PASSWORD_MIN_LENGTH)],
         ];
     }
 

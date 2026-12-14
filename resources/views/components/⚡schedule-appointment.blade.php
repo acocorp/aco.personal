@@ -2,9 +2,9 @@
 
 use App\Actions\Appointments\FindOverlaps;
 use App\Actions\Appointments\Schedule;
-use App\Enums\StudentStatus;
+use App\Enums\ClientStatus;
 use App\Models\Appointment;
-use App\Models\Student;
+use App\Models\Client;
 use Flux\Flux;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -17,10 +17,10 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 
 new class extends Component {
-    public ?int $studentId = null;
+    public ?int $clientId = null;
 
     #[Locked]
-    public bool $studentFixed = false;
+    public bool $clientFixed = false;
 
     public string $date = '';
 
@@ -34,44 +34,44 @@ new class extends Component {
 
     public string $notes = '';
 
-    /** @var list<array{when: string, student: string}> */
+    /** @var list<array{when: string, client: string}> */
     public array $overlaps = [];
 
     #[On('new-appointment')]
-    public function start(?string $date = null, ?string $time = null, ?string $student = null): void
+    public function start(?string $date = null, ?string $time = null, ?string $client = null): void
     {
         $this->reset('notes', 'overlaps', 'repeat');
         $this->resetValidation();
-        $this->studentId = $student ? Student::visibleTo(Auth::user())->where('ulid', $student)->value('id') : null;
-        $this->studentFixed = $this->studentId !== null;
+        $this->clientId = $client ? Client::visibleTo(Auth::user())->where('ulid', $client)->value('id') : null;
+        $this->clientFixed = $this->clientId !== null;
         $this->date = $date && strtotime($date) ? Date::parse($date)->toDateString() : now()->toDateString();
         $this->time = $time && preg_match('/^\d{2}:\d{2}$/', $time) ? $time : '07:00';
         $this->minutes = 60;
         $this->weeks = 8;
-        unset($this->student);
+        unset($this->client);
 
         Flux::modal('new-appointment')->show();
     }
 
     /**
-     * @return Collection<int, Student>
+     * @return Collection<int, Client>
      */
     #[Computed]
-    public function students(): Collection
+    public function clients(): Collection
     {
-        return Student::visibleTo(Auth::user())->where('status', StudentStatus::Active)->orderBy('name')->get(['id', 'name']);
+        return Client::visibleTo(Auth::user())->where('status', ClientStatus::Active)->orderBy('name')->get(['id', 'name']);
     }
 
     #[Computed]
-    public function student(): ?Student
+    public function client(): ?Client
     {
-        return $this->studentId ? Student::visibleTo(Auth::user())->find($this->studentId, ['id', 'name']) : null;
+        return $this->clientId ? Client::visibleTo(Auth::user())->find($this->clientId, ['id', 'name']) : null;
     }
 
     public function schedule(bool $confirmed = false): void
     {
         $this->validate([
-            'studentId' => ['required', 'integer', Rule::in($this->students->pluck('id')->all())],
+            'clientId' => ['required', 'integer', Rule::in($this->clients->pluck('id')->all())],
             'date' => ['required', 'date'],
             'time' => ['required', 'date_format:H:i'],
             'minutes' => ['required', 'integer', 'min:15', 'max:240'],
@@ -79,17 +79,17 @@ new class extends Component {
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $student = Student::findOrFail($this->studentId);
-        Gate::authorize('update', $student);
+        $client = Client::findOrFail($this->clientId);
+        Gate::authorize('update', $client);
 
         $startsAt = Date::parse("{$this->date} {$this->time}");
         $weeks = $this->repeat ? $this->weeks : 1;
 
         if (! $confirmed) {
-            $this->overlaps = app(FindOverlaps::class)->handle($student->trainerId(), $startsAt, $this->minutes, $weeks)
+            $this->overlaps = app(FindOverlaps::class)->handle($client->trainerId(), $startsAt, $this->minutes, $weeks)
                 ->map(fn (Appointment $appointment) => [
                     'when' => $appointment->starts_at->translatedFormat('D d/m H:i'),
-                    'student' => (string) $appointment->student?->name,
+                    'client' => (string) $appointment->client?->name,
                 ])
                 ->all();
 
@@ -98,28 +98,28 @@ new class extends Component {
             }
         }
 
-        $created = app(Schedule::class)->handle($student, $startsAt, $this->minutes, $weeks, $this->notes);
+        $created = app(Schedule::class)->handle($client, $startsAt, $this->minutes, $weeks, $this->notes);
 
         Flux::modal('new-appointment')->close();
         Flux::toast(variant: 'success', text: trans_choice(':count session scheduled.|:count sessions scheduled.', $created->count()));
 
         $this->reset('overlaps');
-        $this->dispatch('appointments-scheduled', date: $this->date, student: $student->ulid);
+        $this->dispatch('appointments-scheduled', date: $this->date, client: $client->ulid);
     }
 }; ?>
 
 <div>
     <x-aco.dialog name="new-appointment" :title="__('New session')" focusable>
         <form wire:submit="schedule" class="space-y-5">
-            @if ($studentFixed && $this->student)
+            @if ($clientFixed && $this->client)
                 <flux:field>
-                    <flux:label>{{ __('Student') }}</flux:label>
-                    <p class="text-sm font-medium text-ink" data-test="appointment-student-fixed">{{ $this->student->name }}</p>
-                    <flux:error name="studentId" />
+                    <flux:label>{{ __('Client') }}</flux:label>
+                    <p class="text-sm font-medium text-ink" data-test="appointment-client-fixed">{{ $this->client->name }}</p>
+                    <flux:error name="clientId" />
                 </flux:field>
             @else
-                <flux:select wire:model="studentId" :label="__('Student')" :placeholder="__('Choose a student')" data-test="appointment-student">
-                    @foreach ($this->students as $option)
+                <flux:select wire:model="clientId" :label="__('Client')" :placeholder="__('Choose a client')" data-test="appointment-client">
+                    @foreach ($this->clients as $option)
                         <flux:select.option :value="$option->id">{{ $option->name }}</flux:select.option>
                     @endforeach
                 </flux:select>
@@ -150,7 +150,7 @@ new class extends Component {
                 <x-aco.alert tone="warning" :title="__('This time clashes with other sessions')" data-test="appointment-overlaps">
                     <ul class="list-disc ps-4">
                         @foreach (array_slice($overlaps, 0, 5) as $overlap)
-                            <li>{{ $overlap['when'] }} · {{ $overlap['student'] }}</li>
+                            <li>{{ $overlap['when'] }} · {{ $overlap['client'] }}</li>
                         @endforeach
                     </ul>
                     @if (count($overlaps) > 5)

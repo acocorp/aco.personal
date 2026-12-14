@@ -8,7 +8,7 @@ Flux UI (primitivas: button, input, select, checkbox, radio, switch, modal, drop
   ↓ tema só pelos pontos oficiais: escala zinc + cores accent (resources/css/app.css)
 aço.personal (resources/views/components/aco/*)
   ↓
-Componentes de domínio (components/exercise, student, agenda, workout, auth)
+Componentes de domínio (components/exercise, client, agenda, workout, auth)
   ↓
 Páginas Livewire (resources/views/pages)
 ```
@@ -60,7 +60,7 @@ Esses significados são os tons do enum `App\Enums\Tone`: `success`, `warning`, 
 valor do `aco.stat`), `bar()` (barra do `aco.progress` e do `aco.segments`) e `stroke()` (anel do
 `aco.ring`). Os componentes aceitam o tom como
 texto (`tone="warning"`) ou como `Tone`; tom novo ou classe nova entra só no enum, que o
-Tailwind também lê. Os enums que aparecem como rótulo com tom (`StudentStatus`,
+Tailwind também lê. Os enums que aparecem como rótulo com tom (`ClientStatus`,
 `ProgramStatus`, `AppointmentStatus`, `SessionStatus`, `TaskStatus`, `TaskPriority`,
 `RestrictionSeverity`) implementam `App\Enums\Toned`: `label()` e `tone()`, que devolve um
 `Tone`. É o que o `aco.status` recebe.
@@ -129,18 +129,18 @@ aparece quando o conteúdo precisa dela.
 | `stepper`, `reorder-list`, `reorder-handle` | portados do ui-lab (ver abaixo) |
 | `workout.activation-map` | boneco de um treino: tom por quantidade de exercícios com a área como principal (1, 2, 3+), auxiliar à parte e mais fraco; toque ou hover mostra os exercícios, chips repetem em texto |
 | `workout.exercise-list` | exercícios de um treino só para leitura (quem não edita, páginas públicas) |
-| `student.phase` | a fase atual na aba Acompanhamento: nome, datas, `segments` da semana, e um card por treino com a letra, os dias, o boneco de músculos e o último feito |
+| `client.phase` | a fase atual na aba Acompanhamento: nome, datas, `segments` da semana, e um card por treino com a letra, os dias, o boneco de músculos e o último feito |
 | `workout.prescriber` | "Prescrito por Nome · CREF 000000-G/SP" (sem o CREF se não houver) no treino da área do aluno: o autor da fase, ou o responsável pelo aluno |
 | `workout.phase-card` | uma fase ou um cronograma numa lista: capa com as fotos dos exercícios, treinos A/B/C com miniaturas, quem criou (avatar e nome) e 📅 data de criação; o card todo abre (`href` ou `action`), ações à direita |
 | `task.card` | uma tarefa no quadro: arrasta entre colunas (`wire:sort` com `wire:sort:group`), clique abre, menu move sem arrastar (teclado e celular) |
-| `student.share-link` | o link do aluno para copiar, com "Enviar pelo WhatsApp" (só se o telefone é WhatsApp) e "Enviar por e-mail" e a mensagem pronta; no perfil e no fim do cadastro do aluno |
+| `client.share-link` | o link do aluno para copiar, com "Enviar pelo WhatsApp" (só se o telefone é WhatsApp) e "Enviar por e-mail" e a mensagem pronta; no perfil e no fim do cadastro do aluno |
 | `task.meta` | fatos da tarefa numa linha: prioridade alta/urgente, prazo (vermelho se atrasada), repetição, aluno/fase/treino, comentários, arquivos e o responsável |
 | `livewire:exercise-picker` | seletor de exercícios dos montadores de treino: o catálogo com a busca e os filtros da aba Exercícios (`FiltersExerciseCatalog`), num `dialog` xl; "Adicionar" manda `exercise-picked` para a página |
 | `nav-item`, `user-menu`, `brand`, `logo-mark` | casca |
 
 Gavetas e diálogos que mais de uma aba abre ficam **fora das abas**, no nível da página: um
 `flux:modal` dentro de um `tab-panel` escondido (`x-show`) não aparece. No perfil do aluno:
-`students.session-drawer` (evento `open-workout-session`).
+`clients.session-drawer` (evento `open-workout-session`).
 
 ### Drawer ou dialog
 

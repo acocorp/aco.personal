@@ -7,10 +7,10 @@ use App\Actions\Programs\Create;
 use App\Actions\Programs\Renew;
 use App\Data\AgendaEvent;
 use App\Enums\AgendaLayer;
-use App\Enums\StudentStatus;
+use App\Enums\ClientStatus;
 use App\Enums\TeamRole;
+use App\Models\Client;
 use App\Models\Program;
-use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -21,14 +21,14 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     Carbon::setTestNow('2026-09-28 10:00');
     $this->actingAs($this->owner = User::factory()->create());
-    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
+    $this->client = Client::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
 });
 
 afterEach(fn () => Carbon::setTestNow());
 
-function phase(Student $student, string $startsOn, int $days = 30, string $name = 'Hipertrofia'): Program
+function phase(Client $client, string $startsOn, int $days = 30, string $name = 'Hipertrofia'): Program
 {
-    return app(Create::class)->handle($student, ['name' => $name, 'startsOn' => $startsOn, 'validity' => 'days', 'days' => $days]);
+    return app(Create::class)->handle($client, ['name' => $name, 'startsOn' => $startsOn, 'validity' => 'days', 'days' => $days]);
 }
 
 function agendaTrainer(User $owner): User
@@ -53,9 +53,9 @@ function agendaEntries(User $user, string $from, string $to, ?array $layers = nu
 }
 
 describe('events', function () {
-    it('lists sessions, phases starting and ending, and new students, day markers first', function () {
-        phase($this->student, '2026-09-01');
-        app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-28 07:00'), 60);
+    it('lists sessions, phases starting and ending, and new clients, day markers first', function () {
+        phase($this->client, '2026-09-01');
+        app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-28 07:00'), 60);
 
         expect(agendaEntries($this->owner, '2026-09-28', '2026-10-04'))->toBe([
             '28/09 entrada-de-aluno Maria',
@@ -67,24 +67,24 @@ describe('events', function () {
     });
 
     it('shows only the layers turned on', function () {
-        phase($this->student, '2026-09-01');
-        app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60);
+        phase($this->client, '2026-09-01');
+        app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-29 07:00'), 60);
 
         expect(agendaEntries($this->owner, '2026-09-28', '2026-10-04', [AgendaLayer::PhaseEnds]))->toBe(['30/09 fim-de-fase Maria']);
     });
 
-    it('shows a personal only their own students, and the owner everyone', function () {
+    it('shows a personal only their own clients, and the owner everyone', function () {
         $trainer = agendaTrainer($this->owner);
-        $carla = Student::factory()->assignedTo($trainer)->create(['name' => 'Carla']);
+        $carla = Client::factory()->assignedTo($trainer)->create(['name' => 'Carla']);
         phase($carla, '2026-09-01');
-        phase($this->student, '2026-09-01');
+        phase($this->client, '2026-09-01');
 
         expect(agendaEntries($this->owner, '2026-09-30', '2026-09-30'))->toBe(['30/09 fim-de-fase Carla', '30/09 fim-de-fase Maria'])
             ->and(agendaEntries($trainer, '2026-09-30', '2026-09-30'))->toBe(['30/09 fim-de-fase Carla']);
     });
 
     it('flags a phase end that needs renewing, until it is renewed', function () {
-        $program = phase($this->student, '2026-09-01');
+        $program = phase($this->client, '2026-09-01');
         $attention = fn () => app(ListEvents::class)
             ->handle($this->owner, Carbon::parse('2026-09-30'), Carbon::parse('2026-09-30'), [AgendaLayer::PhaseEnds])
             ->first()->attention;
@@ -98,21 +98,21 @@ describe('events', function () {
 });
 
 describe('phases to renew', function () {
-    it('finds the latest phase of active students when it ends within a week or is over', function () {
-        $ended = phase($this->student, '2026-08-01');
-        phase(Student::factory()->assignedTo($this->owner)->create(), '2026-09-15');
-        phase(Student::factory()->assignedTo($this->owner)->create(['status' => StudentStatus::Inactive]), '2026-08-01');
-        app(Renew::class)->handle(phase(Student::factory()->assignedTo($this->owner)->create(), '2026-09-01'));
-        $soon = phase(Student::factory()->assignedTo($this->owner)->create(), '2026-09-01');
+    it('finds the latest phase of active clients when it ends within a week or is over', function () {
+        $ended = phase($this->client, '2026-08-01');
+        phase(Client::factory()->assignedTo($this->owner)->create(), '2026-09-15');
+        phase(Client::factory()->assignedTo($this->owner)->create(['status' => ClientStatus::Inactive]), '2026-08-01');
+        app(Renew::class)->handle(phase(Client::factory()->assignedTo($this->owner)->create(), '2026-09-01'));
+        $soon = phase(Client::factory()->assignedTo($this->owner)->create(), '2026-09-01');
 
         expect(app(FindPhasesToRenew::class)->handle($this->owner)->modelKeys())->toBe([$ended->id, $soon->id])
             ->and(app(FindPhasesToRenew::class)->count($this->owner))->toBe(2);
     });
 
-    it('keeps each personal to their own students', function () {
+    it('keeps each personal to their own clients', function () {
         $trainer = agendaTrainer($this->owner);
-        phase(Student::factory()->assignedTo($trainer)->create(), '2026-08-01');
-        phase($this->student, '2026-08-01');
+        phase(Client::factory()->assignedTo($trainer)->create(), '2026-08-01');
+        phase($this->client, '2026-08-01');
 
         expect(app(FindPhasesToRenew::class)->count($this->owner))->toBe(2)
             ->and(app(FindPhasesToRenew::class)->count($trainer))->toBe(1)
@@ -122,7 +122,7 @@ describe('phases to renew', function () {
 
 describe('agenda page', function () {
     it('warns about phases to renew and renews from there', function () {
-        $program = phase($this->student, '2026-09-01');
+        $program = phase($this->client, '2026-09-01');
 
         $page = Livewire::test('pages::agenda.index')
             ->assertSeeHtml('data-test="agenda-renewals"')
@@ -130,8 +130,8 @@ describe('agenda page', function () {
             ->call('renewPhase', $program->ulid)
             ->assertDontSeeHtml('data-test="agenda-renewals"');
 
-        expect($this->student->programs()->count())->toBe(2)
-            ->and($this->student->programs()->first()->starts_on->toDateString())->toBe('2026-10-01');
+        expect($this->client->programs()->count())->toBe(2)
+            ->and($this->client->programs()->first()->starts_on->toDateString())->toBe('2026-10-01');
     });
 
     it('counts phases to renew next to the agenda in the menu', function () {
@@ -139,13 +139,13 @@ describe('agenda page', function () {
 
         $this->get($dashboard)->assertOk()->assertDontSeeHtml('data-test="nav-badge"');
 
-        phase($this->student, '2026-08-01');
+        phase($this->client, '2026-08-01');
 
         $this->get($dashboard)->assertOk()->assertSeeHtml('data-test="nav-badge">1</span>');
     });
 
     it('shows the month and moves month by month', function () {
-        phase($this->student, '2026-09-01');
+        phase($this->client, '2026-09-01');
 
         Livewire::test('pages::agenda.index')
             ->set('mode', 'mes')
@@ -158,8 +158,8 @@ describe('agenda page', function () {
     });
 
     it('lists any period, one day, and only the layers turned on', function () {
-        phase($this->student, '2026-09-01');
-        app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60);
+        phase($this->client, '2026-09-01');
+        app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-29 07:00'), 60);
 
         $page = Livewire::test('pages::agenda.index')
             ->set('mode', 'lista')
@@ -201,9 +201,9 @@ describe('agenda page', function () {
     });
 
     it('puts overlapping sessions side by side', function () {
-        app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60);
-        app(Schedule::class)->handle(Student::factory()->assignedTo($this->owner)->create(), Carbon::parse('2026-09-29 07:30'), 60);
-        app(Schedule::class)->handle(Student::factory()->assignedTo($this->owner)->create(), Carbon::parse('2026-09-29 09:00'), 60);
+        app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-29 07:00'), 60);
+        app(Schedule::class)->handle(Client::factory()->assignedTo($this->owner)->create(), Carbon::parse('2026-09-29 07:30'), 60);
+        app(Schedule::class)->handle(Client::factory()->assignedTo($this->owner)->create(), Carbon::parse('2026-09-29 09:00'), 60);
 
         $page = Livewire::test('pages::agenda.index')->instance();
         $lanes = collect($page->lanes($page->events->filter->isTimed()))
@@ -214,7 +214,7 @@ describe('agenda page', function () {
     });
 
     it('shows personal names and the personal filter only in a team with several personals', function () {
-        app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60);
+        app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-29 07:00'), 60);
 
         Livewire::test('pages::agenda.index')->assertDontSee('All trainers');
 

@@ -108,7 +108,7 @@ new #[Title('Teams')] class extends Component {
 
     @foreach ($this->teams as $team)
         @if (! $team->isPersonal && $team->role !== 'owner')
-            <x-aco.dialog :name="'leave-team-'.$team->id" size="sm" :title="__('Leave team')" :description="__('Are you sure you want to leave :name?', ['name' => $team->name]).' '.__('Your students there are left without a responsible, and your upcoming sessions and open tasks go to the team owner.')" focusable>
+            <x-aco.dialog :name="'leave-team-'.$team->id" size="sm" :title="__('Leave team')" :description="__('Are you sure you want to leave :name?', ['name' => $team->name]).' '.__('Your clients there are left without a responsible, and your upcoming sessions and open tasks go to the team owner.')" focusable>
                 <form wire:submit="leaveTeam({{ $team->id }})">
                     <x-aco.form-actions>
                         <flux:modal.close>

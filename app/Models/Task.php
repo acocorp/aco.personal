@@ -35,7 +35,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon|null $due_on
  * @property DurationUnit|null $recurrence_unit
  * @property int|null $recurrence_every
- * @property int|null $student_id
+ * @property int|null $client_id
  * @property int|null $program_id
  * @property int|null $workout_id
  * @property int|null $recurred_from_id
@@ -48,7 +48,7 @@ use Spatie\Activitylog\Support\LogOptions;
  */
 #[Fillable([
     'title', 'description', 'status', 'priority', 'position', 'assignee_id', 'due_on',
-    'recurrence_unit', 'recurrence_every', 'student_id', 'program_id', 'workout_id',
+    'recurrence_unit', 'recurrence_every', 'client_id', 'program_id', 'workout_id',
     'recurred_from_id', 'task_rule_id', 'created_by', 'completed_at', 'completed_by', 'resolved_automatically',
 ])]
 class Task extends Model
@@ -128,11 +128,11 @@ class Task extends Model
     }
 
     /**
-     * @return BelongsTo<Student, $this>
+     * @return BelongsTo<Client, $this>
      */
-    public function student(): BelongsTo
+    public function client(): BelongsTo
     {
-        return $this->belongsTo(Student::class);
+        return $this->belongsTo(Client::class);
     }
 
     /**
@@ -194,9 +194,9 @@ class Task extends Model
     /**
      * @param  Builder<Task>  $query
      */
-    public function scopeAbout(Builder $query, Student $student): void
+    public function scopeAbout(Builder $query, Client $client): void
     {
-        $query->where($this->qualifyColumn('student_id'), $student->id);
+        $query->where($this->qualifyColumn('client_id'), $client->id);
     }
 
     public function isDone(): bool

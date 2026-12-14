@@ -7,7 +7,7 @@ enum AgendaLayer: string
     case Sessions = 'atendimentos';
     case PhaseStarts = 'inicio-de-fase';
     case PhaseEnds = 'fim-de-fase';
-    case NewStudents = 'entrada-de-aluno';
+    case NewClients = 'entrada-de-aluno';
 
     public function label(): string
     {
@@ -15,7 +15,7 @@ enum AgendaLayer: string
             self::Sessions => __('Sessions'),
             self::PhaseStarts => __('Phase starts'),
             self::PhaseEnds => __('Phase ends'),
-            self::NewStudents => __('New students'),
+            self::NewClients => __('New clients'),
         };
     }
 

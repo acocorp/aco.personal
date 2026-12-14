@@ -30,14 +30,14 @@
                             App\Enums\AgendaLayer::Sessions => collect([$event->appointment->status->label(), $this->showsTrainers && ! $trainerFilter ? $event->appointment->trainer?->name : null])->filter()->implode(' · '),
                             App\Enums\AgendaLayer::PhaseStarts => __('Phase :name starts', ['name' => $event->program->name]),
                             App\Enums\AgendaLayer::PhaseEnds => __('Phase :name ends', ['name' => $event->program->name]).($event->attention ? ' · '.__('needs renewal') : ''),
-                            App\Enums\AgendaLayer::NewStudents => __('Student registered'),
+                            App\Enums\AgendaLayer::NewClients => __('Client registered'),
                         };
                     @endphp
 
                     <x-aco.row
                         dense
                         :action="$event->appointment ? 'open(\''.$event->appointment->ulid.'\')' : null"
-                        :href="$event->appointment ? null : ($event->program ? route('programs.show', ['student' => $event->student, 'program' => $event->program]) : route('students.show', $event->student))"
+                        :href="$event->appointment ? null : ($event->program ? route('programs.show', ['client' => $event->client, 'program' => $event->program]) : route('clients.show', $event->client))"
                         wire:key="{{ $event->key }}"
                         :class="$event->attention ? 'bg-warning/6' : ''"
                         :data-test="$event->appointment ? 'appointment' : 'agenda-event'"

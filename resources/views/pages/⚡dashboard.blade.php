@@ -5,12 +5,12 @@ use App\Actions\Programs\Renew;
 use App\Actions\Sessions\SuggestWorkout;
 use App\Enums\AppointmentStatus;
 use App\Enums\SessionStatus;
-use App\Enums\StudentStatus;
+use App\Enums\ClientStatus;
 use App\Livewire\Concerns\InteractsWithTrainers;
 use App\Livewire\Concerns\MarksAppointments;
 use App\Models\Appointment;
 use App\Models\Program;
-use App\Models\Student;
+use App\Models\Client;
 use App\Models\Workout;
 use App\Models\WorkoutSession;
 use Carbon\CarbonInterface;
@@ -47,7 +47,7 @@ new #[Title('Dashboard')] class extends Component {
     #[Computed]
     public function nextWorkout(): ?Workout
     {
-        $program = $this->next?->student?->currentProgram();
+        $program = $this->next?->client?->currentProgram();
 
         return $program ? app(SuggestWorkout::class)->handle($program)?->load('items') : null;
     }
@@ -61,7 +61,7 @@ new #[Title('Dashboard')] class extends Component {
         $monday = now()->startOfWeek(CarbonInterface::MONDAY);
 
         $days = WorkoutSession::query()
-            ->whereIn('student_id', Student::visibleTo(Auth::user())->select('id'))
+            ->whereIn('client_id', Client::visibleTo(Auth::user())->select('id'))
             ->where('status', '!=', SessionStatus::Skipped)
             ->whereBetween('performed_on', [$monday->toDateString(), $monday->copy()->addDays(6)->toDateString()])
             ->pluck('performed_on')
@@ -93,7 +93,7 @@ new #[Title('Dashboard')] class extends Component {
     }
 
     /**
-     * @return Collection<int, Student>
+     * @return Collection<int, Client>
      */
     #[Computed]
     public function withoutPhase(): Collection
@@ -102,7 +102,7 @@ new #[Title('Dashboard')] class extends Component {
     }
 
     /**
-     * @return Collection<int, Student>
+     * @return Collection<int, Client>
      */
     #[Computed]
     public function unassigned(): Collection
@@ -116,11 +116,11 @@ new #[Title('Dashboard')] class extends Component {
     #[Computed]
     public function emptyWorkouts(): Collection
     {
-        return $this->emptyWorkoutsQuery()->with('program.student')->limit(self::ATTENTION_LIMIT)->get();
+        return $this->emptyWorkoutsQuery()->with('program.client')->limit(self::ATTENTION_LIMIT)->get();
     }
 
     /**
-     * @return Collection<int, Student>
+     * @return Collection<int, Client>
      */
     #[Computed]
     public function absent(): Collection
@@ -139,8 +139,8 @@ new #[Title('Dashboard')] class extends Component {
     public function recent(): Collection
     {
         return WorkoutSession::query()
-            ->whereIn('student_id', Student::visibleTo(Auth::user())->select('id'))
-            ->with('student:id,ulid,name')
+            ->whereIn('client_id', Client::visibleTo(Auth::user())->select('id'))
+            ->with('client:id,ulid,name')
             ->latest('performed_on')
             ->latest('id')
             ->limit(6)
@@ -148,19 +148,19 @@ new #[Title('Dashboard')] class extends Component {
     }
 
     /**
-     * @return array{students: int, week: int, unassigned: int, withoutPhase: int, emptyWorkouts: int, absent: int}
+     * @return array{clients: int, week: int, unassigned: int, withoutPhase: int, emptyWorkouts: int, absent: int}
      */
     #[Computed]
     public function counts(): array
     {
         return [
-            'students' => $this->activeStudents()->count(),
+            'clients' => $this->activeClients()->count(),
             'unassigned' => $this->unassignedQuery()->count(),
             'withoutPhase' => $this->withoutPhaseQuery()->count(),
             'emptyWorkouts' => $this->emptyWorkoutsQuery()->count(),
             'absent' => $this->absentQuery()->count(),
             'week' => WorkoutSession::query()
-                ->whereIn('student_id', Student::visibleTo(Auth::user())->select('id'))
+                ->whereIn('client_id', Client::visibleTo(Auth::user())->select('id'))
                 ->where('status', '!=', SessionStatus::Skipped)
                 ->whereBetween('performed_on', [now()->startOfWeek(CarbonInterface::MONDAY)->toDateString(), now()->toDateString()])
                 ->count(),
@@ -174,13 +174,13 @@ new #[Title('Dashboard')] class extends Component {
 
     public function renew(string $ulid, Renew $renew): void
     {
-        $program = Program::query()->with('student')->where('ulid', $ulid)->firstOrFail();
+        $program = Program::query()->with('client')->where('ulid', $ulid)->firstOrFail();
         Gate::authorize('update', $program);
 
         $renewal = $renew->handle($program, author: Auth::user());
 
         Flux::toast(variant: 'success', text: __(':name: phase cloned, starting :date.', [
-            'name' => $program->student?->name,
+            'name' => $program->client?->name,
             'date' => $renewal->starts_on->format('d/m/Y'),
         ]));
 
@@ -210,33 +210,33 @@ new #[Title('Dashboard')] class extends Component {
     {
         return Appointment::query()
             ->visibleTo(Auth::user())
-            ->with(['student', 'trainer:id,name', 'session:id,appointment_id,workout_label,status'])
+            ->with(['client', 'trainer:id,name', 'session:id,appointment_id,workout_label,status'])
             ->whereBetween('starts_at', [$from, $to])
             ->orderBy('starts_at');
     }
 
     /**
-     * @return Builder<Student>
+     * @return Builder<Client>
      */
-    private function activeStudents(): Builder
+    private function activeClients(): Builder
     {
-        return Student::query()->visibleTo(Auth::user())->where('status', StudentStatus::Active);
+        return Client::query()->visibleTo(Auth::user())->where('status', ClientStatus::Active);
     }
 
     /**
-     * @return Builder<Student>
+     * @return Builder<Client>
      */
     private function unassignedQuery(): Builder
     {
-        return $this->activeStudents()->unassigned();
+        return $this->activeClients()->unassigned();
     }
 
     /**
-     * @return Builder<Student>
+     * @return Builder<Client>
      */
     private function withoutPhaseQuery(): Builder
     {
-        return $this->activeStudents()->withoutPhase();
+        return $this->activeClients()->withoutPhase();
     }
 
     /**
@@ -247,15 +247,15 @@ new #[Title('Dashboard')] class extends Component {
         return Workout::query()
             ->awaitingExercises()
             ->whereHas('program', fn (Builder $program) => $program
-                ->whereHas('student', fn (Builder $student) => $student->visibleTo(Auth::user())->where('status', StudentStatus::Active)));
+                ->whereHas('client', fn (Builder $client) => $client->visibleTo(Auth::user())->where('status', ClientStatus::Active)));
     }
 
     /**
-     * @return Builder<Student>
+     * @return Builder<Client>
      */
     private function absentQuery(): Builder
     {
-        return $this->activeStudents()->absent();
+        return $this->activeClients()->absent();
     }
 }; ?>
 
@@ -264,7 +264,7 @@ new #[Title('Dashboard')] class extends Component {
     $done = $today->where('status', App\Enums\AppointmentStatus::Done)->count();
     $open = $today->reject(fn ($appointment) => $appointment->status === App\Enums\AppointmentStatus::Canceled);
     $attention = $this->attentionCount();
-    $showsTrainers = $this->managesStudents && $this->trainers->count() > 1;
+    $showsTrainers = $this->managesClients && $this->trainers->count() > 1;
 @endphp
 
 <x-aco.page width="wide" :title="$this->greeting()">
@@ -274,8 +274,8 @@ new #[Title('Dashboard')] class extends Component {
 
     <x-slot:actions>
         <flux:button size="sm" icon="calendar-days" :href="route('agenda.index', ['visao' => 'dia'])" wire:navigate>{{ __('Open agenda') }}</flux:button>
-        @can('create', App\Models\Student::class)
-            <flux:button size="sm" variant="primary" icon="plus" :href="route('students.create')" wire:navigate>{{ __('New student') }}</flux:button>
+        @can('create', App\Models\Client::class)
+            <flux:button size="sm" variant="primary" icon="plus" :href="route('clients.create')" wire:navigate>{{ __('New client') }}</flux:button>
         @endcan
     </x-slot:actions>
 
@@ -311,16 +311,16 @@ new #[Title('Dashboard')] class extends Component {
                                 <span class="headline text-xl leading-none">{{ $next->starts_at->format('H:i') }}</span>
                             </div>
                             <div class="flex min-w-0 items-center gap-3">
-                                <flux:avatar :name="$next->student?->name" size="sm" circle />
+                                <flux:avatar :name="$next->client?->name" size="sm" circle />
                                 <div class="min-w-0">
-                                    <div class="truncate text-sm font-semibold text-ink">{{ $next->student?->name }}</div>
+                                    <div class="truncate text-sm font-semibold text-ink">{{ $next->client?->name }}</div>
                                     @if ($nextWorkout)
                                         <div class="truncate text-[12.5px] text-ink-subtle">{{ $nextWorkout->title() }}</div>
                                     @endif
                                 </div>
                             </div>
                             @can('update', $next)
-                                <flux:button size="sm" variant="primary" icon="play" :href="route('sessions.create', ['student' => $next->student, 'agenda' => $next->ulid])" wire:navigate>{{ __('Log workout') }}</flux:button>
+                                <flux:button size="sm" variant="primary" icon="play" :href="route('sessions.create', ['client' => $next->client, 'agenda' => $next->ulid])" wire:navigate>{{ __('Log workout') }}</flux:button>
                             @endcan
                         </div>
                         @if ($nextWorkout && $nextWorkout->items->isNotEmpty())
@@ -342,10 +342,10 @@ new #[Title('Dashboard')] class extends Component {
         />
         <x-aco.stat
             class="card"
-            :label="__('Active students')"
-            :value="$this->counts['students']"
+            :label="__('Active clients')"
+            :value="$this->counts['clients']"
             :hint="trans_choice(':count without a phase|:count without a phase', $this->counts['withoutPhase'])"
-            :href="route('students.index')"
+            :href="route('clients.index')"
         />
         <div class="card flex flex-col px-5 py-4 sm:col-span-2 xl:col-span-1">
             <div class="eyebrow">{{ __('Workouts this week') }}</div>
@@ -394,7 +394,7 @@ new #[Title('Dashboard')] class extends Component {
                                         @foreach ($appointments as $appointment)
                                             <span wire:key="upcoming-{{ $appointment->ulid }}" class="whitespace-nowrap">
                                                 <span class="tabular-nums text-ink-subtle">{{ $appointment->starts_at->format('H:i') }}</span>
-                                                <span class="text-ink-muted">{{ $appointment->student?->name }}</span>
+                                                <span class="text-ink-muted">{{ $appointment->client?->name }}</span>
                                             </span>
                                         @endforeach
                                     </dd>
@@ -409,14 +409,14 @@ new #[Title('Dashboard')] class extends Component {
         <div class="min-w-0 space-y-8">
             <x-aco.section :title="__('Needs you')" :count="$attention ?: null">
                 @if ($attention === 0)
-                    <x-aco.empty-state plain icon="check-circle" :title="__('All caught up.')" :description="__('No phase to renew, no student without a plan.')" class="card" />
+                    <x-aco.empty-state plain icon="check-circle" :title="__('All caught up.')" :description="__('No phase to renew, no client without a plan.')" class="card" />
                 @else
                     <x-aco.rows data-test="dashboard-attention">
                         @foreach ($this->renewals->take($this::ATTENTION_LIMIT) as $program)
                             @php $daysLeft = (int) now()->startOfDay()->diffInDays($program->ends_on, false); @endphp
-                            <x-aco.row dense :href="route('programs.show', ['student' => $program->student, 'program' => $program])" wire:key="renew-{{ $program->ulid }}">
+                            <x-aco.row dense :href="route('programs.show', ['client' => $program->client, 'program' => $program])" wire:key="renew-{{ $program->ulid }}">
                                 <x-slot:leading><div class="w-22"><x-aco.badge :tone="$daysLeft < 0 ? 'danger' : 'warning'" icon="arrow-path">{{ __('Phase') }}</x-aco.badge></div></x-slot:leading>
-                                {{ $program->student?->name }}
+                                {{ $program->client?->name }}
                                 <x-slot:meta>
                                     {{ $program->name }} ·
                                     {{ match (true) {
@@ -427,51 +427,51 @@ new #[Title('Dashboard')] class extends Component {
                                 </x-slot:meta>
                                 @can('update', $program)
                                     <x-slot:trailing>
-                                        <flux:button size="xs" wire:click="renew('{{ $program->ulid }}')" wire:aco-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $program->student?->name]) }}" data-confirm-label="{{ __('Clone') }}" data-test="dashboard-renew">{{ __('Clone') }}</flux:button>
+                                        <flux:button size="xs" wire:click="renew('{{ $program->ulid }}')" wire:aco-confirm.safe="{{ __('Create the next phase of :name with the same workouts?', ['name' => $program->client?->name]) }}" data-confirm-label="{{ __('Clone') }}" data-test="dashboard-renew">{{ __('Clone') }}</flux:button>
                                     </x-slot:trailing>
                                 @endcan
                             </x-aco.row>
                         @endforeach
 
-                        @foreach ($this->unassigned as $student)
-                            <x-aco.row dense :href="route('students.edit', $student)" wire:key="unassigned-{{ $student->ulid }}">
+                        @foreach ($this->unassigned as $client)
+                            <x-aco.row dense :href="route('clients.edit', $client)" wire:key="unassigned-{{ $client->ulid }}">
                                 <x-slot:leading><div class="w-22"><x-aco.badge tone="warning" icon="user">{{ __('Responsible') }}</x-aco.badge></div></x-slot:leading>
-                                {{ $student->name }}
+                                {{ $client->name }}
                                 <x-slot:meta>{{ __('No responsible yet: pick who trains them.') }}</x-slot:meta>
                             </x-aco.row>
                         @endforeach
 
-                        @foreach ($this->withoutPhase as $student)
-                            <x-aco.row dense :href="route('programs.create', $student)" wire:key="no-phase-{{ $student->ulid }}">
+                        @foreach ($this->withoutPhase as $client)
+                            <x-aco.row dense :href="route('programs.create', $client)" wire:key="no-phase-{{ $client->ulid }}">
                                 <x-slot:leading><div class="w-22"><x-aco.badge tone="info" icon="plus">{{ __('Plan') }}</x-aco.badge></div></x-slot:leading>
-                                {{ $student->name }}
+                                {{ $client->name }}
                                 <x-slot:meta>{{ __('No phase yet: build the first one.') }}</x-slot:meta>
                             </x-aco.row>
                         @endforeach
 
                         @foreach ($this->emptyWorkouts as $workout)
-                            <x-aco.row dense :href="route('workouts.show', ['student' => $workout->program->student, 'program' => $workout->program, 'workout' => $workout])" wire:key="empty-workout-{{ $workout->id }}">
+                            <x-aco.row dense :href="route('workouts.show', ['client' => $workout->program->client, 'program' => $workout->program, 'workout' => $workout])" wire:key="empty-workout-{{ $workout->id }}">
                                 <x-slot:leading><div class="w-22"><x-aco.badge icon="queue-list">{{ __('Workout') }}</x-aco.badge></div></x-slot:leading>
-                                {{ $workout->program->student?->name }}
+                                {{ $workout->program->client?->name }}
                                 <x-slot:meta>{{ __(':workout has no exercises yet.', ['workout' => $workout->title()]) }}</x-slot:meta>
                             </x-aco.row>
                         @endforeach
 
-                        @foreach ($this->absent as $student)
-                            <x-aco.row dense :href="route('students.show', $student)" wire:key="absent-{{ $student->ulid }}">
+                        @foreach ($this->absent as $client)
+                            <x-aco.row dense :href="route('clients.show', $client)" wire:key="absent-{{ $client->ulid }}">
                                 <x-slot:leading><div class="w-22"><x-aco.badge tone="danger" icon="clock">{{ __('Absent') }}</x-aco.badge></div></x-slot:leading>
-                                {{ $student->name }}
-                                <x-slot:meta>{{ trans_choice('No workout for :count day|No workout for :count days', (int) Illuminate\Support\Facades\Date::parse($student->sessions_max_performed_on)->diffInDays(now()->startOfDay())) }}</x-slot:meta>
+                                {{ $client->name }}
+                                <x-slot:meta>{{ trans_choice('No workout for :count day|No workout for :count days', (int) Illuminate\Support\Facades\Date::parse($client->sessions_max_performed_on)->diffInDays(now()->startOfDay())) }}</x-slot:meta>
                             </x-aco.row>
                         @endforeach
                     </x-aco.rows>
 
                     @php
                         $more = array_filter([
-                            [$this->renewals->count(), route('students.index', ['atencao' => 'renovar']), __('phases to renew')],
-                            [$this->counts['unassigned'], route('students.index', ['atencao' => 'sem-responsavel']), __('students without a responsible')],
-                            [$this->counts['withoutPhase'], route('students.index', ['atencao' => 'sem-fase']), __('students without a phase')],
-                            [$this->counts['absent'], route('students.index', ['atencao' => 'ausentes']), __('absent students')],
+                            [$this->renewals->count(), route('clients.index', ['atencao' => 'renovar']), __('phases to renew')],
+                            [$this->counts['unassigned'], route('clients.index', ['atencao' => 'sem-responsavel']), __('clients without a responsible')],
+                            [$this->counts['withoutPhase'], route('clients.index', ['atencao' => 'sem-fase']), __('clients without a phase')],
+                            [$this->counts['absent'], route('clients.index', ['atencao' => 'ausentes']), __('absent clients')],
                         ], fn (array $kind) => $kind[0] > $this::ATTENTION_LIMIT);
                     @endphp
                     @if ($more)
@@ -490,9 +490,9 @@ new #[Title('Dashboard')] class extends Component {
                 @else
                     <x-aco.rows>
                         @foreach ($this->recent as $session)
-                            <x-aco.row dense :href="route('students.show', $session->student).'#historico'" wire:key="recent-{{ $session->ulid }}">
+                            <x-aco.row dense :href="route('clients.show', $session->client).'#historico'" wire:key="recent-{{ $session->ulid }}">
                                 <x-slot:leading><x-aco.status-icon :status="$session->status" /></x-slot:leading>
-                                {{ $session->student?->name }}
+                                {{ $session->client?->name }}
                                 <x-slot:meta>
                                     <x-aco.meta :items="[$session->workout_label, $session->status->label(), $session->difficulty ? __('Effort :value/5', ['value' => $session->difficulty->value]) : null]" />
                                 </x-slot:meta>
