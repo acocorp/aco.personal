@@ -43,7 +43,7 @@ new class extends Component {
 
         Flux::toast(variant: 'success', text: __('Invitation cancelled.'));
 
-        $this->redirectRoute('teams.edit', ['team' => $this->team->slug], navigate: true);
+        $this->redirectRoute('teams.show', ['current_team' => $this->team->slug], navigate: true);
     }
 }; ?>
 

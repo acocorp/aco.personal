@@ -68,6 +68,7 @@ Route::prefix('{current_team}')
         Route::livewire('templates/{template}', 'pages::templates.show')->name('templates.show');
         Route::livewire('templates/{template}/workouts/{workout}', 'pages::templates.workout')->name('templates.workouts.show');
 
+        Route::livewire('team', 'pages::teams.show')->name('teams.show');
         Route::livewire('profiles', 'pages::profiles.index')->name('profiles.index');
         Route::livewire('exercises', 'pages::exercises.index')->name('exercises.index');
         Route::livewire('agenda', 'pages::agenda.index')->name('agenda.index');

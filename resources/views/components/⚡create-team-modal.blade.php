@@ -23,7 +23,7 @@ new class extends Component {
 
         Flux::toast(variant: 'success', text: __('Team created.'));
 
-        $this->redirectRoute('teams.edit', ['team' => $team->slug], navigate: true);
+        $this->redirectRoute('teams.show', ['current_team' => $team->slug], navigate: true);
     }
 }; ?>
 

@@ -17,13 +17,13 @@
         ],
         __('Management') => array_values(array_filter([
             $canManageProfiles ? ['route' => 'profiles.index', 'match' => 'profiles.*', 'icon' => 'tag', 'label' => __('Profiles'), 'test' => 'nav-profiles'] : null,
-            ['route' => 'teams.edit', 'match' => 'teams.*', 'icon' => 'user-group', 'label' => __('Team'), 'test' => 'nav-team'],
+            ['route' => 'teams.show', 'match' => 'teams.show', 'icon' => 'user-group', 'label' => __('Team'), 'test' => 'nav-team'],
             ['route' => 'profile.edit', 'match' => ['profile.edit', 'security.edit'], 'icon' => 'cog-6-tooth', 'label' => __('Settings'), 'test' => 'nav-settings'],
         ])),
     ];
 
     $items = collect($navigation)->flatten(1)->keyBy('route');
-    $account = ['teams.edit', 'profile.edit'];
+    $account = ['teams.show', 'profile.edit'];
     $tabs = ['dashboard', 'agenda.index', 'students.index', 'exercises.index'];
     $inMore = $items->except($tabs)->contains(fn (array $item) => request()->routeIs($item['match']));
 @endphp

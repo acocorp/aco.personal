@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Teams\Create;
+use App\Actions\Teams\RemoveMember;
 use App\Data\UserTeam;
 use App\Models\Team;
 use App\Rules\TeamName;
@@ -29,23 +30,16 @@ new #[Title('Teams')] class extends Component {
 
         Flux::toast(variant: 'success', text: __('Team created.'));
 
-        $this->redirectRoute('teams.edit', ['team' => $team->slug], navigate: true);
+        $this->redirectRoute('teams.show', ['current_team' => $team->slug], navigate: true);
     }
 
-    public function leaveTeam(int $teamId): void
+    public function leaveTeam(int $teamId, RemoveMember $remove): void
     {
         $team = Team::findOrFail($teamId);
-        $user = Auth::user();
 
         Gate::authorize('leave', $team);
 
-        $team->memberships()
-            ->where('user_id', $user->id)
-            ->delete();
-
-        if ($user->isCurrentTeam($team)) {
-            $user->resetTeam($team);
-        }
+        $remove->handle($team, Auth::user());
 
         $this->dispatch('close-modal', name: "leave-team-{$teamId}");
 
@@ -77,7 +71,7 @@ new #[Title('Teams')] class extends Component {
         @else
             <x-aco.rows flush>
                 @foreach ($this->teams as $team)
-                    <x-aco.row :href="route('teams.edit', $team->slug)" wire:key="team-{{ $team->id }}" data-test="team-row">
+                    <x-aco.row :href="route('teams.show', ['current_team' => $team->slug])" wire:key="team-{{ $team->id }}" data-test="team-row">
                         <x-slot:leading>
                             <span class="grid size-8 place-items-center rounded-md bg-selected text-xs font-semibold text-ink uppercase">{{ Str::substr($team->name, 0, 1) }}</span>
                         </x-slot:leading>
@@ -100,7 +94,7 @@ new #[Title('Teams')] class extends Component {
                             <x-aco.icon-button
                                 :icon="$team->role === 'member' ? 'eye' : 'pencil'"
                                 :label="$team->role === 'member' ? __('View team') : __('Edit team')"
-                                :href="route('teams.edit', $team->slug)"
+                                :href="route('teams.show', ['current_team' => $team->slug])"
                                 wire:navigate
                                 :data-test="$team->role === 'member' ? 'team-view-button' : 'team-edit-button'"
                             />
@@ -114,7 +108,7 @@ new #[Title('Teams')] class extends Component {
 
     @foreach ($this->teams as $team)
         @if (! $team->isPersonal && $team->role !== 'owner')
-            <x-aco.dialog :name="'leave-team-'.$team->id" size="sm" :title="__('Leave team')" :description="__('Are you sure you want to leave :name?', ['name' => $team->name])" focusable>
+            <x-aco.dialog :name="'leave-team-'.$team->id" size="sm" :title="__('Leave team')" :description="__('Are you sure you want to leave :name?', ['name' => $team->name]).' '.__('Your students there are left without a responsible, and your upcoming sessions and open tasks go to the team owner.')" focusable>
                 <form wire:submit="leaveTeam({{ $team->id }})">
                     <x-aco.form-actions>
                         <flux:modal.close>
