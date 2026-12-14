@@ -10,6 +10,7 @@
             'wide' => 'h-14 w-20 rounded-md ring-1 ring-line',
             'row' => 'size-12 rounded-md ring-1 ring-line sm:h-14 sm:w-20',
             'fill' => 'aspect-[4/3] w-full border-b border-line',
+            'square' => 'aspect-square w-full rounded-md ring-1 ring-line',
             default => 'size-12 rounded-md ring-1 ring-line',
         },
         'relative grid shrink-0 place-items-center overflow-hidden',

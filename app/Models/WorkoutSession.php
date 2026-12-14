@@ -24,8 +24,10 @@ use Illuminate\Support\Carbon;
  * @property SessionStatus $status
  * @property SessionDifficulty|null $difficulty
  * @property string|null $feedback
+ * @property bool $by_client
+ * @property int|null $duration
  */
-#[Fillable(['workout_id', 'appointment_id', 'logged_by', 'workout_label', 'performed_on', 'status', 'difficulty', 'feedback'])]
+#[Fillable(['workout_id', 'appointment_id', 'logged_by', 'workout_label', 'performed_on', 'status', 'difficulty', 'feedback', 'by_client', 'duration'])]
 class WorkoutSession extends Model
 {
     use HasUlids;
@@ -83,6 +85,11 @@ class WorkoutSession extends Model
         return $this->hasMany(SessionItemLog::class)->orderBy('position');
     }
 
+    public function volume(): float
+    {
+        return (float) $this->items->sum(fn (SessionItemLog $item) => $item->sets->sum(fn (SessionSet $set) => (float) $set->load_kg * (int) $set->reps));
+    }
+
     protected function casts(): array
     {
         return [
@@ -90,6 +97,8 @@ class WorkoutSession extends Model
             'status' => SessionStatus::class,
             'difficulty' => SessionDifficulty::class,
             'feedback' => 'encrypted',
+            'by_client' => 'boolean',
+            'duration' => 'integer',
         ];
     }
 }

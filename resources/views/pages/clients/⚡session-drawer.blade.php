@@ -27,7 +27,7 @@ new class extends Component {
     public function selected(): ?WorkoutSession
     {
         return $this->selectedUlid
-            ? $this->client->sessions()->with(['items', 'logger:id,name', 'appointment:id,starts_at'])->where('ulid', $this->selectedUlid)->first()
+            ? $this->client->sessions()->with(['items.sets', 'logger:id,name', 'appointment:id,starts_at'])->where('ulid', $this->selectedUlid)->first()
             : null;
     }
 
@@ -90,7 +90,18 @@ new class extends Component {
                             <x-aco.row dense wire:key="item-log-{{ $item->id }}">
                                 <x-slot:leading><x-exercise.thumb :exercise="app(App\Services\ExerciseCatalog::class)->find($item->exercise_key)" size="sm" /></x-slot:leading>
                                 <span @class(['text-ink-subtle line-through' => ! $item->done])>{{ $item->exercise_name }}</span>
+                                @if ($item->sets->isNotEmpty() || $item->note)
+                                    <x-slot:meta>
+                                        <span class="block truncate tabular-nums" data-test="workout-session-sets">{{ $item->sets->map->summary()->implode(' · ') }}</span>
+                                        @if ($item->note)
+                                            <span class="block whitespace-normal text-ink-muted" data-test="workout-session-note">“{{ $item->note }}”</span>
+                                        @endif
+                                    </x-slot:meta>
+                                @endif
                                 <x-slot:trailing>
+                                    @if ($item->feeling)
+                                        <x-aco.status :value="$item->feeling" />
+                                    @endif
                                     <span class="text-xs tabular-nums text-ink-muted">{{ $item->done ? ($item->summary() ?: '—') : __('Not done') }}</span>
                                 </x-slot:trailing>
                             </x-aco.row>
@@ -105,8 +116,14 @@ new class extends Component {
                     </div>
                     <div>
                         <dt class="eyebrow">{{ __('Logged by') }}</dt>
-                        <dd class="mt-1 text-ink">{{ $session->logger?->name ?? '—' }}</dd>
+                        <dd class="mt-1 text-ink" data-test="workout-session-logger">{{ $session->by_client ? __(':name, on the app', ['name' => $client->name]) : ($session->logger?->name ?? '—') }}</dd>
                     </div>
+                    @if ($session->duration)
+                        <div>
+                            <dt class="eyebrow">{{ __('Duration') }}</dt>
+                            <dd class="mt-1 text-ink tabular-nums">{{ trans_choice(':count minute|:count minutes', max(1, intdiv($session->duration, 60))) }}</dd>
+                        </div>
+                    @endif
                 </dl>
 
                 @if ($session->feedback)
