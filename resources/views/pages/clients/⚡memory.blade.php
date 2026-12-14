@@ -160,16 +160,7 @@ new class extends Component {
                 <div class="mt-3">
                     <button type="button" x-show="! open" x-on:click="write()" class="text-sm {{ $link }}" data-test="memory-note-new">+ {{ __('New note') }}</button>
 
-                    <form x-show="open" x-cloak wire:submit="addNote" class="space-y-2" x-ref="composer">
-                        <flux:textarea wire:model="body" rows="2" :aria-label="__('New note')" :placeholder="$memory['consent'] ? __('A note for the next time, e.g., prefers machines, knee sore on Mondays') : __('A note for the next time, e.g., prefers machines, trains before work')" data-test="memory-note-body" />
-                        @unless ($memory['consent'])
-                            <p class="text-xs text-ink-subtle">{{ __('No health consent on record yet: leave injuries and health conditions out of the notes for now.') }}</p>
-                        @endunless
-                        <div class="flex justify-end gap-2">
-                            <flux:button size="sm" variant="ghost" x-on:click="open = false">{{ __('Cancel') }}</flux:button>
-                            <flux:button size="sm" type="submit" data-test="memory-note-save">{{ __('Save note') }}</flux:button>
-                        </div>
-                    </form>
+                    <x-client.note-form x-show="open" x-cloak wire:submit="addNote" x-ref="composer" model="body" :consent="$memory['consent']" test="memory-note" />
                 </div>
             @endif
 

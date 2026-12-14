@@ -32,8 +32,9 @@ new #[Title('Clients')] class extends Component {
     #[Url(except: 'active')]
     public string $status = 'active';
 
-    #[Url(as: 'atencao', except: '')]
-    public string $attention = '';
+    /** @var list<string> */
+    #[Url(as: 'atencao', except: [])]
+    public array $attention = [];
 
     #[Url(as: 'responsavel', except: null)]
     public ?int $responsibleFilter = null;
@@ -57,7 +58,7 @@ new #[Title('Clients')] class extends Component {
     public function clients(): LengthAwarePaginator
     {
         $status = ClientStatus::tryFrom($this->status);
-        $scope = self::ATTENTION[$this->attention] ?? null;
+        $scopes = array_values(array_intersect_key(self::ATTENTION, array_flip($this->attention)));
 
         return $this->visible()
             ->with([
@@ -80,7 +81,11 @@ new #[Title('Clients')] class extends Component {
                 ->where('status', AppointmentStatus::Scheduled)], 'starts_at')
             ->when(trim($this->search) !== '', fn ($query) => $query->whereLike('name', '%'.trim($this->search).'%'))
             ->when($status, fn ($query) => $query->where('status', $status))
-            ->when($scope, fn ($query) => $query->{$scope}())
+            ->when($scopes !== [], fn ($query) => $query->where(function (Builder $query) use ($scopes) {
+                foreach ($scopes as $scope) {
+                    $query->orWhere(fn (Builder $query) => $query->{$scope}());
+                }
+            }))
             ->orderBy('name')
             ->paginate(20);
     }
@@ -102,6 +107,12 @@ new #[Title('Clients')] class extends Component {
         unset($this->clients, $this->attentionCounts);
     }
 
+    public function dropAttention(string $value): void
+    {
+        $this->attention = array_values(array_diff($this->attention, [$value]));
+        $this->resetPage();
+    }
+
     public function clearFilters(): void
     {
         $this->reset('search', 'attention', 'responsibleFilter');
@@ -121,8 +132,14 @@ new #[Title('Clients')] class extends Component {
 }; ?>
 
 @php
-    $filtered = trim($search) !== '' || $attention !== '' || $status !== 'active' || $responsibleFilter;
+    $statuses = ['active' => __('Active'), 'inactive' => __('Inactive'), 'all' => __('All')];
+    $scopes = ['inactive' => __('Inactive clients'), 'all' => __('Active and inactive')];
+    $attentions = array_filter(['renovar' => __('Phase to renew'), 'sem-fase' => __('No phase'), 'ausentes' => __('Absent'), 'sem-responsavel' => $this->managesClients ? __('No responsible') : null]);
+    $picked = array_intersect_key($attentions, array_flip($attention));
     $showsResponsible = $this->managesClients && $this->trainers->count() > 1;
+    $responsible = $responsibleFilter ? $this->trainers->firstWhere('id', $responsibleFilter) : null;
+    $chosen = (int) ($status !== 'active') + count($picked) + (int) ($responsible !== null);
+    $filtered = trim($search) !== '' || $chosen > 0;
 @endphp
 
 <x-aco.page :title="__('Clients')" :description="__('Everyone you train, with their context in one place.')">
@@ -135,27 +152,56 @@ new #[Title('Clients')] class extends Component {
     </x-slot:actions>
 
     <div class="space-y-4">
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <x-aco.search wire:model.live.debounce.300ms="search" shortcut :placeholder="__('Search by name')" class="sm:max-w-xs sm:flex-1" data-test="client-search" />
-
-            <x-aco.segmented wire:model.live="status" :label="__('Status')" :options="['active' => __('Active'), 'inactive' => __('Inactive'), 'all' => __('All')]" />
-
-            @if ($showsResponsible)
-                <flux:select wire:model.live="responsibleFilter" size="sm" class="sm:max-w-48" :aria-label="__('Responsible')" data-test="client-responsible-filter">
-                    <flux:select.option value="">{{ __('All trainers') }}</flux:select.option>
-                    @foreach ($this->trainers as $trainer)
-                        <flux:select.option :value="$trainer->id">{{ $trainer->name }}</flux:select.option>
+        <div class="flex items-center gap-3">
+            <x-aco.search
+                wire:model.live.debounce.300ms="search"
+                shortcut
+                :placeholder="__('Search by name')"
+                :count="$chosen"
+                :clear="$filtered ? 'clearFilters' : null"
+                :result="trans_choice('See :count client|See :count clients', $this->clients->total())"
+                class="max-w-2xl flex-1"
+                data-test="client-search"
+            >
+                <x-slot:applied>
+                    @if ($status !== 'active')
+                        <x-aco.chip remove="$set('status', 'active')">{{ $scopes[$status] ?? $status }}</x-aco.chip>
+                    @endif
+                    @foreach ($picked as $value => $label)
+                        <x-aco.chip remove="dropAttention('{{ $value }}')" wire:key="picked-{{ $value }}">{{ $label }}</x-aco.chip>
                     @endforeach
-                </flux:select>
-            @endif
-        </div>
+                    @if ($responsible)
+                        <x-aco.chip remove="$set('responsibleFilter', null)">{{ $responsible->name }}</x-aco.chip>
+                    @endif
+                </x-slot:applied>
 
-        <div class="-mx-4 flex gap-1.5 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="{{ __('Needs you') }}">
-            <x-aco.filter-chip :active="$attention === ''" wire:click="$set('attention', '')">{{ __('Everyone') }}</x-aco.filter-chip>
-            @foreach (array_filter(['renovar' => __('Phase to renew'), 'sem-fase' => __('No phase'), 'ausentes' => __('Absent'), 'sem-responsavel' => $this->managesClients ? __('No responsible') : null]) as $value => $label)
-                <x-aco.filter-chip :active="$attention === $value" wire:click="$set('attention', '{{ $value }}')" :count="$this->attentionCounts[$value] ?: null" data-test="attention-{{ $value }}">{{ $label }}</x-aco.filter-chip>
-            @endforeach
-            <x-aco.loading target="search,status,attention,responsibleFilter" class="ms-2" />
+                <x-slot:filters>
+                    <x-aco.filter-group :title="__('Status')">
+                        <x-aco.segmented wire:model.live="status" :label="__('Status')" :options="$statuses" full class="*:flex-1" />
+                    </x-aco.filter-group>
+
+                    <x-aco.filter-group :title="__('Needs you')">
+                        <flux:checkbox.group wire:model.live="attention" class="space-y-1">
+                            @foreach ($attentions as $value => $label)
+                                <x-aco.filter-option :value="$value" :label="$label" :count="$this->attentionCounts[$value] ?: null" data-test="attention-{{ $value }}" />
+                            @endforeach
+                        </flux:checkbox.group>
+                    </x-aco.filter-group>
+
+                    @if ($showsResponsible)
+                        <x-aco.filter-group :title="__('Responsible')">
+                            <flux:select wire:model.live="responsibleFilter" size="sm" :aria-label="__('Responsible')" data-test="client-responsible-filter">
+                                <flux:select.option value="">{{ __('All trainers') }}</flux:select.option>
+                                @foreach ($this->trainers as $trainer)
+                                    <flux:select.option :value="$trainer->id">{{ $trainer->name }}</flux:select.option>
+                                @endforeach
+                            </flux:select>
+                        </x-aco.filter-group>
+                    @endif
+                </x-slot:filters>
+            </x-aco.search>
+
+            <x-aco.loading target="search,status,attention,responsibleFilter" />
         </div>
 
         @if ($this->clients->isEmpty())

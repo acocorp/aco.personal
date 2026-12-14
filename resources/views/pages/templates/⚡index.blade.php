@@ -62,13 +62,6 @@ new #[Title('Schedules')] class extends Component {
         return ProgramTemplate::query()->exists();
     }
 
-    public function toggleTag(int $index): void
-    {
-        $tag = $this->allTags[$index] ?? '';
-
-        $this->tag = $this->tag === $tag ? '' : $tag;
-    }
-
     public function clearFilters(): void
     {
         $this->reset('search', 'tag');
@@ -153,17 +146,37 @@ new #[Title('Schedules')] class extends Component {
         </x-aco.empty-state>
     @else
         <div class="space-y-4">
-            <div class="space-y-3">
-                <x-aco.search wire:model.live.debounce.250ms="search" :placeholder="__('Search schedules...')" shortcut class="max-w-md" data-test="template-search" />
+            @if ($this->allTags)
+                <x-aco.search
+                    wire:model.live.debounce.250ms="search"
+                    shortcut
+                    :placeholder="__('Search schedules...')"
+                    :count="$tag !== '' ? 1 : 0"
+                    :clear="$tag !== '' || trim($search) !== '' ? 'clearFilters' : null"
+                    :result="trans_choice('See :count schedule|See :count schedules', $this->templates->count())"
+                    class="max-w-2xl"
+                    data-test="template-search"
+                >
+                    <x-slot:applied>
+                        @if ($tag !== '')
+                            <x-aco.chip remove="$set('tag', '')">{{ $tag }}</x-aco.chip>
+                        @endif
+                    </x-slot:applied>
 
-                @if ($this->allTags)
-                    <div class="flex flex-wrap gap-1.5" role="group" aria-label="{{ __('Tags') }}">
-                        @foreach ($this->allTags as $name)
-                            <x-aco.filter-chip :active="$tag === $name" wire:click="toggleTag({{ $loop->index }})" wire:key="tag-{{ $name }}" data-test="template-tag-filter">{{ $name }}</x-aco.filter-chip>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
+                    <x-slot:filters>
+                        <x-aco.filter-group :title="__('Tags')">
+                            <flux:radio.group wire:model.live="tag" class="space-y-1" data-test="template-tag-filter">
+                                <flux:radio value="" :label="__('All')" />
+                                @foreach ($this->allTags as $name)
+                                    <flux:radio :value="$name" :label="$name" wire:key="tag-{{ $name }}" />
+                                @endforeach
+                            </flux:radio.group>
+                        </x-aco.filter-group>
+                    </x-slot:filters>
+                </x-aco.search>
+            @else
+                <x-aco.search wire:model.live.debounce.250ms="search" :placeholder="__('Search schedules...')" shortcut class="max-w-md" data-test="template-search" />
+            @endif
 
             @if ($this->templates->isEmpty())
                 <x-aco.empty-state icon="magnifying-glass" :title="__('No schedule matches.')" data-test="templates-no-match">
@@ -172,7 +185,7 @@ new #[Title('Schedules')] class extends Component {
                     </x-slot:actions>
                 </x-aco.empty-state>
             @else
-                <ul role="list" class="divide-y divide-line overflow-hidden card" wire:loading.class="opacity-60" wire:target="search,toggleTag,clearFilters" data-test="templates">
+                <ul role="list" class="divide-y divide-line overflow-hidden card" wire:loading.class="opacity-60" wire:target="search,tag,clearFilters" data-test="templates">
                     @foreach ($this->templates as $template)
                         <x-workout.phase-card
                             :workouts="$template->workouts"

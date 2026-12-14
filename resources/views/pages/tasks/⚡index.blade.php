@@ -159,6 +159,12 @@ new class extends Component {
         $this->refreshTasks();
     }
 
+    public function clearFilters(): void
+    {
+        $this->reset('search', 'assignee', 'overdueOnly', 'clientUlid', 'automatedOnly');
+        $this->refreshTasks();
+    }
+
     #[On('tasks-changed')]
     public function refreshTasks(): void
     {
@@ -210,6 +216,14 @@ new class extends Component {
 @php
     $filtering = trim($search) !== '' || $assignee !== '' || $overdueOnly || $clientUlid !== '' || $automatedOnly;
     $empty = $this->open->isEmpty() && $this->done->isEmpty();
+    $others = $this->trainers->reject(fn ($member) => $member->id === auth()->id());
+    $assigned = match ($assignee) {
+        '' => null,
+        'eu' => __('Mine'),
+        'ninguem' => __('Unassigned'),
+        default => $others->firstWhere('id', (int) $assignee)?->name,
+    };
+    $chosen = count(array_filter([$assigned !== null, $overdueOnly, $automatedOnly, $this->client !== null]));
 @endphp
 
 <x-aco.page width="wide" :title="__('Tasks')" :description="__('What the team has to do, with who does it and until when.')">
@@ -219,29 +233,52 @@ new class extends Component {
     </x-slot:actions>
 
     <div class="space-y-5">
-        <div class="flex flex-wrap items-center gap-2">
-            <x-aco.search wire:model.live.debounce.250ms="search" :placeholder="__('Search tasks...')" shortcut class="w-full max-w-sm" data-test="task-search" />
-
-            <flux:select wire:model.live="assignee" size="sm" class="w-auto! min-w-40" :aria-label="__('Assigned to')" data-test="task-assignee-filter">
-                <flux:select.option value="">{{ __('Everyone') }}</flux:select.option>
-                <flux:select.option value="eu">{{ __('Mine') }}</flux:select.option>
-                <flux:select.option value="ninguem">{{ __('Unassigned') }}</flux:select.option>
-                @foreach ($this->trainers as $member)
-                    @if ($member->id !== auth()->id())
-                        <flux:select.option :value="(string) $member->id">{{ $member->name }}</flux:select.option>
+        <div class="flex flex-wrap items-center gap-3">
+            <x-aco.search
+                wire:model.live.debounce.250ms="search"
+                shortcut
+                :placeholder="__('Search tasks...')"
+                :count="$chosen"
+                :clear="$filtering ? 'clearFilters' : null"
+                :result="trans_choice('See :count task|See :count tasks', $this->open->count())"
+                class="max-w-2xl flex-1 basis-80"
+                data-test="task-search"
+            >
+                <x-slot:applied>
+                    @if ($this->client)
+                        <x-aco.chip remove="clearClient" data-test="task-client-filter">{{ $this->client->name }}</x-aco.chip>
                     @endif
-                @endforeach
-            </flux:select>
+                    @if ($assigned !== null)
+                        <x-aco.chip remove="$set('assignee', '')">{{ $assigned }}</x-aco.chip>
+                    @endif
+                    @if ($overdueOnly)
+                        <x-aco.chip remove="$set('overdueOnly', false)">{{ __('Overdue') }}</x-aco.chip>
+                    @endif
+                    @if ($automatedOnly)
+                        <x-aco.chip remove="$set('automatedOnly', false)">{{ __('Automated') }}</x-aco.chip>
+                    @endif
+                </x-slot:applied>
 
-            <x-aco.filter-chip :active="$overdueOnly" wire:click="$toggle('overdueOnly')" :count="$this->overdueCount ?: null" data-test="task-overdue-filter">{{ __('Overdue') }}</x-aco.filter-chip>
-            <x-aco.filter-chip :active="$automatedOnly" wire:click="$toggle('automatedOnly')" data-test="task-automated-filter">{{ __('Automated') }}</x-aco.filter-chip>
+                <x-slot:filters>
+                    <x-aco.filter-group :title="__('Assigned to')">
+                        <flux:select wire:model.live="assignee" size="sm" :aria-label="__('Assigned to')" data-test="task-assignee-filter">
+                            <flux:select.option value="">{{ __('Everyone') }}</flux:select.option>
+                            <flux:select.option value="eu">{{ __('Mine') }}</flux:select.option>
+                            <flux:select.option value="ninguem">{{ __('Unassigned') }}</flux:select.option>
+                            @foreach ($others as $member)
+                                <flux:select.option :value="(string) $member->id">{{ $member->name }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    </x-aco.filter-group>
 
-            @if ($this->client)
-                <x-aco.filter-chip active wire:click="clearClient" data-test="task-client-filter">
-                    {{ $this->client->name }}
-                    <flux:icon.x-mark variant="micro" class="size-3.5" />
-                </x-aco.filter-chip>
-            @endif
+                    <x-aco.filter-group :title="__('Show only')">
+                        <div class="space-y-1">
+                            <x-aco.filter-option wire:model.live="overdueOnly" :label="__('Overdue')" :count="$this->overdueCount ?: null" data-test="task-overdue-filter" />
+                            <x-aco.filter-option wire:model.live="automatedOnly" :label="__('Automated')" data-test="task-automated-filter" />
+                        </div>
+                    </x-aco.filter-group>
+                </x-slot:filters>
+            </x-aco.search>
 
             <x-aco.segmented
                 wire:model.live="view"
