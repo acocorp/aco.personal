@@ -201,7 +201,7 @@ new class extends Component {
         @endcan
     </x-slot:actions>
 
-    <x-client.with-summary :client="$client" :program="$program">
+    <x-client.with-summary :client="$client">
         <div class="space-y-8">
             @if ($this->workouts->isNotEmpty())
                 <x-aco.section :title="__('Week')">

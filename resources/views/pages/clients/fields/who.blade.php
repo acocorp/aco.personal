@@ -3,27 +3,7 @@
     $adultAge = App\Models\Client::ADULT_AGE;
 @endphp
 
-<div class="grid items-start gap-5 sm:grid-cols-2">
-    <flux:input wire:model="form.name" :label="__('Name')" type="text" required :autofocus="! $own" :autocomplete="$own ? 'name' : 'off'" data-test="client-name" />
-
-    <div
-        x-data="{
-            minor: false,
-            check(value) {
-                const born = new Date(value + 'T00:00');
-                if (! value || isNaN(born)) { this.minor = false; return; }
-                born.setFullYear(born.getFullYear() + {{ $adultAge }});
-                this.minor = born > new Date();
-            },
-        }"
-        x-effect="check($wire.form.birthDate)"
-    >
-        <x-aco.date-input wire:model="form.birthDate" :label="__('Birth date')" data-test="client-birth-date" />
-        <p x-show="minor" x-cloak class="mt-2 text-xs text-ink-muted" data-test="client-minor-hint">
-            {{ __('Under :age: the consent for health information is the legal guardian\'s.', ['age' => $adultAge]) }}
-        </p>
-    </div>
-</div>
+<flux:input wire:model="form.name" :label="__('Name')" type="text" required :autofocus="! $own" :autocomplete="$own ? 'name' : 'off'" data-test="client-name" />
 
 <flux:fieldset data-required data-test="client-contact">
     <flux:legend>{{ __('Contact') }}</flux:legend>
@@ -47,3 +27,23 @@
 
     <flux:error name="form.phone" />
 </flux:fieldset>
+
+<div class="grid items-start gap-5 sm:grid-cols-2">
+    <div
+        x-data="{
+            minor: false,
+            check(value) {
+                const born = new Date(value + 'T00:00');
+                if (! value || isNaN(born)) { this.minor = false; return; }
+                born.setFullYear(born.getFullYear() + {{ $adultAge }});
+                this.minor = born > new Date();
+            },
+        }"
+        x-effect="check($wire.form.birthDate)"
+    >
+        <x-aco.date-input wire:model="form.birthDate" :label="__('Birth date')" data-test="client-birth-date" />
+        <p x-show="minor" x-cloak class="mt-2 text-xs text-ink-muted" data-test="client-minor-hint">
+            {{ __('Under :age: the consent for health information is the legal guardian\'s.', ['age' => $adultAge]) }}
+        </p>
+    </div>
+</div>

@@ -1,11 +1,9 @@
 <?php
 
-use App\Actions\Appointments\Schedule;
 use App\Actions\Programs\AddWorkout;
 use App\Actions\Programs\AddWorkoutItem;
 use App\Actions\Programs\Create;
 use App\Actions\Sessions\Record;
-use App\Enums\AppointmentStatus;
 use App\Enums\TeamRole;
 use App\Enums\Weekday;
 use App\Models\Client;
@@ -278,38 +276,35 @@ describe('workout page', function () {
 });
 
 describe('client details sidebar', function () {
-    it('shows contacts, phases, workouts, frequency, restrictions, profile and notes', function () {
+    it('shows the week, how to reach the client, restrictions and the latest workouts', function () {
         Carbon::setTestNow('2026-09-28 10:00');
-        $program = makeProgram($this->client);
-        $old = app(Create::class)->handle($this->client, ['name' => 'Adaptação', 'startsOn' => '2026-07-01', 'validity' => 'days', 'days' => 30]);
+        makeProgram($this->client);
         $this->client->restrictions()->create(['target_type' => 'muscle', 'target_slug' => 'lombar', 'target_name' => 'Lombar', 'severity' => 'avoid', 'note' => 'Hérnia L5']);
-        $this->client->tags()->create(['name' => 'iniciante']);
-        $this->client->notes()->create(['author_id' => $this->owner->id, 'body' => 'Prefere máquinas']);
         app(Record::class)->handle($this->owner, $this->client, null, ['performedOn' => '2026-09-27', 'status' => 'done', 'items' => []]);
-        app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-21 07:00'), 60, weeks: 2)
-            ->each(fn ($appointment, $index) => $appointment->update(['status' => $index === 0 ? AppointmentStatus::Done : AppointmentStatus::Missed]));
 
-        Livewire::test('pages::clients.summary', ['client' => $this->client, 'program' => $program])
-            ->assertSee('(11) 98765-4321')
+        Livewire::test('pages::clients.summary', ['client' => $this->client])
+            ->assertSeeHtml('data-test="summary-week"')
+            ->assertSeeHtml('href="tel:11987654321"')
             ->assertSeeHtml('https://wa.me/5511987654321')
-            ->assertSeeInOrder(['Hipertrofia', 'Adaptação'])
-            ->assertSeeHtml('aria-current="page"')
-            ->assertSee('Free workout')
-            ->assertSee('1 workout in the last 30 days.')
-            ->assertSee('Attendance: 1 of 2 sessions (50%).')
-            ->assertSee('Hérnia L5')
-            ->assertSee('iniciante')
-            ->assertSee('Prefere máquinas');
+            ->assertSeeInOrder(['Lombar', 'Avoid', 'Hérnia L5'])
+            ->assertSee('Free workout');
 
         Carbon::setTestNow();
     });
 
-    it('takes a quick note that shows up in the history', function () {
+    it('leaves out what the client does not have yet', function () {
+        Livewire::test('pages::clients.summary', ['client' => $this->client])
+            ->assertDontSeeHtml('data-test="summary-restrictions"')
+            ->assertDontSeeHtml('data-test="summary-sessions"');
+    });
+
+    it('takes a quick note', function () {
         Livewire::test('pages::clients.summary', ['client' => $this->client])
             ->set('note', 'Joelho dolorido às segundas')
             ->call('addNote')
             ->assertHasNoErrors()
-            ->assertSee('Joelho dolorido às segundas');
+            ->assertDispatched('aco-note-added')
+            ->assertSet('note', '');
 
         expect($this->client->notes()->value('body'))->toBe('Joelho dolorido às segundas');
     });

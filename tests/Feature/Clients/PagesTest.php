@@ -67,6 +67,20 @@ describe('listing', function () {
             ->assertSee('Carla Ativa')
             ->assertDontSee('Diego Inativo');
     });
+
+    it('shows each applied filter inside the search and leaves the default status out', function () {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::clients.index')
+            ->assertDontSeeHtml('aria-label="Remove Active"')
+            ->set('status', 'inactive')
+            ->set('attention', ['sem-fase'])
+            ->assertSeeHtml('aria-label="Remove Inactive clients"')
+            ->assertSeeHtml('aria-label="Remove No phase"')
+            ->call('clearFilters')
+            ->assertDontSeeHtml('aria-label="Remove Inactive clients"')
+            ->assertDontSeeHtml('aria-label="Remove No phase"');
+    });
 });
 
 describe('creating', function () {

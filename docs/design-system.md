@@ -26,8 +26,8 @@ Definidos em `resources/css/app.css`. O tema é um só: base branca (`#f6f6f5`),
 brancas e tinta quase preta, com **blocos pretos** para destacar ([ADR-006](../ADR.md)). O
 bloco preto é a classe `dark` num elemento (`card dark` é o card preto): dentro dele os tokens
 `--aco-*` e as primitivas do Flux trocam para o escuro, sem `dark:` nas views. Usado no card
-"Hoje" do Painel, na linha do atendimento atual, no cabeçalho da tabela de Alunos e no perfil do
-aluno.
+"Hoje" do Painel, na linha do atendimento atual, no cabeçalho da tabela de Alunos, no perfil do
+aluno e no topo da coluna Dados do aluno.
 
 | Token (utilitário) | Uso |
 |---|---|
@@ -109,7 +109,9 @@ aparece quando o conteúdo precisa dela.
 | `progress`, `bars`, `sparkline` | andamento, contagens por período, tendência (série única, tinta neutra) |
 | `filter-chip` | filtro liga/desliga (botão, ou `as="checkbox"` para listas de valores); `as="radio"` para uma escolha entre opções que quebram linha (perfil inicial do aluno); `as="checkbox" choice` para várias escolhas de um campo de formulário, com a cara do rádio (objetivos do aluno, dias do treino); `icon` com `size="lg"` vira card com ícone e marca de escolhido (objetivos e lesão no cadastro pelo link) |
 | `chip` | valor aplicado removível (filtro ativo, tag, apelido) |
-| `search` | campo de busca da lista, atalho `/` opcional |
+| `search` | campo de busca, atalho `/` opcional. Com o slot `filters` vira a barra de filtros da lista: um campo só, com "Filtros" dentro abrindo um painel (o `[popover]` do `flux:dropdown`) feito de `filter-group`; `applied` põe dentro do campo um `chip` removível por filtro aplicado, `count` marca o número no botão, `clear` é a ação de "Limpar" e `result` o rótulo de "Ver N …", que fecha o painel. O estado padrão (Ativos, Todos) não vira ficha nem conta. Alunos, Tarefas e Cronogramas |
+| `filter-group` | grupo do painel de filtros: rótulo `eyebrow` e o controle (`segmented`, `filter-option`, `flux:select`, `flux:radio.group`) |
+| `filter-option` | caixa de um filtro no painel (`flux:checkbox`, repassa `wire:model` e `value`) com a contagem em âmbar à direita; várias dentro de um `flux:checkbox.group` |
 | `segmented` | uma escolha entre poucas (Flux radio segmented) |
 | `icon-button` | botão só de ícone, com rótulo e tooltip obrigatórios |
 | `tabs` + `tab-panel` | abas em pílula de um contexto (perfil do aluno), a atual em preto, estado no `#hash`; `live` deixa a contagem de uma aba seguir o evento `aco-tab-count` (some no zero) |
@@ -136,6 +138,8 @@ aparece quando o conteúdo precisa dela.
 | `workout.prescriber` | "Prescrito por Nome · CREF 000000-G/SP" (sem o CREF se não houver) no treino da área do aluno: o autor da fase, ou o responsável pelo aluno |
 | `workout.phase-card` | uma fase ou um cronograma numa lista: capa com as fotos dos exercícios, treinos A/B/C com miniaturas, quem criou (avatar e nome) e 📅 data de criação; o card todo abre (`href` ou `action`), ações à direita |
 | `task.card` | uma tarefa no quadro: arrasta entre colunas (`wire:sort` com `wire:sort:group`), clique abre, menu move sem arrastar (teclado e celular) |
+| `client.note-form` | nota rápida sobre o aluno (textarea, aviso sem consentimento, Cancelar e Salvar nota) dentro de um `x-data` com `open`; na coluna Lembrar do perfil e na coluna Dados do aluno |
+| `client.with-summary` | página com a coluna Dados do aluno (`clients.summary`): bloco preto com frequência, semana e contato; embaixo restrições, últimos treinos e nota. Só aparece o que existe. Fixa ao lado da fase, gaveta no treino |
 | `client.share-link` | o link do aluno para copiar, com "Enviar pelo WhatsApp" (só se o telefone é WhatsApp) e "Enviar por e-mail" e a mensagem pronta; no perfil e no fim do cadastro do aluno |
 | `task.meta` | fatos da tarefa numa linha: prioridade alta/urgente, prazo (vermelho se atrasada), repetição, aluno/fase/treino, comentários, arquivos e o responsável |
 | `livewire:exercise-picker` | seletor de exercícios dos montadores de treino: o catálogo com a busca e, na coluna da esquerda, favoritos, músculos, equipamento, mecânica e nível (`FiltersExerciseCatalog`; sem a fila de grupos da aba Exercícios, e as fichas dos filtros só no celular, onde a coluna vira aba), num `dialog` xl; "Adicionar" manda `exercise-picked` para a página. A coluna da direita (aba "No treino" no celular) mostra o treino em ordem (`lineup`, do `BuildsWorkout`) com os blocos de supersérie, arrastar (`reorder-list`), vincular (`workout.link`) e remover, que mandam `workout-item-moved`, `workout-item-linked` e `workout-item-removed` para a página |
