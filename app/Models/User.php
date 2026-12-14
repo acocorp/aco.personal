@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\HasTeams;
+use App\Concerns\HasWhatsapp;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -24,6 +25,9 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string|null $avatar
+ * @property string|null $phone
+ * @property bool $whatsapp
+ * @property string|null $cref
  * @property string|null $google_id
  * @property string|null $password
  * @property string|null $two_factor_secret
@@ -40,14 +44,21 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property-read Collection<int, Membership> $teamMemberships
  * @property-read Collection<int, Team> $teams
  */
-#[Fillable(['name', 'email', 'password', 'current_team_id'])]
+#[Fillable(['name', 'email', 'password', 'current_team_id', 'phone', 'whatsapp', 'cref'])]
 #[Hidden(['password', 'google_id', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasTeams, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, HasTeams, HasWhatsapp, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     public const AVATARS = 'public';
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'whatsapp' => false,
+    ];
 
     protected static function booted(): void
     {
@@ -65,6 +76,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return [
             'email_verified_at' => 'datetime',
+            'whatsapp' => 'boolean',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'recovery_saved_at' => 'datetime',

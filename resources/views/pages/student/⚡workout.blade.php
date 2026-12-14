@@ -80,6 +80,7 @@ new class extends Component {
             trans_choice(':count exercise|:count exercises', $items->count()),
             $workout->days(),
         ]" />
+        <x-workout.prescriber :user="$workout->program->author ?? auth('student')->user()->trainer" />
     </header>
 
     <x-aco.section :title="__('Exercises')">

@@ -97,6 +97,11 @@ new class extends Component {
         @if ($trainer !== '')
             <p class="text-sm text-ink-muted">{{ __('Your workouts with :trainer.', ['trainer' => $trainer]) }}</p>
         @endif
+        @if ($whatsapp = $student->trainer?->whatsappUrl())
+            <div class="pt-2">
+                <flux:button size="sm" icon="chat-bubble-left-ellipsis" :href="$whatsapp" target="_blank" rel="noopener" data-test="student-trainer-whatsapp">{{ __('Talk to :trainer on WhatsApp', ['trainer' => Illuminate\Support\Str::before($trainer, ' ') ?: $trainer]) }}</flux:button>
+            </div>
+        @endif
     </header>
 
     @if ($program === null)
