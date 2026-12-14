@@ -7,7 +7,7 @@
         aria-label="{{ __('Account') }}"
         data-test="sidebar-menu-button"
     >
-        <flux:avatar :name="$user->name" :initials="$user->initials()" size="sm" circle class="shrink-0" />
+        <flux:avatar :name="$user->name" :initials="$user->initials()" :src="$user->avatarUrl()" size="sm" circle class="shrink-0" />
         <flux:icon.chevron-down variant="micro" class="me-1 size-4 shrink-0 text-ink-subtle" />
     </button>
 

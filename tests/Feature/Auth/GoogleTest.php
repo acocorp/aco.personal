@@ -4,6 +4,8 @@ use App\Models\User;
 use App\Rules\Turnstile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as Account;
 use Livewire\Livewire;
@@ -21,6 +23,7 @@ function fakeGoogle(array $attributes = []): void
         'name' => 'Maria Souza',
         'email' => 'maria@gmail.com',
         'email_verified' => true,
+        'avatar' => null,
         ...$attributes,
     ]));
 }
@@ -64,6 +67,34 @@ describe('signing in', function () {
         $this->get(route('security.edit'))->assertOk()->assertSee('Create a password');
     });
 
+    it('keeps the Google photo of a new account, in a bigger size', function () {
+        Storage::fake('public');
+        Http::fake(['lh3.googleusercontent.com/*' => Http::response('photo', 200, ['Content-Type' => 'image/jpeg'])]);
+        fakeGoogle(['avatar' => 'https://lh3.googleusercontent.com/a/maria=s96-c']);
+
+        $this->get(route('google.callback'));
+
+        $user = User::query()->sole();
+        expect($user->avatar)->toStartWith('avatars/')->toEndWith('.jpg')
+            ->and($user->avatarUrl())->toEndWith($user->avatar);
+        Storage::disk('public')->assertExists($user->avatar);
+        Http::assertSent(fn ($request) => $request->url() === 'https://lh3.googleusercontent.com/a/maria=s256-c');
+    });
+
+    it('keeps the initials when the Google photo does not come as an image', function (int $status, string $type) {
+        Storage::fake('public');
+        Http::fake(['lh3.googleusercontent.com/*' => Http::response('<svg/>', $status, ['Content-Type' => $type])]);
+        fakeGoogle(['avatar' => 'https://lh3.googleusercontent.com/a/maria=s96-c']);
+
+        $this->get(route('google.callback'));
+
+        expect(User::query()->sole()->avatar)->toBeNull();
+        expect(Storage::disk('public')->allFiles())->toBeEmpty();
+    })->with([
+        'missing' => [404, 'text/html'],
+        'svg' => [200, 'image/svg+xml'],
+    ]);
+
     it('ties Google to the account with the same confirmed email', function () {
         $user = User::factory()->withoutTwoFactor()->create(['email' => 'maria@gmail.com']);
         fakeGoogle(['email' => 'Maria@Gmail.com']);
@@ -73,6 +104,17 @@ describe('signing in', function () {
         expect($user->fresh()->google_id)->toBe('google-1')
             ->and(User::query()->count())->toBe(1);
         $this->assertAuthenticatedAs($user);
+    });
+
+    it('leaves the photo of an account that already existed', function () {
+        Http::fake();
+        $user = User::factory()->withoutTwoFactor()->create(['email' => 'maria@gmail.com']);
+        fakeGoogle(['avatar' => 'https://lh3.googleusercontent.com/a/maria=s96-c']);
+
+        $this->get(route('google.callback'));
+
+        Http::assertNothingSent();
+        expect($user->fresh()->avatar)->toBeNull();
     });
 
     it('asks for the authenticator code when the account has two-factor authentication', function () {

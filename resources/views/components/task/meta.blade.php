@@ -55,7 +55,7 @@
     @endif
     @if ($task->assignee)
         <span class="ms-auto inline-flex items-center" title="{{ __('Assigned to :name', ['name' => $task->assignee->name]) }}" data-test="task-assignee">
-            <flux:avatar :name="$task->assignee->name" :initials="$task->assignee->initials()" size="xs" />
+            <flux:avatar :name="$task->assignee->name" :initials="$task->assignee->initials()" :src="$task->assignee->avatarUrl()" size="xs" />
             <span class="sr-only">{{ __('Assigned to :name', ['name' => $task->assignee->name]) }}</span>
         </span>
     @endif

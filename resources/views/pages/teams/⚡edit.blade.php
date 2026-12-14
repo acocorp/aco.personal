@@ -97,7 +97,7 @@ new class extends Component
             'id' => $member->id,
             'name' => $member->name,
             'email' => $member->email,
-            'avatar' => $member->avatar ?? null,
+            'avatar' => $member->avatarUrl(),
             'initials' => $member->initials(),
             'role' => $member->pivot->role->value,
             'role_label' => $member->pivot->role->label(),
@@ -165,7 +165,7 @@ new class extends Component
         <x-aco.rows flush>
             @foreach ($members as $member)
                 <x-aco.row wire:key="member-{{ $member['id'] }}" data-test="member-row">
-                    <x-slot:leading><flux:avatar :name="$member['name']" :initials="$member['initials']" size="sm" /></x-slot:leading>
+                    <x-slot:leading><flux:avatar :name="$member['name']" :initials="$member['initials']" :src="$member['avatar']" size="sm" /></x-slot:leading>
                     {{ $member['name'] }}
                     <x-slot:meta>{{ $member['email'] }}</x-slot:meta>
                     <x-slot:trailing>

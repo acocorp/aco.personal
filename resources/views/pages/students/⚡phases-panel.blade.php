@@ -180,7 +180,7 @@ new class extends Component {
                 <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-subtle">
                     @if ($phase->author)
                         <span class="inline-flex items-center gap-1.5" data-test="phase-drawer-author">
-                            <flux:avatar :name="$phase->author->name" :initials="$phase->author->initials()" size="xs" />
+                            <flux:avatar :name="$phase->author->name" :initials="$phase->author->initials()" :src="$phase->author->avatarUrl()" size="xs" />
                             {{ $phase->author->name }}
                         </span>
                     @endif
