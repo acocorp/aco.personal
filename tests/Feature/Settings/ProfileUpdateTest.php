@@ -91,6 +91,63 @@ class ProfileUpdateTest extends TestCase
         Storage::disk('public')->assertMissing('avatars/maria.jpg');
     }
 
+    public function test_phone_whatsapp_and_cref_can_be_saved(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test('pages::settings.profile')
+            ->set('phone', '(11) 98888-7777')
+            ->set('whatsapp', true)
+            ->set('cref', '012345-g/sp')
+            ->call('updateProfileInformation')
+            ->assertHasNoErrors()
+            ->assertSet('cref', '012345-G/SP');
+
+        $user->refresh();
+        $this->assertSame('(11) 98888-7777', $user->phone);
+        $this->assertTrue($user->whatsapp);
+        $this->assertSame('012345-G/SP', $user->cref);
+        $this->assertSame('https://wa.me/5511988887777', $user->whatsappUrl());
+    }
+
+    public function test_a_wrong_cref_or_phone_is_refused(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (['12345', '012345-X/SP', '012345-G/XX', '1234567-G/SP'] as $cref) {
+            Livewire::actingAs($user)
+                ->test('pages::settings.profile')
+                ->set('cref', $cref)
+                ->call('updateProfileInformation')
+                ->assertHasErrors('cref');
+        }
+
+        Livewire::actingAs($user)
+            ->test('pages::settings.profile')
+            ->set('phone', '1234')
+            ->call('updateProfileInformation')
+            ->assertHasErrors('phone');
+
+        $this->assertNull($user->fresh()->cref);
+        $this->assertNull($user->fresh()->phone);
+    }
+
+    public function test_clearing_the_contact_saves_nothing(): void
+    {
+        $user = User::factory()->create(['phone' => '(11) 98888-7777', 'cref' => '012345-G/SP']);
+
+        Livewire::actingAs($user)
+            ->test('pages::settings.profile')
+            ->set('phone', '')
+            ->set('cref', '')
+            ->call('updateProfileInformation')
+            ->assertHasNoErrors();
+
+        $this->assertNull($user->fresh()->phone);
+        $this->assertNull($user->fresh()->cref);
+    }
+
     public function test_a_new_photo_replaces_the_old_one(): void
     {
         Storage::fake('public');

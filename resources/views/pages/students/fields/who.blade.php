@@ -33,15 +33,7 @@
         <div class="space-y-2.5">
             <flux:field>
                 <flux:label>{{ __('Phone') }}</flux:label>
-                <flux:input
-                    wire:model="form.phone"
-                    type="tel"
-                    inputmode="tel"
-                    :autocomplete="$own ? 'tel' : 'off'"
-                    placeholder="(11) 99999-9999"
-                    mask:dynamic="$input.startsWith('+') ? '+999999999999999' : ($input.length > 14 ? '(99) 99999-9999' : '(99) 9999-99999')"
-                    data-test="student-phone"
-                />
+                <x-aco.phone-input wire:model="form.phone" :autocomplete="$own ? 'tel' : 'off'" data-test="student-phone" />
             </flux:field>
             <flux:checkbox wire:model="form.whatsapp" :label="__('It is WhatsApp')" data-test="student-whatsapp" />
         </div>

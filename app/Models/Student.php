@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\BelongsToTeam;
+use App\Concerns\HasWhatsapp;
 use App\Enums\StudentGoal;
 use App\Enums\StudentStatus;
 use App\Enums\TeamRole;
@@ -53,7 +54,7 @@ use Spatie\Activitylog\Support\LogOptions;
 class Student extends Model implements AuthenticatableContract, CanResetPassword
 {
     /** @use HasFactory<StudentFactory> */
-    use Authenticatable, BelongsToTeam, HasFactory, HasUlids, LogsActivity, SoftDeletes;
+    use Authenticatable, BelongsToTeam, HasFactory, HasUlids, HasWhatsapp, LogsActivity, SoftDeletes;
 
     public const ABSENT_AFTER_DAYS = 14;
 
@@ -264,17 +265,6 @@ class Student extends Model implements AuthenticatableContract, CanResetPassword
     {
         $query->whereHas('sessions')
             ->whereDoesntHave('sessions', fn (Builder $session) => $session->where('performed_on', '>', now()->subDays(self::ABSENT_AFTER_DAYS)->toDateString()));
-    }
-
-    public function whatsappUrl(): ?string
-    {
-        $digits = preg_replace('/\D/', '', (string) $this->phone);
-
-        if (! $this->whatsapp || $digits === null || strlen($digits) < 10) {
-            return null;
-        }
-
-        return 'https://wa.me/'.(strlen($digits) <= 11 ? '55' : '').$digits;
     }
 
     public function goalSummary(): ?string

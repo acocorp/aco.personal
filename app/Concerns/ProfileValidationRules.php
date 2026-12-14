@@ -3,6 +3,8 @@
 namespace App\Concerns;
 
 use App\Models\User;
+use App\Rules\Cref;
+use App\Rules\PhoneNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 
@@ -16,6 +18,18 @@ trait ProfileValidationRules
         return [
             'name' => $this->nameRules(),
             'email' => $this->emailRules($userId),
+        ];
+    }
+
+    /**
+     * @return array<string, array<int, ValidationRule|array<mixed>|string>>
+     */
+    protected function contactRules(): array
+    {
+        return [
+            'phone' => ['nullable', 'string', 'max:30', new PhoneNumber],
+            'whatsapp' => ['boolean'],
+            'cref' => ['nullable', 'string', 'max:20', new Cref],
         ];
     }
 

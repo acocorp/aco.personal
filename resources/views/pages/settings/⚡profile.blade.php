@@ -17,6 +17,9 @@ new #[Title('Profile settings')] class extends Component {
 
     public string $name = '';
     public string $email = '';
+    public string $phone = '';
+    public bool $whatsapp = false;
+    public string $cref = '';
 
     public ?TemporaryUploadedFile $photo = null;
 
@@ -24,21 +27,30 @@ new #[Title('Profile settings')] class extends Component {
     {
         $this->name = Auth::user()->name;
         $this->email = Auth::user()->email;
+        $this->phone = (string) Auth::user()->phone;
+        $this->whatsapp = Auth::user()->whatsapp;
+        $this->cref = (string) Auth::user()->cref;
     }
 
     public function updateProfileInformation(): void
     {
         $user = Auth::user();
 
-        $validated = $this->validate($this->profileRules($user->id));
+        $validated = $this->validate([...$this->profileRules($user->id), ...$this->contactRules()]);
 
-        $user->fill($validated);
+        $user->fill([
+            ...$validated,
+            'phone' => $validated['phone'] ?: null,
+            'cref' => $validated['cref'] ? strtoupper($validated['cref']) : null,
+        ]);
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
         }
 
         $user->save();
+
+        $this->cref = (string) $user->cref;
 
         Flux::toast(variant: 'success', text: __('Profile updated.'));
     }
@@ -121,6 +133,15 @@ new #[Title('Profile settings')] class extends Component {
                         @endif
                     </x-aco.alert>
                 @endif
+            </div>
+
+            <div class="grid items-start gap-5 sm:grid-cols-2">
+                <div class="space-y-2.5">
+                    <x-aco.phone-input wire:model="phone" :label="__('Phone')" autocomplete="tel" data-test="profile-phone" />
+                    <flux:checkbox wire:model="whatsapp" :label="__('It is WhatsApp')" data-test="profile-whatsapp" />
+                </div>
+
+                <flux:input wire:model="cref" :label="__('CREF')" placeholder="012345-G/SP" mask="999999-a/aa" data-test="profile-cref" />
             </div>
         </form>
 
