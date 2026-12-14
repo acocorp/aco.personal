@@ -15,6 +15,9 @@ logs:
 artisan *args:
     docker compose exec app php artisan {{args}}
 
+fresh:
+    docker compose exec app php artisan migrate:fresh --seed
+
 composer *args:
     docker compose exec app composer {{args}}
 

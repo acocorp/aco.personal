@@ -33,6 +33,7 @@ O app fica em `http://localhost:8090`.
 | `just check` | Pint e PHPStan (`composer check`) |
 | `just test` | Pest (`composer test`) |
 | `just artisan test --filter=...` | um teste só |
+| `just fresh` | recria o banco do zero com os seeders (`migrate:fresh --seed`); apaga os dados locais |
 | `just build` | build dos assets |
 | `just logs` | logs do app e da fila |
 | `just gym-api-restore` | restaura o dump de exercícios da aco.api no Postgres do compose (roda no host) |
