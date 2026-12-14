@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\Feeling;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use NumberFormatter;
 
 /**
@@ -18,8 +20,10 @@ use NumberFormatter;
  * @property string|null $reps_done
  * @property string|null $load_kg
  * @property int $position
+ * @property Feeling|null $feeling
+ * @property string|null $note
  */
-#[Fillable(['workout_item_id', 'exercise_key', 'exercise_name', 'done', 'sets_done', 'reps_done', 'load_kg', 'position'])]
+#[Fillable(['workout_item_id', 'exercise_key', 'exercise_name', 'done', 'sets_done', 'reps_done', 'load_kg', 'position', 'feeling', 'note'])]
 class SessionItemLog extends Model
 {
     /**
@@ -28,6 +32,14 @@ class SessionItemLog extends Model
     public function session(): BelongsTo
     {
         return $this->belongsTo(WorkoutSession::class, 'workout_session_id');
+    }
+
+    /**
+     * @return HasMany<SessionSet, $this>
+     */
+    public function sets(): HasMany
+    {
+        return $this->hasMany(SessionSet::class)->orderBy('position');
     }
 
     public static function formatKilograms(float|string $kg): string
@@ -60,6 +72,8 @@ class SessionItemLog extends Model
             'done' => 'boolean',
             'sets_done' => 'integer',
             'load_kg' => 'decimal:2',
+            'feeling' => Feeling::class,
+            'note' => 'encrypted',
         ];
     }
 }

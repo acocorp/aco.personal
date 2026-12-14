@@ -1442,5 +1442,12 @@
     "No responsible": "Sem responsável",
     "Who is responsible for them, and whether they are active.": "Quem é o responsável e se o aluno está ativo.",
     "Who is responsible for them.": "Quem é o responsável pelo aluno.",
-    "Only the owner and the responsible see the client.": "Só o dono da equipe e o responsável veem o aluno."
+    "Only the owner and the responsible see the client.": "Só o dono da equipe e o responsável veem o aluno.",
+    ":count minute|:count minutes": ":count minuto|:count minutos",
+    ":name, on the app": ":name, pelo app",
+    "Heavy": "Pesado",
+    "It hurt": "Senti dor",
+    "Just right": "Na medida",
+    "Light": "Leve",
+    ":count rep|:count reps": ":count rep|:count reps"
 }
