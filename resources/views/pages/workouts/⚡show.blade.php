@@ -111,6 +111,7 @@ new class extends Component {
         }
     }
 
+    #[On('workout-item-moved')]
     public function moveItem(int $itemId, int $position, MoveWorkoutItem $move): void
     {
         Gate::authorize('update', $this->program);
@@ -120,6 +121,7 @@ new class extends Component {
         $this->forgetItems();
     }
 
+    #[On('workout-item-removed')]
     public function removeItem(int $itemId): void
     {
         Gate::authorize('update', $this->program);
@@ -275,7 +277,7 @@ new class extends Component {
     </x-client.with-summary>
 
     @can('update', $program)
-        <livewire:exercise-picker :in-workout="$this->inWorkout" :client-ulid="$client->ulid" :workout-title="$workout->title()" wire:key="exercise-picker" />
+        <livewire:exercise-picker :lineup="$this->lineup" :client-ulid="$client->ulid" :workout-title="$workout->title()" wire:key="exercise-picker" />
     @endcan
 
     @include('pages.workouts.form-modal')

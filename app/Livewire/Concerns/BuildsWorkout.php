@@ -20,12 +20,15 @@ trait BuildsWorkout
     }
 
     /**
-     * @return array<string, int>
+     * @return list<array{id: int, key: string, name: string}>
      */
     #[Computed]
-    public function inWorkout(): array
+    public function lineup(): array
     {
-        return $this->items->countBy('exercise_key')->all();
+        return $this->items
+            ->map(fn (WorkoutItem $item) => ['id' => $item->id, 'key' => $item->exercise_key, 'name' => $item->exercise()->name])
+            ->values()
+            ->all();
     }
 
     #[Computed]
@@ -36,6 +39,6 @@ trait BuildsWorkout
 
     protected function forgetItems(): void
     {
-        unset($this->items, $this->inWorkout, $this->activation);
+        unset($this->items, $this->lineup, $this->activation);
     }
 }

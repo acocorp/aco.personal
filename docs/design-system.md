@@ -135,7 +135,7 @@ aparece quando o conteúdo precisa dela.
 | `task.card` | uma tarefa no quadro: arrasta entre colunas (`wire:sort` com `wire:sort:group`), clique abre, menu move sem arrastar (teclado e celular) |
 | `client.share-link` | o link do aluno para copiar, com "Enviar pelo WhatsApp" (só se o telefone é WhatsApp) e "Enviar por e-mail" e a mensagem pronta; no perfil e no fim do cadastro do aluno |
 | `task.meta` | fatos da tarefa numa linha: prioridade alta/urgente, prazo (vermelho se atrasada), repetição, aluno/fase/treino, comentários, arquivos e o responsável |
-| `livewire:exercise-picker` | seletor de exercícios dos montadores de treino: o catálogo com a busca e os filtros da aba Exercícios (`FiltersExerciseCatalog`), num `dialog` xl; "Adicionar" manda `exercise-picked` para a página |
+| `livewire:exercise-picker` | seletor de exercícios dos montadores de treino: o catálogo com a busca e, na coluna da esquerda, favoritos, músculos, equipamento, mecânica e nível (`FiltersExerciseCatalog`; sem a fila de grupos da aba Exercícios, e as fichas dos filtros só no celular, onde a coluna vira aba), num `dialog` xl; "Adicionar" manda `exercise-picked` para a página. A coluna da direita (aba "No treino" no celular) mostra o treino em ordem (`lineup`, do `BuildsWorkout`) com arrastar (`reorder-list`) e remover, que mandam `workout-item-moved` e `workout-item-removed` para a página |
 | `nav-item`, `user-menu`, `brand`, `logo-mark` | casca |
 
 Gavetas e diálogos que mais de uma aba abre ficam **fora das abas**, no nível da página: um

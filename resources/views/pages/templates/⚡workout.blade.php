@@ -53,6 +53,7 @@ new class extends Component {
         $this->forgetItems();
     }
 
+    #[On('workout-item-moved')]
     public function moveItem(int $itemId, int $position, MoveWorkoutItem $move): void
     {
         Gate::authorize('update', $this->template);
@@ -63,6 +64,7 @@ new class extends Component {
         $this->forgetItems();
     }
 
+    #[On('workout-item-removed')]
     public function removeItem(int $itemId): void
     {
         Gate::authorize('update', $this->template);
@@ -217,6 +219,6 @@ new class extends Component {
     @include('pages.workouts.form-modal')
 
     @if ($canEdit)
-        <livewire:exercise-picker :in-workout="$this->inWorkout" :workout-title="$this->letter.' · '.$workout->title()" wire:key="exercise-picker" />
+        <livewire:exercise-picker :lineup="$this->lineup" :workout-title="$this->letter.' · '.$workout->title()" wire:key="exercise-picker" />
     @endif
 </x-aco.page>
