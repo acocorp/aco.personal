@@ -273,7 +273,7 @@ new class extends Component {
                                     <flux:switch
                                         wire:model.live="items.{{ $index }}.done"
                                         :label="$item->exercise()->name"
-                                        :description="__('Plan: :summary', ['summary' => collect([$item->sets.' × '.($item->reps ?: '—'), $item->load])->filter()->implode(' · ')])"
+                                        :description="__('Plan: :summary', ['summary' => collect([$item->technique?->name, $item->prescription(rest: false)])->filter()->implode(' · ')])"
                                         class="min-w-0 flex-1"
                                     />
                                 </div>

@@ -71,7 +71,7 @@ class Workout extends Model
      */
     public function items(): HasMany
     {
-        return $this->hasMany(WorkoutItem::class)->orderBy('position')->orderBy('id');
+        return $this->hasMany(WorkoutItem::class)->with('technique')->orderBy('position')->orderBy('id');
     }
 
     /**
