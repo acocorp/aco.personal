@@ -16,6 +16,9 @@
                     <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/>
                 </svg>
                 {{ $label }}
+                @if ($route === 'google.login' && request()->cookie(App\Listeners\LastLogin::COOKIE) === 'google')
+                    <x-aco.badge data-test="google-last-used">{{ __('Last used') }}</x-aco.badge>
+                @endif
             </flux:button>
             <flux:error name="google" />
         </div>
