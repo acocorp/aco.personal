@@ -13,7 +13,7 @@
 - **Registro de sessões**: cargas e progressão por exercício.
 - **Exercícios**: catálogo vindo da aco.api, com busca por sinônimos.
 - **Tarefas**: quadro de tarefas e automações que avisam quando um aluno some, a fase acaba, falta registrar presença ou um treino está vazio.
-- **Equipes**: o aluno é da equipe e tem um personal responsável, que pode ficar vazio até o dono alocar. O dono vê todos os alunos; os demais, só os seus.
+- **Equipes**: o aluno é da equipe e tem um personal responsável, que pode ficar vazio até o dono alocar. O dono vê todos os alunos; os demais, só os seus. A página da equipe mostra quem está nela e a carga de cada um (alunos, atendimentos da semana, tarefas abertas); quem sai ou é removido deixa os alunos sem responsável ou passa para outro membro.
 
 ## Desenvolvimento
 

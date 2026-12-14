@@ -19,7 +19,7 @@
         <flux:menu.separator />
         <flux:menu.item :href="route('profile.edit')" icon="user-circle" wire:navigate data-test="nav-settings">{{ __('Profile') }}</flux:menu.item>
         <flux:menu.item :href="route('security.edit')" icon="shield-check" wire:navigate>{{ __('Security') }}</flux:menu.item>
-        <flux:menu.item :href="route('teams.edit')" icon="user-group" wire:navigate data-test="nav-team">{{ __('Team') }}</flux:menu.item>
+        <flux:menu.item :href="route('teams.show')" icon="user-group" wire:navigate data-test="nav-team">{{ __('Team') }}</flux:menu.item>
         <flux:menu.separator />
         <form method="POST" action="{{ route('logout') }}" class="w-full">
             @csrf

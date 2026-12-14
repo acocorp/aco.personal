@@ -62,56 +62,6 @@ class PagesTest extends TestCase
         ]);
     }
 
-    public function test_team_edit_page_can_be_rendered(): void
-    {
-        $user = User::factory()->create();
-        $team = Team::factory()->create();
-        $team->members()->attach($user, ['role' => TeamRole::Owner->value]);
-
-        $response = $this
-            ->actingAs($user)
-            ->get(route('teams.edit', $team));
-
-        $response->assertOk();
-    }
-
-    public function test_teams_can_be_updated_by_owners(): void
-    {
-        $user = User::factory()->create();
-        $team = Team::factory()->create(['name' => 'Original Name']);
-
-        $team->members()->attach($user, ['role' => TeamRole::Owner->value]);
-
-        $this->actingAs($user);
-
-        Livewire::test('pages::teams.edit', ['team' => $team])
-            ->set('teamName', 'Updated Name')
-            ->call('updateTeam')
-            ->assertHasNoErrors();
-
-        $this->assertDatabaseHas('teams', [
-            'id' => $team->id,
-            'name' => 'Updated Name',
-        ]);
-    }
-
-    public function test_teams_cannot_be_updated_by_members(): void
-    {
-        $owner = User::factory()->create();
-        $member = User::factory()->create();
-        $team = Team::factory()->create();
-
-        $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-        $team->members()->attach($member, ['role' => TeamRole::Member->value]);
-
-        $this->actingAs($member);
-
-        Livewire::test('pages::teams.edit', ['team' => $team])
-            ->set('teamName', 'Updated Name')
-            ->call('updateTeam')
-            ->assertForbidden();
-    }
-
     public function test_teams_can_be_deleted_by_owners(): void
     {
         $user = User::factory()->create();
