@@ -10,7 +10,10 @@ use InvalidArgumentException;
 
 class AddWorkout
 {
-    public function handle(Program|ProgramTemplate $program, ?string $name = null, ?Weekday $weekday = null): Workout
+    /**
+     * @param  list<Weekday>  $weekdays
+     */
+    public function handle(Program|ProgramTemplate $program, ?string $name = null, array $weekdays = []): Workout
     {
         $labels = $program->workouts()->pluck('label');
         $next = collect(range('A', 'Z'))->first(fn (string $letter) => ! $labels->contains($letter));
@@ -22,7 +25,7 @@ class AddWorkout
         return $program->workouts()->create([
             'label' => $next,
             'name' => blank($name) ? null : trim($name),
-            'weekday' => $weekday,
+            'weekdays' => $weekdays,
             'position' => (int) $program->workouts()->max('position') + 1,
         ]);
     }

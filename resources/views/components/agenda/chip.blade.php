@@ -30,7 +30,7 @@
         title="{{ $event->program ? $event->program->name.' · '.$event->title : $text }}"
         {{ $attributes->class([
             $base,
-            'bg-amber-500/15 font-medium text-ink hover:bg-amber-500/25' => $event->attention,
+            'bg-warning/12 font-medium text-ink hover:bg-warning/20' => $event->attention,
             'hover:bg-selected hover:text-ink' => ! $event->attention,
         ]) }}
         data-test="agenda-event"

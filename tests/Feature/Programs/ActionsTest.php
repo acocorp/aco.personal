@@ -36,7 +36,7 @@ function program(array $overrides = []): Program
 
 function firstWorkout(): Workout
 {
-    return app(AddWorkout::class)->handle(program(), 'Superiores', Weekday::Monday);
+    return app(AddWorkout::class)->handle(program(), 'Superiores', [Weekday::Monday]);
 }
 
 describe('creating', function () {
@@ -74,13 +74,13 @@ describe('status', function () {
 describe('workouts and items', function () {
     it('adds named workouts with a day, lettered internally in order', function () {
         $program = program();
-        app(AddWorkout::class)->handle($program, 'Superiores', Weekday::Monday);
-        app(AddWorkout::class)->handle($program, '  Pernas ', Weekday::Wednesday);
+        app(AddWorkout::class)->handle($program, 'Superiores', [Weekday::Monday]);
+        app(AddWorkout::class)->handle($program, '  Pernas ', [Weekday::Wednesday]);
         $cardio = app(AddWorkout::class)->handle($program, 'Cardio');
 
         expect($program->workouts()->pluck('label')->all())->toBe(['A', 'B', 'C'])
             ->and($program->workouts()->pluck('name')->all())->toBe(['Superiores', 'Pernas', 'Cardio'])
-            ->and($cardio->weekday)->toBeNull()
+            ->and($cardio->weekdays)->toBeEmpty()
             ->and($cardio->title())->toBe('Cardio')
             ->and((new Workout(['label' => 'D']))->title())->toBe('Workout D');
     });
@@ -140,7 +140,8 @@ describe('renewing', function () {
             ->and($renewal->ends_on->toDateString())->toBe('2026-11-29')
             ->and($renewal->renewed_from_id)->toBe($program->id)
             ->and($renewal->workouts()->pluck('label')->all())->toBe(['A', 'B'])
-            ->and($renewal->workouts()->first()->only(['name', 'weekday']))->toBe(['name' => 'Superiores', 'weekday' => Weekday::Monday])
+            ->and($renewal->workouts()->first()->name)->toBe('Superiores')
+            ->and($renewal->workouts()->first()->weekdays->all())->toBe([Weekday::Monday])
             ->and($renewal->workouts()->first()->items()->first()->only(['sets', 'load']))->toBe(['sets' => 4, 'load' => '40kg']);
     });
 

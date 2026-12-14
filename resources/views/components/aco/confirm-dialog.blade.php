@@ -9,7 +9,7 @@
     data-test="confirm-dialog"
 >
     <div class="px-5 pt-5">
-        <h2 id="aco-confirm-title" class="text-base font-semibold" x-text="title"></h2>
+        <h2 id="aco-confirm-title" class="headline text-2xl leading-7" x-text="title"></h2>
         <p class="mt-1.5 text-sm text-ink-muted" x-show="body" x-text="body"></p>
     </div>
 

@@ -30,7 +30,7 @@ function phaseOf(Student $student, string $name, string $startsOn, int $days, ?U
 function adaptationPhase(Student $student): Program
 {
     $phase = phaseOf($student, 'Adaptação', '2026-08-01', 28);
-    $workout = app(AddWorkout::class)->handle($phase, 'Superiores', Weekday::Monday);
+    $workout = app(AddWorkout::class)->handle($phase, 'Superiores', [Weekday::Monday]);
     app(AddWorkoutItem::class)->handle($workout, app(ExerciseCatalog::class)->find('api:barbell-squat'))->update(['sets' => 4, 'reps' => '10']);
 
     return $phase;

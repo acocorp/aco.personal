@@ -3,7 +3,7 @@
     $todayKey = now()->toDateString();
 @endphp
 
-<div class="overflow-hidden rounded-lg border border-line bg-surface" data-test="agenda-month">
+<div class="overflow-hidden card" data-test="agenda-month">
     <div class="grid grid-cols-7 border-b border-line bg-surface-2">
         @foreach (range(0, 6) as $offset)
             <div class="eyebrow px-2 py-1.5 text-center sm:text-start">{{ $periodStart->copy()->addDays($offset)->translatedFormat('D') }}</div>

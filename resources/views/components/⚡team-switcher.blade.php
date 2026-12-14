@@ -79,16 +79,16 @@ new class extends Component {
 }; ?>
 
 <div>
-    <flux:dropdown position="bottom" align="start">
+    <flux:dropdown position="bottom" align="end">
         <button
             type="button"
-            class="group flex h-9 w-full items-center gap-2 rounded-md border border-line bg-surface px-2 text-start transition-colors duration-150 ease-fluid hover:border-line-strong focus-ring md:max-lg:justify-center md:max-lg:border-0 md:max-lg:bg-transparent md:max-lg:px-0"
+            class="group flex h-10 w-full items-center gap-2 rounded-full border border-line bg-surface ps-1.5 pe-3 text-start transition-colors duration-150 ease-fluid hover:border-line-strong focus-ring"
             aria-label="{{ __('Switch team') }}"
             data-test="team-switcher-trigger"
         >
-            <span class="grid size-5 shrink-0 place-items-center rounded bg-selected text-2xs font-semibold text-ink uppercase">{{ Str::substr($this->currentTeam()['name'] ?? '?', 0, 1) }}</span>
-            <span class="min-w-0 flex-1 truncate text-[13px] font-medium text-ink md:max-lg:sr-only">{{ $this->currentTeam()['name'] ?? __('Select team') }}</span>
-            <flux:icon.chevron-up-down variant="micro" class="size-4 shrink-0 text-ink-subtle md:max-lg:hidden" />
+            <span class="grid size-7 shrink-0 place-items-center rounded-full bg-ink font-display text-sm font-bold text-surface uppercase">{{ Str::substr($this->currentTeam()['name'] ?? '?', 0, 1) }}</span>
+            <span class="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">{{ $this->currentTeam()['name'] ?? __('Select team') }}</span>
+            <flux:icon.chevron-down variant="micro" class="size-4 shrink-0 text-ink-subtle" />
         </button>
 
         <flux:menu class="min-w-60">

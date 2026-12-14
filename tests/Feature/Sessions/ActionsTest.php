@@ -186,11 +186,12 @@ describe('history', function () {
 
     it('suggests the workout planned for the day before the rotation', function () {
         $program = trainingProgram($this->student);
-        $upper = app(AddWorkout::class)->handle($program, 'Superiores', Weekday::Monday);
-        $legs = app(AddWorkout::class)->handle($program, 'Pernas', Weekday::Wednesday);
+        $upper = app(AddWorkout::class)->handle($program, 'Superiores', [Weekday::Monday, Weekday::Saturday]);
+        $legs = app(AddWorkout::class)->handle($program, 'Pernas', [Weekday::Wednesday]);
 
         expect(app(SuggestWorkout::class)->handle($program, Carbon::parse('2026-09-30'))->is($legs))->toBeTrue()
             ->and(app(SuggestWorkout::class)->handle($program, Carbon::parse('2026-09-28'))->is($upper))->toBeTrue()
+            ->and(app(SuggestWorkout::class)->handle($program, Carbon::parse('2026-10-03'))->is($upper))->toBeTrue()
             ->and(app(SuggestWorkout::class)->handle($program, Carbon::parse('2026-09-29'))->is($upper))->toBeTrue();
     });
 

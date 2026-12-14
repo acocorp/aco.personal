@@ -77,7 +77,7 @@ new class extends Component {
         <flux:button size="sm" icon="link" wire:click="open" data-test="share-open">
             {{ __('Share') }}
             @if ($link?->isActive())
-                <span class="size-1.5 rounded-full bg-lime-500" aria-hidden="true"></span>
+                <span class="size-1.5 rounded-full bg-ink" aria-hidden="true"></span>
                 <span class="sr-only">{{ __('Link on') }}</span>
             @endif
         </flux:button>

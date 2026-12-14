@@ -162,7 +162,7 @@ new class extends Component {
         @endphp
         <section
             aria-labelledby="first-steps-{{ $student->ulid }}"
-            class="overflow-hidden rounded-lg border border-line bg-surface"
+            class="overflow-hidden card"
             x-data="{
                 later: false,
                 init() {
@@ -178,7 +178,7 @@ new class extends Component {
         >
             <div class="flex items-center gap-4 border-b border-line px-4 py-3">
                 <div class="min-w-0 flex-1">
-                    <h2 id="first-steps-{{ $student->ulid }}" class="text-sm font-semibold text-ink">
+                    <h2 id="first-steps-{{ $student->ulid }}" class="headline text-[1.375rem] leading-7 text-ink">
                         {{ __('First steps') }}<span class="ms-1.5 font-normal tabular-nums text-ink-subtle">{{ $stepsDone }}/{{ count($steps) }}</span>
                     </h2>
                 </div>
@@ -212,9 +212,9 @@ new class extends Component {
             x-on:aco-attention-resolved.window="$nextTick(() => $el.querySelector('[data-attention-primary]')?.focus())"
             data-test="needs-you"
         >
-            <h2 id="needs-you-{{ $student->ulid }}" class="text-sm font-semibold text-ink">{{ __('What needs you') }}</h2>
+            <h2 id="needs-you-{{ $student->ulid }}" class="headline text-[1.375rem] leading-7 text-ink">{{ __('What needs you') }}</h2>
 
-            <ul role="list" class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-test="needs-you-list">
+            <ul role="list" class="divide-y divide-line overflow-hidden card" data-test="needs-you-list">
                 @foreach ($resolvedAppointments as $ulid => $appointment)
                     <li
                         class="flex items-center gap-3 px-4 py-3 text-sm"
@@ -254,15 +254,15 @@ new class extends Component {
     @endif
 
     <section aria-labelledby="now-{{ $student->ulid }}" class="space-y-3" data-test="now">
-        <h2 id="now-{{ $student->ulid }}" class="text-sm font-semibold text-ink">{{ __('Now') }}</h2>
+        <h2 id="now-{{ $student->ulid }}" class="headline text-[1.375rem] leading-7 text-ink">{{ __('Now') }}</h2>
 
-        <div class="overflow-hidden rounded-lg border border-line bg-surface">
+        <div class="overflow-hidden card">
             @if ($program && $workout)
                 @php
                     $label = match (true) {
                         $today !== null => __('today, :time (session)', ['time' => $today->starts_at->format('H:i')]),
-                        $workout->weekday?->value === now()->dayOfWeekIso => __('planned for today'),
-                        $workout->weekday !== null => __('planned for :day', ['day' => Illuminate\Support\Str::lower($workout->weekday->label())]),
+                        $workout->plannedOn(App\Enums\Weekday::from(now()->dayOfWeekIso)) => __('planned for today'),
+                        $workout->weekdays->isNotEmpty() => __('planned for :day', ['day' => Illuminate\Support\Str::lower($workout->days())]),
                         default => __('next in the sequence'),
                     };
                     $lastRun = $current['lastRun'];
@@ -361,7 +361,7 @@ new class extends Component {
     </section>
 
     <section aria-labelledby="rhythm-{{ $student->ulid }}" class="space-y-3" data-test="rhythm">
-        <h2 id="rhythm-{{ $student->ulid }}" class="text-sm font-semibold text-ink">
+        <h2 id="rhythm-{{ $student->ulid }}" class="headline text-[1.375rem] leading-7 text-ink">
             {{ __('Rhythm') }}<span class="ms-1.5 font-normal text-ink-subtle">{{ __('Last 30 days') }}</span>
         </h2>
 
@@ -388,12 +388,12 @@ new class extends Component {
     </section>
 
     <section aria-labelledby="recent-{{ $student->ulid }}" class="space-y-3" data-test="recent">
-        <h2 id="recent-{{ $student->ulid }}" class="text-sm font-semibold text-ink">{{ __('Recent') }}</h2>
+        <h2 id="recent-{{ $student->ulid }}" class="headline text-[1.375rem] leading-7 text-ink">{{ __('Recent') }}</h2>
 
         @if ($recent->isEmpty())
             <p class="rounded-lg border border-dashed border-line-strong px-4 py-3 text-sm text-ink-subtle">{{ __('Nothing recorded yet.') }}</p>
         @else
-            <div class="overflow-hidden rounded-lg border border-line bg-surface">
+            <div class="overflow-hidden card">
                 <ol class="space-y-5 p-4">
                     @foreach ($recent->groupBy(fn ($item) => $item->at->toDateString()) as $day => $dayItems)
                         <li wire:key="recent-day-{{ $day }}">

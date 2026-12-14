@@ -2,6 +2,7 @@
 
 namespace App\Actions\Sessions;
 
+use App\Enums\Weekday;
 use App\Models\Program;
 use App\Models\Workout;
 use Carbon\CarbonInterface;
@@ -16,7 +17,8 @@ class SuggestWorkout
             return null;
         }
 
-        $planned = $workouts->first(fn (Workout $workout) => $workout->weekday?->value === ($on ?? now())->dayOfWeekIso);
+        $day = Weekday::from(($on ?? now())->dayOfWeekIso);
+        $planned = $workouts->first(fn (Workout $workout) => $workout->plannedOn($day));
 
         if ($planned !== null) {
             return $planned;

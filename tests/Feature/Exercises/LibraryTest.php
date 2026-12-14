@@ -22,7 +22,7 @@ function libraryWorkout(Student $student, string $name = 'Pernas')
 {
     $program = app(Create::class)->handle($student, ['name' => 'Hipertrofia', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
 
-    return app(AddWorkout::class)->handle($program, $name, Weekday::Monday);
+    return app(AddWorkout::class)->handle($program, $name, [Weekday::Monday]);
 }
 
 describe('favorites', function () {

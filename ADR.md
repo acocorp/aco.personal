@@ -69,3 +69,17 @@ O cadastro do aluno pelo link dele pede uma senha, e o aluno entra depois com o 
 ### Consequências
 
 A senha sugerida nunca passa pelo servidor antes do envio. Safari e Firefox dependem do gerenciador de senhas deles.
+
+## ADR-006: Tema único, branco com blocos pretos
+
+### Contexto
+
+O produto era escuro por padrão, com claro e "Sistema" em Aparência, e a ação primária era a única cor de marca (branco no escuro). A direção nova (blend v3 da ideia "aço.personal — casca Laravel Cloud" no Mocha) é monocromática e fica no meio: base branca, com alguns blocos em preto para destacar, e identidade de academia pelo tipo condensado (Barlow Condensed) e pelas peças de treino (anel de frequência, semana treinada, semanas da fase, boneco de músculos).
+
+### Decisão
+
+Um tema só. `:root` é o claro; a classe `.dark` deixa de ir no `<html>` e passa a marcar o **bloco preto**: qualquer elemento com `dark` troca os tokens `--aco-*` e as variantes `dark:` do Flux só dentro dele (`card dark` é o card preto). A página Aparência, a rota `appearance.edit` e o script do `@fluxAppearance` saem. Cor fica só para atenção (âmbar) e problema (vermelho); "feito", "ativo" e o acento passam a ser tinta.
+
+### Consequências
+
+Não existe mais modo escuro para o usuário escolher. Toda peça nova precisa funcionar nos dois contextos (branco e bloco preto), o que vem de graça usando só os tokens. O mapa de ativação troca a escala vermelha por uma escala de tinta.

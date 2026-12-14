@@ -32,7 +32,7 @@
                             </x-slot:leading>
                             <span class="sr-only">{{ $letter }} · </span><span class="uppercase tracking-wide">{{ $workout->title() }}</span>
                             <x-slot:meta>
-                                {{ implode(' · ', array_filter([trans_choice(':count exercise|:count exercises', $workout->items_count), $workout->weekday?->label()])) }}
+                                {{ implode(' · ', array_filter([trans_choice(':count exercise|:count exercises', $workout->items_count), $workout->days()])) }}
                                 @include('pages.templates.workout-focus', ['activation' => $activations[$workout->id]])
                             </x-slot:meta>
                             <x-slot:trailing>

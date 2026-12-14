@@ -13,8 +13,8 @@
 
 <li {{ $attributes->class([
     'group relative flex items-center gap-3',
-    'px-3 py-2' => $dense,
-    'px-4 py-2.5' => ! $dense,
+    'px-4 py-2.5' => $dense,
+    'px-4 py-3' => ! $dense,
     'transition-colors duration-150 ease-fluid hover:bg-hover has-[[data-row-target]:focus-visible]:bg-hover has-[[data-row-target]:focus-visible]:outline-2 has-[[data-row-target]:focus-visible]:-outline-offset-2 has-[[data-row-target]:focus-visible]:outline-focus' => $interactive,
     'bg-selected' => $current,
 ]) }}>
@@ -23,7 +23,7 @@
     @endisset
 
     <div class="min-w-0 flex-1">
-        <div class="truncate text-sm font-medium text-ink">
+        <div class="truncate text-sm font-semibold text-ink">
             @if ($href !== null)
                 <a href="{{ $href }}" @if ($navigate) wire:navigate @endif @if ($current) aria-current="page" @endif class="{{ $stretch }}" data-row-target>{{ $slot }}</a>
             @elseif ($action !== null)
@@ -34,7 +34,7 @@
         </div>
 
         @isset($meta)
-            <div class="mt-0.5 truncate text-xs text-ink-subtle">{{ $meta }}</div>
+            <div class="mt-0.5 truncate text-[12.5px] text-ink-subtle">{{ $meta }}</div>
         @endisset
     </div>
 

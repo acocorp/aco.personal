@@ -14,7 +14,7 @@
 @endphp
 
 <div role="{{ in_array($tone, [App\Enums\Tone::Warning, App\Enums\Tone::Danger], true) ? 'alert' : 'status' }}" {{ $attributes->class([
-    'flex gap-3 rounded-lg border px-4 py-3 text-sm',
+    'flex gap-3 rounded-xl border px-4 py-3 text-sm',
     $tone->alert(),
 ]) }}>
     <flux:icon :icon="$icon" variant="mini" :class="'mt-px size-4 shrink-0 '.$tone->text()" />

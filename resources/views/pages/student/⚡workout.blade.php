@@ -78,7 +78,7 @@ new class extends Component {
         <h1 class="text-xl font-semibold tracking-wide text-ink uppercase sm:text-[1.375rem]" data-test="student-workout-title">{{ $workout->title() }}</h1>
         <x-aco.meta class="text-sm tabular-nums text-ink-muted" :items="[
             trans_choice(':count exercise|:count exercises', $items->count()),
-            $workout->weekday?->label(),
+            $workout->days(),
         ]" />
     </header>
 

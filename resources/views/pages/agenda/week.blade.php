@@ -6,7 +6,7 @@
     $minutesToPixels = fn (int $minutes) => $minutes * $hourHeight / 60;
 @endphp
 
-<div class="overflow-x-auto rounded-lg border border-line bg-surface" data-test="agenda-week">
+<div class="overflow-x-auto card" data-test="agenda-week">
     <div class="min-w-176">
         <div class="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b border-line">
             <div></div>
@@ -74,7 +74,7 @@
                                 wire:click="open('{{ $appointment->ulid }}')"
                                 style="top: {{ $minutesToPixels($event->startsAt->hour * 60 + $event->startsAt->minute - $firstHour * 60) }}px; height: {{ $height - 2 }}px; left: calc({{ $placed['lane'] * $width }}% + 2px); width: calc({{ $width }}% - 4px)"
                                 @class([
-                                    'absolute flex flex-col overflow-hidden rounded-md border-s-2 border-sky-500 bg-sky-500/12 px-1.5 py-0.5 text-start text-xs leading-4 text-ink transition-colors hover:bg-sky-500/20 focus-ring',
+                                    'absolute flex flex-col overflow-hidden rounded-lg border-s-2 border-ink bg-ink/6 px-1.5 py-0.5 text-start text-xs leading-4 text-ink transition-colors hover:bg-ink/10 focus-ring',
                                     'opacity-50' => $canceled,
                                 ])
                                 data-test="appointment"
@@ -93,8 +93,8 @@
 
                         @if ($key === $todayKey && now()->hour >= $firstHour && now()->hour < $lastHour)
                             <div class="pointer-events-none absolute inset-x-0 z-10 flex items-center" style="top: {{ $minutesToPixels(now()->hour * 60 + now()->minute - $firstHour * 60) }}px" aria-hidden="true">
-                                <span class="-ms-1 size-2 rounded-full bg-red-500"></span>
-                                <span class="h-px flex-1 bg-red-500"></span>
+                                <span class="-ms-1 size-2 rounded-full bg-ink"></span>
+                                <span class="h-px flex-1 bg-ink"></span>
                             </div>
                         @endif
                     </div>

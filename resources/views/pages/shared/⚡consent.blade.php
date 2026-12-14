@@ -87,7 +87,7 @@ new class extends Component {
         </header>
 
         <form wire:submit="save" class="mt-8 space-y-6">
-            <div class="rounded-lg border border-line bg-surface p-4">
+            <div class="card p-4">
                 <flux:checkbox
                     wire:model="consent"
                     :label="$minor

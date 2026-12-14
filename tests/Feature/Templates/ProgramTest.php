@@ -45,7 +45,7 @@ function hypertrophyTemplate(User $author): ProgramTemplate
     $a = app(AddWorkout::class)->handle($template, 'Costas + Pernas');
     app(AddWorkoutItem::class)->handle($a, $catalog->find('api:lat-pulldown'));
     app(AddWorkoutItem::class)->handle($a, $catalog->find('api:leg-extensions'));
-    $b = app(AddWorkout::class)->handle($template, 'Pernas', Weekday::Wednesday);
+    $b = app(AddWorkout::class)->handle($template, 'Pernas', [Weekday::Wednesday]);
     app(AddWorkoutItem::class)->handle($b, $catalog->find('api:barbell-squat'));
 
     return $template;
@@ -334,7 +334,7 @@ describe('applying to a student', function () {
             ->and($program->ends_on->toDateString())->toBe('2026-11-29')
             ->and($program->lengthInDays())->toBe(56)
             ->and($workouts->pluck('name')->all())->toBe(['Costas + Pernas', 'Pernas'])
-            ->and($workouts->last()->weekday)->toBe(Weekday::Wednesday)
+            ->and($workouts->last()->weekdays->all())->toBe([Weekday::Wednesday])
             ->and($workouts->first()->items->pluck('exercise_key')->all())->toBe(['api:lat-pulldown', 'api:leg-extensions'])
             ->and($workouts->first()->items->first()->sets)->toBe(3)
             ->and($workouts->first()->items->first()->reps)->toBe('10')

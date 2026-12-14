@@ -128,7 +128,7 @@ new #[Title('New student')] class extends Component {
                 <span class="mb-4 grid size-12 place-items-center rounded-full bg-selected text-success">
                     <flux:icon.check-circle />
                 </span>
-                <h2 class="text-lg font-semibold text-ink">{{ __(':name added', ['name' => $created->name]) }}</h2>
+                <h2 class="headline text-[1.75rem] leading-8 text-ink">{{ __(':name added', ['name' => $created->name]) }}</h2>
                 <p class="text-sm text-ink-muted">{{ __('Send the link: they check their details, authorize the health information and create a password.') }}</p>
             </header>
 

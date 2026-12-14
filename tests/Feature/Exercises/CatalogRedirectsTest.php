@@ -26,7 +26,7 @@ function storeKeysOfMergedExercise(User $owner): void
 {
     $student = Student::factory()->ownedBy($owner)->create();
     $program = app(Create::class)->handle($student, ['name' => 'Hipertrofia', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
-    $workout = app(AddWorkout::class)->handle($program, 'Costas', Weekday::Monday);
+    $workout = app(AddWorkout::class)->handle($program, 'Costas', [Weekday::Monday]);
 
     app(AddWorkoutItem::class)->handle($workout, CatalogExercise::fromSnapshot([
         'source' => CatalogExercise::SOURCE_API, 'ref' => 'wide-grip-lat-pulldown', 'name' => 'Puxada frontal aberta',

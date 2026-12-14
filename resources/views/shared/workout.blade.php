@@ -12,7 +12,7 @@
             <h1 class="text-xl font-semibold tracking-wide text-ink uppercase sm:text-[1.375rem]" data-test="shared-title">{{ $workout->title() }}</h1>
             <x-aco.meta class="text-sm tabular-nums text-ink-muted" :items="[
                 trans_choice(':count exercise|:count exercises', $items->count()),
-                $workout->weekday?->label(),
+                $workout->days(),
             ]" />
         </header>
 

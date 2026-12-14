@@ -213,7 +213,7 @@ new class extends Component {
     @endunless
 
     @if ($student->consent_at || $this->restrictions->isNotEmpty())
-        <div class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" x-data="{ adding: false }">
+        <div class="divide-y divide-line overflow-hidden card" x-data="{ adding: false }">
             @if ($this->restrictions->isEmpty())
                 <p class="px-4 py-3 text-sm text-ink-subtle" data-test="student-restrictions">{{ __('No restrictions recorded.') }}</p>
             @else

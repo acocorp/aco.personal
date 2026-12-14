@@ -12,7 +12,8 @@ trait ManagesWorkoutForm
 
     public string $workoutName = '';
 
-    public int $workoutDay = 0;
+    /** @var list<int|string> */
+    public array $workoutDays = [];
 
     public int $formKey = 0;
 
@@ -20,7 +21,7 @@ trait ManagesWorkoutForm
     {
         $this->editingWorkoutId = $workout?->id;
         $this->workoutName = (string) $workout?->name;
-        $this->workoutDay = $workout?->weekday?->value ?? 0;
+        $this->workoutDays = $workout?->weekdays->map(fn (Weekday $day) => $day->value)->all() ?? [];
         $this->formKey++;
         $this->resetValidation();
 
@@ -28,15 +29,19 @@ trait ManagesWorkoutForm
     }
 
     /**
-     * @return array{name: string, weekday: Weekday|null}
+     * @return array{name: string, weekdays: list<Weekday>}
      */
     protected function validatedWorkout(): array
     {
         $this->validate([
             'workoutName' => ['required', 'string', 'max:60'],
-            'workoutDay' => ['required', 'integer', 'between:0,7'],
+            'workoutDays' => ['array', 'max:7'],
+            'workoutDays.*' => ['integer', 'distinct', 'between:1,7'],
         ]);
 
-        return ['name' => trim($this->workoutName), 'weekday' => Weekday::tryFrom($this->workoutDay)];
+        return [
+            'name' => trim($this->workoutName),
+            'weekdays' => collect($this->workoutDays)->map(fn (int|string $day) => Weekday::from((int) $day))->sortBy('value')->values()->all(),
+        ];
     }
 }

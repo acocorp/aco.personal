@@ -20,46 +20,54 @@ enum Tone: string
     public function badge(): string
     {
         return match ($this) {
-            self::Success => 'bg-lime-500/15 text-success',
-            self::Warning => 'bg-amber-500/15 text-warning',
-            self::Danger => 'bg-red-500/12 text-danger',
-            self::Info => 'bg-sky-500/12 text-info',
-            self::Accent => 'bg-violet-500/14 text-ink',
-            self::Solid => 'bg-ink text-canvas',
-            self::Neutral => 'bg-ink/7 text-ink-muted',
+            self::Success => 'bg-ink/7 text-ink',
+            self::Warning => 'bg-warning/12 text-warning',
+            self::Danger => 'bg-danger/10 text-danger',
+            self::Info => 'text-ink-muted ring-1 ring-inset ring-line-strong',
+            self::Accent => 'text-ink ring-1 ring-inset ring-ink/30',
+            self::Solid => 'bg-ink text-surface',
+            self::Neutral => 'bg-ink/6 text-ink-muted',
         };
     }
 
     public function alert(): string
     {
         return match ($this) {
-            self::Success => 'border-lime-500/25 bg-lime-500/7',
-            self::Warning => 'border-amber-500/25 bg-amber-500/7',
-            self::Danger => 'border-red-500/25 bg-red-500/7',
+            self::Warning => 'border-warning/30 bg-warning/6',
+            self::Danger => 'border-danger/30 bg-danger/5',
             self::Neutral => 'border-line bg-surface-2',
-            default => 'border-sky-500/25 bg-sky-500/6',
+            default => 'border-line-strong bg-surface',
         };
     }
 
     public function text(): string
     {
         return match ($this) {
-            self::Success => 'text-success',
+            self::Success => 'text-ink',
             self::Warning => 'text-warning',
             self::Danger => 'text-danger',
             self::Neutral => 'text-ink-subtle',
-            default => 'text-info',
+            default => 'text-ink-muted',
         };
     }
 
     public function bar(): string
     {
         return match ($this) {
-            self::Success => 'bg-lime-500',
-            self::Warning => 'bg-amber-500',
-            self::Danger => 'bg-red-500',
-            self::Info => 'bg-sky-500',
+            self::Warning => 'bg-warning',
+            self::Danger => 'bg-danger',
+            self::Info => 'bg-ink-subtle',
             default => 'bg-ink',
+        };
+    }
+
+    public function stroke(): string
+    {
+        return match ($this) {
+            self::Warning => 'stroke-warning',
+            self::Danger => 'stroke-danger',
+            self::Info => 'stroke-ink-subtle',
+            default => 'stroke-ink',
         };
     }
 }

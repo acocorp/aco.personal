@@ -58,7 +58,7 @@ new class extends Component {
         </x-slot:actions>
     @endif
 
-    <div class="space-y-3 rounded-lg border border-line bg-surface p-4 text-sm">
+    <div class="space-y-3 card p-4 text-sm">
         @if (! $active)
             <p class="text-ink-muted" data-test="student-access-inactive">{{ __('Inactive students do not sign in.') }}</p>
         @elseif ($student->hasAccess())

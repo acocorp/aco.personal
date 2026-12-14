@@ -407,7 +407,7 @@ new #[Title('Agenda')] class extends Component {
     <div class="space-y-4">
         @if ($this->renewals->isNotEmpty())
             <x-aco.alert tone="warning" :title="trans_choice(':count phase to renew|:count phases to renew', $this->renewals->count())" data-test="agenda-renewals">
-                <ul class="mt-2 divide-y divide-amber-500/15">
+                <ul class="mt-2 divide-y divide-warning/15">
                     @foreach ($this->renewals->take(5) as $program)
                         @php
                             $daysLeft = (int) now()->startOfDay()->diffInDays($program->ends_on, false);
@@ -495,7 +495,7 @@ new #[Title('Agenda')] class extends Component {
     <x-aco.drawer name="appointment" size="sm">
         @if ($appointment = $this->selected)
             <x-slot:heading>
-                <h2 class="text-base font-semibold text-ink">{{ $appointment->student?->name }}</h2>
+                <h2 class="headline text-2xl leading-7 text-ink">{{ $appointment->student?->name }}</h2>
                 <p class="mt-0.5 text-sm text-ink-muted first-letter:uppercase">
                     {{ $appointment->starts_at->translatedFormat('l, d/m') }} · <span class="tabular-nums">{{ $appointment->starts_at->format('H:i') }}–{{ $appointment->ends_at->format('H:i') }}</span>
                 </p>

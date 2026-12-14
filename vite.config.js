@@ -16,6 +16,9 @@ export default defineConfig({
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
                 }),
+                bunny('Barlow Condensed', {
+                    weights: [500, 600, 700],
+                }),
             ],
         }),
         tailwindcss(),

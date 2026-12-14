@@ -40,9 +40,9 @@ function areaPhase(Student $student, string $startsOn = '2026-09-22', string $na
     return app(Create::class)->handle($student, ['name' => $name, 'startsOn' => $startsOn, 'validity' => 'days', 'days' => 30]);
 }
 
-function areaWorkout(Program $program, string $name, ?Weekday $weekday = null): Workout
+function areaWorkout(Program $program, string $name, array $weekdays = []): Workout
 {
-    $workout = app(AddWorkout::class)->handle($program, $name, $weekday);
+    $workout = app(AddWorkout::class)->handle($program, $name, $weekdays);
     $workout->items()->create(['exercise_key' => 'api:squat', 'snapshot' => ['source' => 'api', 'ref' => 'squat', 'name' => 'Agachamento livre'], 'sets' => 3, 'reps' => '10']);
 
     return $workout;
@@ -214,7 +214,7 @@ describe('the area', function () {
     it('shows today\'s workout, the current phase and the next sessions, only the student\'s', function () {
         $student = studentWithAccess($this->trainer);
         $phase = areaPhase($student);
-        areaWorkout($phase, 'Pernas', Weekday::Monday);
+        areaWorkout($phase, 'Pernas', [Weekday::Monday]);
         areaWorkout($phase, 'Costas e bíceps');
         Appointment::factory()->create(['student_id' => $student->id, 'starts_at' => now()->addDay()->setTime(7, 0), 'ends_at' => now()->addDay()->setTime(8, 0)]);
 

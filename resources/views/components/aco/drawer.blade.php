@@ -24,7 +24,7 @@
                 @isset($heading)
                     {{ $heading }}
                 @else
-                    <h2 class="text-base font-semibold text-ink">{{ $title }}</h2>
+                    <h2 class="headline text-2xl leading-7 text-ink">{{ $title }}</h2>
                     @if ($description)
                         <p class="mt-0.5 text-sm text-ink-muted">{{ $description }}</p>
                     @endif

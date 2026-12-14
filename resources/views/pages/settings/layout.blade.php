@@ -8,7 +8,6 @@
         ['profile.edit', 'profile.edit', 'user-circle', __('Profile')],
         ['security.edit', 'security.edit', 'shield-check', __('Security')],
         ['teams.index', 'teams.*', 'user-group', __('Teams')],
-        ['appearance.edit', 'appearance.edit', 'swatch', __('Appearance')],
     ];
 @endphp
 
@@ -41,7 +40,7 @@
         <div class="min-w-0 max-w-2xl space-y-6">
             @if ($heading)
                 <div>
-                    <h2 class="text-base font-semibold text-ink">{{ $heading }}</h2>
+                    <h2 class="headline text-2xl leading-7 text-ink">{{ $heading }}</h2>
                     @if ($subheading)
                         <p class="mt-0.5 text-sm text-ink-muted">{{ $subheading }}</p>
                     @endif

@@ -20,7 +20,7 @@
 <flux:modal :name="$name" :closable="false" data-aco-dialog :attributes="$modalAttributes">
     <div class="flex items-start gap-3 px-5 pt-5">
         <div class="min-w-0 flex-1">
-            <h2 class="text-base font-semibold text-ink">{{ $title }}</h2>
+            <h2 class="headline text-2xl leading-7 text-ink">{{ $title }}</h2>
             @if ($description)
                 <p class="mt-1 text-sm text-ink-muted">{{ $description }}</p>
             @endif

@@ -2,7 +2,7 @@
 
 <ul role="list" {{ $attributes->class([
     'divide-y divide-line',
-    'overflow-hidden rounded-lg border border-line bg-surface' => ! $flush,
+    'overflow-hidden card' => ! $flush,
 ]) }}>
     {{ $slot }}
 </ul>

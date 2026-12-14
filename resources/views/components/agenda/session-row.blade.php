@@ -17,10 +17,11 @@
     {{ $attributes->merge(['data-test' => 'session-row']) }}
 >
     <x-slot:leading>
-        <div class="flex w-16 items-center gap-2.5 sm:w-28">
+        <div class="flex w-20 items-center gap-2.5 sm:w-24">
             <x-aco.status-icon :status="$status" />
-            <span @class(['text-[13px] whitespace-nowrap tabular-nums', 'text-ink' => ! $canceled, 'text-ink-subtle line-through' => $canceled])>
-                {{ $appointment->starts_at->format('H:i') }}<span class="text-ink-subtle max-sm:hidden">–{{ $appointment->ends_at->format('H:i') }}</span>
+            <span @class(['grid leading-none whitespace-nowrap', 'line-through opacity-60' => $canceled])>
+                <span class="headline text-[1.375rem] text-ink">{{ $appointment->starts_at->format('H:i') }}</span>
+                <span class="mt-1 text-[11.5px] tabular-nums text-ink-subtle">{{ __('until :time', ['time' => $appointment->ends_at->format('H:i')]) }}</span>
             </span>
         </div>
     </x-slot:leading>

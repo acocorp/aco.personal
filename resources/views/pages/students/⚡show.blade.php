@@ -1,9 +1,11 @@
 <?php
 
+use App\Actions\Students\SummarizeHighlights;
 use App\Enums\AppointmentStatus;
 use App\Enums\StudentStatus;
 use App\Livewire\Concerns\InteractsWithTrainers;
 use App\Models\Appointment;
+use App\Models\Program;
 use App\Models\Student;
 use App\Services\StudentContext;
 use Illuminate\Support\Collection;
@@ -28,6 +30,35 @@ new class extends Component {
     public function context(): StudentContext
     {
         return StudentContext::for($this->student, Auth::user());
+    }
+
+    #[Computed]
+    public function phase(): ?Program
+    {
+        return $this->student->currentProgram()?->load('workouts.items');
+    }
+
+    /**
+     * @return Collection<int, string>
+     */
+    #[Computed]
+    public function lastByWorkout(): Collection
+    {
+        return $this->student->sessions()
+            ->reorder()
+            ->whereIn('workout_id', $this->phase?->workouts->pluck('id') ?? [])
+            ->groupBy('workout_id')
+            ->selectRaw('workout_id, max(performed_on) as last_on')
+            ->pluck('last_on', 'workout_id');
+    }
+
+    /**
+     * @return array{planned: list<int>, done: list<int>, missed: list<int>, streak: int, adherence: ?int, record: ?array{name: string, max: float, gain: float}}
+     */
+    #[Computed]
+    public function highlights(): array
+    {
+        return app(SummarizeHighlights::class)->handle($this->student, $this->phase);
     }
 
     #[Computed]
@@ -58,6 +89,7 @@ new class extends Component {
 
 @php
     $canEdit = auth()->user()->can('update', $student);
+    $highlights = $this->highlights;
     $today = $this->context->current()['today'];
     $facts = array_values(array_filter([
         $student->age() !== null ? trans_choice(':count year|:count years', $student->age()) : null,
@@ -66,7 +98,7 @@ new class extends Component {
     ]));
 @endphp
 
-<x-aco.page width="wide" :title="$student->name">
+<x-aco.page width="wide" :title="$student->name" hero>
     <x-slot:context>
         <flux:link :href="route('students.index')" wire:navigate variant="subtle" class="text-sm">{{ __('Students') }}</flux:link>
         <flux:icon.chevron-right variant="micro" class="size-3.5" />
@@ -74,8 +106,19 @@ new class extends Component {
     </x-slot:context>
 
     <x-slot:leading>
-        <flux:avatar :name="$student->name" size="lg" class="shrink-0 max-sm:hidden" />
+        <x-aco.ring :value="$highlights['adherence'] ?? 0" :label="__('Frequency :value%', ['value' => $highlights['adherence'] ?? 0])" :stroke="2.4" class="size-22 max-sm:hidden">
+            <flux:avatar :name="$student->name" size="xl" circle />
+        </x-aco.ring>
     </x-slot:leading>
+
+    <x-slot:stats>
+        <x-aco.stat :label="__('This week')" :value="count($highlights['done']).'/'.count($highlights['planned'])">
+            <x-aco.week :planned="$highlights['planned']" :done="$highlights['done']" :missed="$highlights['missed']" class="mt-2.5" />
+        </x-aco.stat>
+        <x-aco.stat :label="__('Streak')" :value="$highlights['streak']" :hint="trans_choice('week in a row|weeks in a row', $highlights['streak'])" />
+        <x-aco.stat :label="__('Phase frequency')" :value="$highlights['adherence'] !== null ? $highlights['adherence'].'%' : '—'" :hint="$this->phase?->name ?? __('No phase yet')" />
+        <x-aco.stat :label="__('Record')" :value="$highlights['record'] ? Illuminate\Support\Number::format($highlights['record']['max'], maxPrecision: 1).' kg' : '—'" :hint="$highlights['record'] ? $highlights['record']['name'].($highlights['record']['gain'] > 0 ? ' · +'.Illuminate\Support\Number::format($highlights['record']['gain'], maxPrecision: 1).' kg' : '') : __('No loads logged yet')" />
+    </x-slot:stats>
 
     @if ($student->status !== StudentStatus::Active)
         <x-slot:badges>
@@ -129,6 +172,9 @@ new class extends Component {
         <x-aco.tab-panel name="acompanhamento" first>
             <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
                 <div class="min-w-0 space-y-8">
+                    @if ($this->phase)
+                        <x-student.phase :program="$this->phase" :student="$student" :last="$this->lastByWorkout" />
+                    @endif
                     <livewire:pages::students.follow-up :student="$student" :key="'follow-up-'.$student->ulid" />
                     <livewire:pages::students.tasks-panel :student="$student" :key="'tasks-'.$student->ulid" />
                 </div>
@@ -203,7 +249,7 @@ new class extends Component {
                             $field = 'grid gap-1 px-4 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4';
                             $link = 'underline-offset-2 hover:underline focus-ring';
                         @endphp
-                        <dl class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface text-sm" data-test="student-details">
+                        <dl class="divide-y divide-line overflow-hidden card text-sm" data-test="student-details">
                             <div class="{{ $field }}">
                                 <dt class="text-ink-subtle">{{ __('Goal') }}</dt>
                                 <dd class="min-w-0 text-ink">

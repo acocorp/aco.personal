@@ -26,7 +26,7 @@ class EmailVerificationTest extends TestCase
     {
         $user = User::factory()->unverified()->create();
 
-        $response = $this->actingAs($user)->get(route('appearance.edit'));
+        $response = $this->actingAs($user)->get(route('teams.index'));
 
         $response->assertRedirect(route('verification.notice'));
     }

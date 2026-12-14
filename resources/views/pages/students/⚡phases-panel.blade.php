@@ -145,7 +145,7 @@ new class extends Component {
         @endif
 
         @if ($this->current->isNotEmpty())
-            <ul role="list" class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-test="student-phases-current">
+            <ul role="list" class="divide-y divide-line overflow-hidden card" data-test="student-phases-current">
                 @foreach ($this->current as $phase)
                     @include('pages.students.phase-card', ['phase' => $phase, 'isCurrent' => $phase->is($this->onNow)])
                 @endforeach
@@ -159,7 +159,7 @@ new class extends Component {
 
     @if ($this->past->isNotEmpty())
         <x-aco.section :title="__('Past phases')" :description="__('Open one to see its workouts, or clone it.')">
-            <ul role="list" class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-test="student-phases-past">
+            <ul role="list" class="divide-y divide-line overflow-hidden card" data-test="student-phases-past">
                 @foreach ($this->past as $phase)
                     @include('pages.students.phase-card', ['phase' => $phase, 'isCurrent' => false])
                 @endforeach
@@ -171,7 +171,7 @@ new class extends Component {
         @if ($phase = $this->selected)
             <x-slot:heading>
                 <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="text-base font-semibold text-ink" data-test="phase-drawer-name">{{ $phase->name }}</h2>
+                    <h2 class="headline text-2xl leading-7 text-ink" data-test="phase-drawer-name">{{ $phase->name }}</h2>
                     @include('pages.students.phase-badges', ['phase' => $phase, 'isCurrent' => $phase->is($this->onNow)])
                 </div>
                 <p class="mt-0.5 text-sm text-ink-muted tabular-nums">
@@ -199,10 +199,10 @@ new class extends Component {
                     @foreach ($phase->workouts as $workout)
                         <section wire:key="phase-workout-{{ $workout->id }}" class="space-y-2">
                             <div class="flex items-center gap-2">
-                                <x-workout.day :weekday="$workout->weekday" />
+                                <x-workout.day :weekdays="$workout->weekdays" />
                                 <div class="min-w-0">
                                     <h3 class="truncate text-sm font-semibold text-ink">{{ $workout->title() }}</h3>
-                                    <p class="text-xs text-ink-subtle">{{ $workout->weekday?->label() ?? __('Any day') }} · {{ trans_choice(':count exercise|:count exercises', $workout->items->count()) }}</p>
+                                    <p class="text-xs text-ink-subtle">{{ $workout->days() ?? __('Any day') }} · {{ trans_choice(':count exercise|:count exercises', $workout->items->count()) }}</p>
                                 </div>
                             </div>
                             @if ($workout->items->isNotEmpty())

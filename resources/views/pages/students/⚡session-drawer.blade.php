@@ -72,7 +72,7 @@ new class extends Component {
     <x-aco.drawer name="workout-session" size="sm">
         @if ($session = $this->selected)
             <x-slot:heading>
-                <h2 class="text-base font-semibold text-ink">{{ $session->workout_label }}</h2>
+                <h2 class="headline text-2xl leading-7 text-ink">{{ $session->workout_label }}</h2>
                 <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
                     <x-aco.status-icon :status="$session->status" />
                     {{ $session->status->label() }} ·
