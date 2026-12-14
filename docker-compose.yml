@@ -1,13 +1,19 @@
 name: aco-personal
 
+x-php: &php
+  build:
+    context: .
+    dockerfile: docker/php/Dockerfile
+  user: "1000:1000"
+  volumes:
+    - .:/var/www/html
+  environment:
+    - HOME=/tmp
+    - VIEW_COMPILED_PATH=/tmp/views
+
 services:
   app:
-    build:
-      context: .
-      dockerfile: docker/php/Dockerfile
-    user: "1000:1000"
-    volumes:
-      - .:/var/www/html
+    <<: *php
     ports:
       - "127.0.0.1:5174:5174"
     depends_on:
@@ -15,8 +21,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
-    environment:
-      - HOME=/tmp
 
   nginx:
     image: nginx:alpine
@@ -29,25 +33,15 @@ services:
       - app
 
   queue:
-    build:
-      context: .
-      dockerfile: docker/php/Dockerfile
-    user: "1000:1000"
+    <<: *php
     command: php artisan queue:work redis --sleep=3 --tries=3
-    volumes:
-      - .:/var/www/html
     depends_on:
       - app
     restart: unless-stopped
 
   scheduler:
-    build:
-      context: .
-      dockerfile: docker/php/Dockerfile
-    user: "1000:1000"
+    <<: *php
     command: php artisan schedule:work
-    volumes:
-      - .:/var/www/html
     depends_on:
       - app
     restart: unless-stopped
