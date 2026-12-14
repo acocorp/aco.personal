@@ -22,7 +22,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create(['name' => 'Ana Personal']));
-    $this->student = Student::factory()->ownedBy($this->owner)->create(['name' => 'João Silva']);
+    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'João Silva']);
 
     $this->template = ProgramTemplate::factory()->by($this->owner)->create(['name' => 'Hipertrofia · Iniciante', 'duration_weeks' => 8]);
     $catalog = app(ExerciseCatalog::class);

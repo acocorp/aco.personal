@@ -17,7 +17,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     Carbon::setTestNow('2026-09-30 10:00');
     $this->actingAs($this->owner = User::factory()->create());
-    $this->student = Student::factory()->ownedBy($this->owner)->create(['name' => 'Maria']);
+    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
     $this->program = app(Create::class)->handle($this->student, ['name' => 'Base', 'startsOn' => '2026-09-14', 'validity' => 'days', 'days' => 28], $this->owner);
     app(AddWorkout::class)->handle($this->program, 'Superiores', [Weekday::Monday]);
     app(AddWorkout::class)->handle($this->program, 'Inferiores', [Weekday::Wednesday]);
@@ -89,7 +89,7 @@ it('shows the highlights and the current phase on the student page', function ()
 });
 
 it('starts a student without a phase from zero', function () {
-    $student = Student::factory()->ownedBy($this->owner)->create();
+    $student = Student::factory()->assignedTo($this->owner)->create();
 
     expect(app(SummarizeHighlights::class)->handle($student, null))->toMatchArray([
         'planned' => [],

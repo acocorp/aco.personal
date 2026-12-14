@@ -33,7 +33,7 @@ beforeEach(function () {
     $this->travelTo(Carbon::parse('2026-10-15 09:00'));
     $this->actingAs($this->owner = User::factory()->create(['name' => 'Ana Personal']));
     $this->team = $this->owner->currentTeam;
-    $this->student = Student::factory()->ownedBy($this->owner)->create(['name' => 'João Silva', 'created_at' => '2026-09-01']);
+    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'João Silva', 'created_at' => '2026-09-01']);
 });
 
 function taskRule(string $trigger): TaskRule
@@ -153,9 +153,9 @@ describe('reconciling', function () {
 
     it('looks only at the student given, and never across teams', function () {
         onlyRule('without_phase');
-        $other = Student::factory()->ownedBy($this->owner)->create(['name' => 'Maria']);
+        $other = Student::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
         $stranger = User::factory()->create();
-        Student::factory()->ownedBy($stranger)->create(['name' => 'De outro time']);
+        Student::factory()->assignedTo($stranger)->create(['name' => 'De outro time']);
 
         expect(reconcileTeam($other))->toBe(['opened' => 1, 'closed' => 0])
             ->and(Task::query()->pluck('title')->all())->toBe(['Create a phase for Maria'])

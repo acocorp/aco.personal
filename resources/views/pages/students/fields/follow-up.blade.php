@@ -2,8 +2,9 @@
     $withStatus = $withStatus ?? false;
 @endphp
 
-@if ($this->choosesTrainer)
-    <flux:select wire:model="trainerId" :label="__('Personal trainer')" data-test="student-trainer">
+@if ($this->choosesResponsible)
+    <flux:select wire:model="responsibleId" :label="__('Responsible')" :description="__('Only the owner and the responsible see the student.')" data-test="student-responsible">
+        <flux:select.option value="">{{ __('No responsible') }}</flux:select.option>
         @foreach ($this->trainers as $trainer)
             <flux:select.option :value="$trainer->id">{{ $trainer->name }}</flux:select.option>
         @endforeach

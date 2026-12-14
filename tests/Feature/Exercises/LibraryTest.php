@@ -90,7 +90,7 @@ describe('adding to a workout', function () {
     });
 
     it('adds the picked exercises to a workout of the student', function () {
-        $student = Student::factory()->ownedBy($this->owner)->create(['name' => 'Maria']);
+        $student = Student::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
         $workout = libraryWorkout($student);
 
         Livewire::test('add-to-workout')
@@ -107,7 +107,7 @@ describe('adding to a workout', function () {
     });
 
     it('asks before adding exercises the student must avoid', function () {
-        $student = Student::factory()->ownedBy($this->owner)->create();
+        $student = Student::factory()->assignedTo($this->owner)->create();
         $student->restrictions()->create(['target_type' => 'muscle', 'target_slug' => 'lombar', 'target_name' => 'Lombar', 'severity' => 'avoid']);
         $workout = libraryWorkout($student);
 
@@ -126,7 +126,7 @@ describe('adding to a workout', function () {
     });
 
     it('needs a workout, and never reaches a student of another personal', function () {
-        $student = Student::factory()->ownedBy($this->owner)->create();
+        $student = Student::factory()->assignedTo($this->owner)->create();
         libraryWorkout($student);
 
         Livewire::test('add-to-workout')
@@ -149,7 +149,7 @@ describe('adding to a workout', function () {
 
 describe('workout builder exercise picker', function () {
     it('browses a muscle group without typing and hands the pick to the builder', function () {
-        $workout = libraryWorkout(Student::factory()->ownedBy($this->owner)->create());
+        $workout = libraryWorkout(Student::factory()->assignedTo($this->owner)->create());
 
         Livewire::test('exercise-picker', ['studentUlid' => $workout->program->student->ulid])
             ->assertDontSee('Puxar para baixo')

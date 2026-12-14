@@ -20,7 +20,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create());
-    $this->student = Student::factory()->ownedBy($this->owner)->create();
+    $this->student = Student::factory()->assignedTo($this->owner)->create();
 });
 
 function program(array $overrides = []): Program

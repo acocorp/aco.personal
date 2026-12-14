@@ -46,7 +46,7 @@ class FindByLogin
             ->where('status', StudentStatus::Active)
             ->whereNotNull('password')
             ->whereHas('team')
-            ->with('trainer:id,name')
+            ->with('responsible:id,name')
             ->orderBy('name')
             ->limit(self::MAX_CANDIDATES)
             ->get()

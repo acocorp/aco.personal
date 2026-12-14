@@ -172,7 +172,7 @@ new class extends Component {
             ->when($search !== '', fn ($query) => $query->whereLike('name', "%{$search}%"))
             ->orderBy('name')
             ->limit(8)
-            ->get(['id', 'ulid', 'name', 'team_id', 'trainer_id']);
+            ->get(['id', 'ulid', 'name', 'team_id', 'responsible_id']);
     }
 
     #[Computed]

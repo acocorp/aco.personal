@@ -104,7 +104,7 @@ describe('preview', function () {
 
 describe('where exercises show', function () {
     it('shows the picture and the body map in the workout editor', function () {
-        $student = Student::factory()->ownedBy($this->owner)->create();
+        $student = Student::factory()->assignedTo($this->owner)->create();
         $program = app(Create::class)->handle($student, ['name' => 'Hipertrofia', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
         $workout = app(AddWorkout::class)->handle($program, 'Superiores');
         app(AddWorkoutItem::class)->handle($workout, app(ExerciseCatalog::class)->find('api:lat-pulldown'));

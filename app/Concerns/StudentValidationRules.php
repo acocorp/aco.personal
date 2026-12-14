@@ -13,9 +13,9 @@ trait StudentValidationRules
     /**
      * @return array<int, ValidationRule|array<mixed>|string>
      */
-    protected function trainerRules(int $teamId): array
+    protected function responsibleRules(int $teamId): array
     {
-        return ['required', 'integer', Rule::exists('team_members', 'user_id')->where('team_id', $teamId)];
+        return ['nullable', 'integer', Rule::exists('team_members', 'user_id')->where('team_id', $teamId)];
     }
 
     /**

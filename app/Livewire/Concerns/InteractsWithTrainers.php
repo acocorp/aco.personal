@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Concerns;
 
+use App\Enums\TeamPermission;
 use App\Enums\TeamRole;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -20,9 +21,18 @@ trait InteractsWithTrainers
     }
 
     #[Computed]
-    public function choosesTrainer(): bool
+    public function managesStudents(): bool
     {
-        return $this->managesTeam && $this->trainers->count() > 1;
+        $user = Auth::user();
+        $team = $user?->currentTeam;
+
+        return $team !== null && $user->hasTeamPermission($team, TeamPermission::ManageStudents);
+    }
+
+    #[Computed]
+    public function choosesResponsible(): bool
+    {
+        return $this->managesStudents && $this->trainers->count() > 1;
     }
 
     /**

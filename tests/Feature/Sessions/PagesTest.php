@@ -25,7 +25,7 @@ beforeEach(function () {
     Carbon::setTestNow('2026-09-28 10:00');
     fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create());
-    $this->student = Student::factory()->ownedBy($this->owner)->create(['name' => 'Maria']);
+    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
 });
 
 afterEach(fn () => Carbon::setTestNow());
@@ -135,7 +135,7 @@ describe('logging a workout', function () {
 
     it('ignores a workout that belongs to another student', function () {
         plannedProgram($this->student);
-        $other = plannedProgram(Student::factory()->ownedBy($this->owner)->create());
+        $other = plannedProgram(Student::factory()->assignedTo($this->owner)->create());
 
         Livewire::test('pages::sessions.create', ['student' => $this->student])
             ->set('workoutId', $other->workouts()->value('id'))

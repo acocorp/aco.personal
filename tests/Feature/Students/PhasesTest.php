@@ -19,7 +19,7 @@ beforeEach(function () {
     fakeAcoApi();
     $this->travelTo(Carbon::parse('2026-10-15 09:00'));
     $this->actingAs($this->owner = User::factory()->create(['name' => 'Ana Personal']));
-    $this->student = Student::factory()->ownedBy($this->owner)->create(['name' => 'João Silva']);
+    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'João Silva']);
 });
 
 function phaseOf(Student $student, string $name, string $startsOn, int $days, ?User $author = null): Program
@@ -72,12 +72,15 @@ describe('phases tab', function () {
         $old = adaptationPhase($this->student);
         $kept = phaseOf($this->student, 'Hipertrofia A', '2026-10-01', 56, $other = User::factory()->create());
 
+        $responsible = require database_path('migrations/2026_12_14_180000_rename_trainer_to_responsible.php');
         $rename = require database_path('migrations/2026_12_02_223037_rename_personal_to_trainer.php');
+        $responsible->down();
         $rename->down();
         (require database_path('migrations/2026_09_29_000002_backfill_program_authors.php'))->up();
         $rename->up();
+        $responsible->up();
 
-        expect($old->fresh()->user_id)->toBe($this->student->trainer_id)
+        expect($old->fresh()->user_id)->toBe($this->student->responsible_id)
             ->and($kept->fresh()->user_id)->toBe($other->id);
     });
 

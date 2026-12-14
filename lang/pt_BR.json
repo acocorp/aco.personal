@@ -1015,7 +1015,6 @@
     "The phase {fase} of {aluno} ends on {data}. Clone it or create the next one.": "A fase {fase} de {aluno} termina em {data}. Clone ou crie a próxima.",
     "The session of {data} is still scheduled. Mark whether {aluno} came.": "O atendimento de {data} ainda está como agendado. Marque se {aluno} veio.",
     "The student disappears from your lists. Their history is kept.": "O aluno some das suas listas. O histórico dele é mantido.",
-    "The student's trainer": "O personal do aluno",
     "The team name does not match.": "O nome da equipe não confere.",
     "The team's name and owner information.": "O nome do time e informações do proprietário.",
     "The workout {treino} of the phase {fase} has no exercises yet.": "O treino {treino} da fase {fase} ainda não tem exercícios.",
@@ -1115,8 +1114,6 @@
     "When two factor authentication is enabled, you will be prompted for a secure, random token during authentication. You may retrieve this token from your phone's Google Authenticator application.": "Quando a autenticação de dois fatores estiver habilitada, você será solicitado a fornecer um token aleatório seguro durante a autenticação. Você pode recuperar esse token do aplicativo Google Authenticator do seu telefone.",
     "When you enable two-factor authentication, you will be prompted for a secure pin during login. This pin can be retrieved from a TOTP-supported application on your phone.": "Com a autenticação em dois fatores ativa, um código seguro será pedido no login. Você o obtém em um app compatível com TOTP no celular.",
     "Who they are": "Quem é",
-    "Who trains them, and whether they are active.": "Quem treina o aluno, e se ele está ativo.",
-    "Who trains them.": "Quem treina o aluno.",
     "Whoops! Something went wrong.": "Opa! Algo deu errado.",
     "With :name": "Com :name",
     "With a due date": "Com prazo",
@@ -1407,5 +1404,14 @@
     "Enter the CREF as on your card, e.g., 012345-G/SP.": "Digite o CREF como está na sua carteira, por exemplo 012345-G/SP.",
     "CREF": "CREF",
     "Prescribed by :name": "Prescrito por :name",
-    "Talk to :trainer on WhatsApp": "Falar com :trainer no WhatsApp"
+    "Talk to :trainer on WhatsApp": "Falar com :trainer no WhatsApp",
+    "The student's responsible": "O responsável pelo aluno",
+    "Left without a responsible": "Ficou sem responsável",
+    "Responsible": "Responsável",
+    "No responsible yet: pick who trains them.": "Sem responsável: escolha quem vai treinar.",
+    "students without a responsible": "alunos sem responsável",
+    "No responsible": "Sem responsável",
+    "Who is responsible for them, and whether they are active.": "Quem é o responsável e se o aluno está ativo.",
+    "Who is responsible for them.": "Quem é o responsável pelo aluno.",
+    "Only the owner and the responsible see the student.": "Só o dono da equipe e o responsável veem o aluno."
 }

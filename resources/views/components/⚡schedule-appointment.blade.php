@@ -86,7 +86,7 @@ new class extends Component {
         $weeks = $this->repeat ? $this->weeks : 1;
 
         if (! $confirmed) {
-            $this->overlaps = app(FindOverlaps::class)->handle($student->trainer_id, $startsAt, $this->minutes, $weeks)
+            $this->overlaps = app(FindOverlaps::class)->handle($student->trainerId(), $startsAt, $this->minutes, $weeks)
                 ->map(fn (Appointment $appointment) => [
                     'when' => $appointment->starts_at->translatedFormat('D d/m H:i'),
                     'student' => (string) $appointment->student?->name,

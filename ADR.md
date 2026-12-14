@@ -112,3 +112,19 @@ A foto enviada pelo Perfil aparece como avatar pequeno em todo o app, e a de cel
 
 Sem dependência nova e sem mexer no Dockerfile. O enquadramento é sempre o centro; ajustar a área fica para quando fizer falta. Imagem que o navegador não lê (HEIC fora do Safari) pede JPG, PNG ou WebP.
 
+
+## ADR-009: O aluno é da equipe; o personal é o responsável
+
+### Contexto
+
+`students.trainer_id` era obrigatório e restrito: todo aluno pertencia a um personal, uma conta com alunos não podia ser apagada e quem saía da equipe deixava alunos presos a alguém de fora. O dono e os admins viam todos os alunos; os outros, só os seus.
+
+### Decisão
+
+O aluno pertence à equipe (`team_id`). O vínculo com o personal é `students.responsible_id`, que pode ficar vazio. O banco garante a regra sozinho: a FK composta `(team_id, responsible_id) → team_members (team_id, user_id)` só aceita como responsável um membro da equipe do aluno, e `ON DELETE SET NULL (responsible_id)` (Postgres 15+) deixa o aluno sem responsável quando o membro sai da equipe ou apaga a conta.
+
+Só o dono (`TeamPermission::ManageStudents`) vê todos os alunos e aloca o responsável; admin e personal veem os alunos pelos quais respondem. Quem cadastra sem ser dono fica como responsável. Atendimento de aluno sem responsável fica com o dono (`Student::trainerId()`), porque `appointments.trainer_id` continua obrigatório: é quem dá a aula. A regra de tarefa "responsável pelo aluno" passou a se chamar `responsible`.
+
+### Consequências
+
+Aluno sem responsável aparece só para o dono: no Painel e no filtro "Sem responsável" de Alunos. Admin perdeu a visão de todos os alunos. O histórico antigo (`activity_log`) foi renomeado de `trainer_id` para `responsible_id`, e alunos cujo personal já não era da equipe ficaram sem responsável na migração.

@@ -24,7 +24,7 @@ beforeEach(function () {
 
 function storeKeysOfMergedExercise(User $owner): void
 {
-    $student = Student::factory()->ownedBy($owner)->create();
+    $student = Student::factory()->assignedTo($owner)->create();
     $program = app(Create::class)->handle($student, ['name' => 'Hipertrofia', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
     $workout = app(AddWorkout::class)->handle($program, 'Costas', [Weekday::Monday]);
 

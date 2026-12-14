@@ -87,7 +87,7 @@ new class extends Component {
     $today = $this->today;
     $done = $this->doneThisWeek;
     $firstName = Illuminate\Support\Str::before($student->name, ' ') ?: $student->name;
-    $trainer = (string) $student->trainer?->name;
+    $trainer = (string) $student->responsible?->name;
     $letters = $program ? $program->workouts->values()->mapWithKeys(fn ($workout, $index) => [$workout->id => App\Models\ProgramTemplate::letter($index)]) : collect();
 @endphp
 
@@ -97,7 +97,7 @@ new class extends Component {
         @if ($trainer !== '')
             <p class="text-sm text-ink-muted">{{ __('Your workouts with :trainer.', ['trainer' => $trainer]) }}</p>
         @endif
-        @if ($whatsapp = $student->trainer?->whatsappUrl())
+        @if ($whatsapp = $student->responsible?->whatsappUrl())
             <div class="pt-2">
                 <flux:button size="sm" icon="chat-bubble-left-ellipsis" :href="$whatsapp" target="_blank" rel="noopener" data-test="student-trainer-whatsapp">{{ __('Talk to :trainer on WhatsApp', ['trainer' => Illuminate\Support\Str::before($trainer, ' ') ?: $trainer]) }}</flux:button>
             </div>

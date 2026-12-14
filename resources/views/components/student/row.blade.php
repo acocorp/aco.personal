@@ -1,6 +1,6 @@
 @props([
     'student',
-    'trainer' => false,
+    'responsible' => false,
 ])
 
 @php
@@ -36,11 +36,14 @@
                 @elseif (! $student->hasAccess())
                     <x-aco.badge tone="accent" data-test="student-pending">{{ __('Sign-up pending') }}</x-aco.badge>
                 @endif
+                @if ($student->responsible_id === null)
+                    <x-aco.badge tone="warning" data-test="student-unassigned">{{ __('No responsible') }}</x-aco.badge>
+                @endif
             </div>
             <div class="truncate text-xs text-ink-subtle">
                 <x-aco.meta :items="[
                     $student->age() !== null ? trans_choice(':count year|:count years', $student->age()) : null,
-                    $trainer ? $student->trainer?->name : null,
+                    $responsible ? $student->responsible?->name : null,
                 ]" />
                 <span class="lg:hidden">
                     @if ($phase)

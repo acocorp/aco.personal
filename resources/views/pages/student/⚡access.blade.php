@@ -56,7 +56,7 @@ new class extends Component {
 
         $this->ulid = $student;
         $this->token = $token;
-        $this->trainerName = (string) $found->trainer()->value('name');
+        $this->trainerName = (string) $found->responsible()->value('name');
         $this->renewing = $found->hasAccess();
         $this->login = (string) ($found->phone ?: $found->email);
         $this->form->name = $found->name;

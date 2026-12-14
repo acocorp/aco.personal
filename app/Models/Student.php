@@ -6,7 +6,7 @@ use App\Concerns\BelongsToTeam;
 use App\Concerns\HasWhatsapp;
 use App\Enums\StudentGoal;
 use App\Enums\StudentStatus;
-use App\Enums\TeamRole;
+use App\Enums\TeamPermission;
 use Carbon\CarbonInterface;
 use Database\Factories\StudentFactory;
 use Illuminate\Auth\Authenticatable;
@@ -34,7 +34,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int $id
  * @property string $ulid
  * @property int $team_id
- * @property int $trainer_id
+ * @property int|null $responsible_id
  * @property int|null $profile_template_id
  * @property string $name
  * @property string|null $phone
@@ -49,7 +49,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property StudentStatus $status
  * @property Carbon|null $consent_at
  */
-#[Fillable(['trainer_id', 'profile_template_id', 'name', 'phone', 'whatsapp', 'email', 'birth_date', 'goal', 'goals', 'status', 'consent_at'])]
+#[Fillable(['responsible_id', 'profile_template_id', 'name', 'phone', 'whatsapp', 'email', 'birth_date', 'goal', 'goals', 'status', 'consent_at'])]
 #[Hidden(['password', 'remember_token'])]
 class Student extends Model implements AuthenticatableContract, CanResetPassword
 {
@@ -112,7 +112,7 @@ class Student extends Model implements AuthenticatableContract, CanResetPassword
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['status', 'trainer_id'])
+            ->logOnly(['status', 'responsible_id'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }
@@ -133,9 +133,14 @@ class Student extends Model implements AuthenticatableContract, CanResetPassword
     /**
      * @return BelongsTo<User, $this>
      */
-    public function trainer(): BelongsTo
+    public function responsible(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'trainer_id');
+        return $this->belongsTo(User::class, 'responsible_id');
+    }
+
+    public function trainerId(): int
+    {
+        return $this->responsible_id ?? (int) $this->team?->owner()?->id;
     }
 
     /**
@@ -233,13 +238,20 @@ class Student extends Model implements AuthenticatableContract, CanResetPassword
     public function scopeVisibleTo(Builder $query, User $user): void
     {
         $team = $user->currentTeam;
-        $role = $team ? $user->teamRole($team) : null;
 
-        if ($role?->isAtLeast(TeamRole::Admin)) {
+        if ($team !== null && $user->hasTeamPermission($team, TeamPermission::ManageStudents)) {
             return;
         }
 
-        $query->where($this->qualifyColumn('trainer_id'), $user->id);
+        $query->where($this->qualifyColumn('responsible_id'), $user->id);
+    }
+
+    /**
+     * @param  Builder<Student>  $query
+     */
+    public function scopeUnassigned(Builder $query): void
+    {
+        $query->whereNull($this->qualifyColumn('responsible_id'));
     }
 
     /**

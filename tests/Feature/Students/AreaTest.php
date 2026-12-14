@@ -29,7 +29,7 @@ afterEach(fn () => Carbon::setTestNow());
  */
 function studentWithAccess(User $trainer, array $attributes = [], string $password = 'senha-forte-1'): Student
 {
-    $student = Student::factory()->ownedBy($trainer)->create(['name' => 'João Silva', 'phone' => '(11) 98888-7777', ...$attributes]);
+    $student = Student::factory()->assignedTo($trainer)->create(['name' => 'João Silva', 'phone' => '(11) 98888-7777', ...$attributes]);
     $student->forceFill(['password' => $password])->save();
 
     return $student;
@@ -137,7 +137,7 @@ describe('signing in', function () {
 
     it('does not open for an inactive student, one without a password or a removed one', function () {
         $inactive = studentWithAccess($this->trainer, ['name' => 'Inativo', 'phone' => '(11) 91111-1111', 'status' => StudentStatus::Inactive]);
-        Student::factory()->ownedBy($this->trainer)->create(['phone' => '(11) 92222-2222']);
+        Student::factory()->assignedTo($this->trainer)->create(['phone' => '(11) 92222-2222']);
         studentWithAccess($this->trainer, ['phone' => '(11) 93333-3333'])->delete();
         Auth::logout();
 
@@ -218,7 +218,7 @@ describe('the area', function () {
         areaWorkout($phase, 'Costas e bíceps');
         Appointment::factory()->create(['student_id' => $student->id, 'starts_at' => now()->addDay()->setTime(7, 0), 'ends_at' => now()->addDay()->setTime(8, 0)]);
 
-        $other = Student::factory()->ownedBy($this->trainer)->create(['name' => 'Outra Pessoa']);
+        $other = Student::factory()->assignedTo($this->trainer)->create(['name' => 'Outra Pessoa']);
         areaWorkout(areaPhase($other, name: 'Fase da outra'), 'Treino da outra');
         Appointment::factory()->create(['student_id' => $other->id, 'starts_at' => now()->addDay()->setTime(9, 30), 'ends_at' => now()->addDay()->setTime(10, 30)]);
 
@@ -285,7 +285,7 @@ describe('the area', function () {
         $current = areaPhase($student);
         $legs = areaWorkout($current, 'Pernas');
 
-        $other = Student::factory()->ownedBy($this->trainer)->create();
+        $other = Student::factory()->assignedTo($this->trainer)->create();
         areaWorkout(areaPhase($other), 'Treino da outra');
 
         signInAs($student);
@@ -302,7 +302,7 @@ describe('the area', function () {
 
 describe('the access link', function () {
     it('is created on the profile, and opens the sign-up once', function () {
-        $student = Student::factory()->ownedBy($this->trainer)->create(['name' => 'João Silva', 'phone' => '(11) 98888-7777']);
+        $student = Student::factory()->assignedTo($this->trainer)->create(['name' => 'João Silva', 'phone' => '(11) 98888-7777']);
 
         $panel = Livewire::test('pages::students.access-panel', ['student' => $student])
             ->assertSeeHtml('data-test="student-access-off"')
@@ -380,7 +380,7 @@ describe('the access link', function () {
     });
 
     it('opens for a week', function () {
-        $student = Student::factory()->ownedBy($this->trainer)->create();
+        $student = Student::factory()->assignedTo($this->trainer)->create();
         $link = Livewire::test('pages::students.access-panel', ['student' => $student])->call('createLink')->get('link');
 
         $this->travel(8)->days();
@@ -389,8 +389,8 @@ describe('the access link', function () {
     });
 
     it('is only for who can edit the student, and only for active students', function () {
-        $student = Student::factory()->ownedBy($this->trainer)->create();
-        $inactive = Student::factory()->ownedBy($this->trainer)->create(['status' => StudentStatus::Inactive]);
+        $student = Student::factory()->assignedTo($this->trainer)->create();
+        $inactive = Student::factory()->assignedTo($this->trainer)->create(['status' => StudentStatus::Inactive]);
 
         Livewire::test('pages::students.access-panel', ['student' => $inactive])
             ->assertSeeHtml('data-test="student-access-inactive"')

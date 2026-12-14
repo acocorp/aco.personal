@@ -16,7 +16,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->actingAs($this->trainer = User::factory()->create(['name' => 'Ana Personal']));
-    $this->student = Student::factory()->ownedBy($this->trainer)->create([
+    $this->student = Student::factory()->assignedTo($this->trainer)->create([
         'name' => 'João Silva',
         'phone' => '(11) 98888-7777',
         'email' => null,
@@ -89,7 +89,7 @@ describe('the student link', function () {
     });
 
     it('marks who has not finished the sign-up on the list', function () {
-        $done = Student::factory()->ownedBy($this->trainer)->create(['name' => 'Maria Souza']);
+        $done = Student::factory()->assignedTo($this->trainer)->create(['name' => 'Maria Souza']);
         $done->forceFill(['password' => 'senha-forte-1'])->save();
 
         $html = Livewire::test('pages::students.index')

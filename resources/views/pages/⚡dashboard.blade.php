@@ -102,6 +102,15 @@ new #[Title('Dashboard')] class extends Component {
     }
 
     /**
+     * @return Collection<int, Student>
+     */
+    #[Computed]
+    public function unassigned(): Collection
+    {
+        return $this->unassignedQuery()->latest()->limit(self::ATTENTION_LIMIT)->get(['id', 'ulid', 'name', 'created_at']);
+    }
+
+    /**
      * @return Collection<int, Workout>
      */
     #[Computed]
@@ -139,13 +148,14 @@ new #[Title('Dashboard')] class extends Component {
     }
 
     /**
-     * @return array{students: int, week: int, withoutPhase: int, emptyWorkouts: int, absent: int}
+     * @return array{students: int, week: int, unassigned: int, withoutPhase: int, emptyWorkouts: int, absent: int}
      */
     #[Computed]
     public function counts(): array
     {
         return [
             'students' => $this->activeStudents()->count(),
+            'unassigned' => $this->unassignedQuery()->count(),
             'withoutPhase' => $this->withoutPhaseQuery()->count(),
             'emptyWorkouts' => $this->emptyWorkoutsQuery()->count(),
             'absent' => $this->absentQuery()->count(),
@@ -159,7 +169,7 @@ new #[Title('Dashboard')] class extends Component {
 
     public function attentionCount(): int
     {
-        return $this->renewals->count() + $this->counts['withoutPhase'] + $this->counts['emptyWorkouts'] + $this->counts['absent'];
+        return $this->renewals->count() + $this->counts['unassigned'] + $this->counts['withoutPhase'] + $this->counts['emptyWorkouts'] + $this->counts['absent'];
     }
 
     public function renew(string $ulid, Renew $renew): void
@@ -216,6 +226,14 @@ new #[Title('Dashboard')] class extends Component {
     /**
      * @return Builder<Student>
      */
+    private function unassignedQuery(): Builder
+    {
+        return $this->activeStudents()->unassigned();
+    }
+
+    /**
+     * @return Builder<Student>
+     */
     private function withoutPhaseQuery(): Builder
     {
         return $this->activeStudents()->withoutPhase();
@@ -246,7 +264,7 @@ new #[Title('Dashboard')] class extends Component {
     $done = $today->where('status', App\Enums\AppointmentStatus::Done)->count();
     $open = $today->reject(fn ($appointment) => $appointment->status === App\Enums\AppointmentStatus::Canceled);
     $attention = $this->attentionCount();
-    $showsTrainers = $this->managesTeam && $this->trainers->count() > 1;
+    $showsTrainers = $this->managesStudents && $this->trainers->count() > 1;
 @endphp
 
 <x-aco.page width="wide" :title="$this->greeting()">
@@ -415,6 +433,14 @@ new #[Title('Dashboard')] class extends Component {
                             </x-aco.row>
                         @endforeach
 
+                        @foreach ($this->unassigned as $student)
+                            <x-aco.row dense :href="route('students.edit', $student)" wire:key="unassigned-{{ $student->ulid }}">
+                                <x-slot:leading><div class="w-22"><x-aco.badge tone="warning" icon="user">{{ __('Responsible') }}</x-aco.badge></div></x-slot:leading>
+                                {{ $student->name }}
+                                <x-slot:meta>{{ __('No responsible yet: pick who trains them.') }}</x-slot:meta>
+                            </x-aco.row>
+                        @endforeach
+
                         @foreach ($this->withoutPhase as $student)
                             <x-aco.row dense :href="route('programs.create', $student)" wire:key="no-phase-{{ $student->ulid }}">
                                 <x-slot:leading><div class="w-22"><x-aco.badge tone="info" icon="plus">{{ __('Plan') }}</x-aco.badge></div></x-slot:leading>
@@ -443,6 +469,7 @@ new #[Title('Dashboard')] class extends Component {
                     @php
                         $more = array_filter([
                             [$this->renewals->count(), route('students.index', ['atencao' => 'renovar']), __('phases to renew')],
+                            [$this->counts['unassigned'], route('students.index', ['atencao' => 'sem-responsavel']), __('students without a responsible')],
                             [$this->counts['withoutPhase'], route('students.index', ['atencao' => 'sem-fase']), __('students without a phase')],
                             [$this->counts['absent'], route('students.index', ['atencao' => 'ausentes']), __('absent students')],
                         ], fn (array $kind) => $kind[0] > $this::ATTENTION_LIMIT);

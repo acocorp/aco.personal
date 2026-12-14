@@ -44,11 +44,11 @@ class WorkoutEmpty extends Trigger
             ->join('workouts as w', 'w.program_id', '=', 'p.id')
             ->where('p.ends_on', '>=', $now->toDateString())
             ->whereNotExists(fn ($items) => $items->selectRaw('1')->from('workout_items as i')->whereColumn('i.workout_id', 'w.id'))
-            ->get(['w.id', 'w.name as workout_name', 'w.label', 'p.id as program_id', 'p.name as program_name', 's.id as student_id', 's.name as student_name', 's.trainer_id'])
+            ->get(['w.id', 'w.name as workout_name', 'w.label', 'p.id as program_id', 'p.name as program_name', 's.id as student_id', 's.name as student_name', 's.responsible_id'])
             ->mapWithKeys(fn (object $row) => ['workout:'.$row->id => new TriggerMatch(
                 key: 'workout:'.$row->id,
                 studentId: (int) $row->student_id,
-                trainerId: $row->trainer_id !== null ? (int) $row->trainer_id : null,
+                responsibleId: $row->responsible_id !== null ? (int) $row->responsible_id : null,
                 programId: (int) $row->program_id,
                 workoutId: (int) $row->id,
                 values: [

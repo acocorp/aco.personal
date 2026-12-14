@@ -46,7 +46,7 @@ describe('profile templates', function () {
     it('applies a profile by copying its tags and keeping existing ones', function () {
         $owner = User::factory()->create();
         $this->actingAs($owner);
-        $student = Student::factory()->ownedBy($owner)->create();
+        $student = Student::factory()->assignedTo($owner)->create();
         $student->tags()->create(['name' => 'hipertensão']);
         $template = ProfileTemplate::where('name', 'Idoso')->firstOrFail();
 
@@ -63,7 +63,7 @@ describe('profile templates', function () {
         $owner = User::factory()->create();
         $foreign = ProfileTemplate::withoutGlobalScopes()->where('team_id', User::factory()->create()->current_team_id)->firstOrFail();
         $this->actingAs($owner);
-        $student = Student::factory()->ownedBy($owner)->create();
+        $student = Student::factory()->assignedTo($owner)->create();
 
         Livewire::test('pages::students.profile-panel', ['student' => $student])
             ->set('templateId', $foreign->id)
@@ -78,7 +78,7 @@ describe('tags', function () {
     it('normalizes tags and ignores duplicates', function () {
         $owner = User::factory()->create();
         $this->actingAs($owner);
-        $student = Student::factory()->ownedBy($owner)->create();
+        $student = Student::factory()->assignedTo($owner)->create();
 
         Livewire::test('pages::students.profile-panel', ['student' => $student])
             ->set('newTag', '  Joelho   Sensível ')
@@ -92,7 +92,7 @@ describe('tags', function () {
     it('removes a tag', function () {
         $owner = User::factory()->create();
         $this->actingAs($owner);
-        $student = Student::factory()->ownedBy($owner)->create();
+        $student = Student::factory()->assignedTo($owner)->create();
         $tag = $student->tags()->create(['name' => 'atleta']);
 
         Livewire::test('pages::students.profile-panel', ['student' => $student])->call('removeTag', $tag->id);
@@ -102,7 +102,7 @@ describe('tags', function () {
 
     it('forbids a colleague from changing tags', function () {
         $owner = User::factory()->create();
-        $student = Student::factory()->ownedBy(colleagueOf($owner))->create();
+        $student = Student::factory()->assignedTo(colleagueOf($owner))->create();
         $this->actingAs(colleagueOf($owner));
 
         Livewire::test('pages::students.profile-panel', ['student' => $student])
@@ -119,7 +119,7 @@ describe('restrictions', function () {
         fakeGymApi();
         $owner = User::factory()->create();
         $this->actingAs($owner);
-        $student = Student::factory()->ownedBy($owner)->create();
+        $student = Student::factory()->assignedTo($owner)->create();
 
         Livewire::test('pages::students.restrictions-panel', ['student' => $student])
             ->set('target', 'muscle:lombar')
@@ -141,7 +141,7 @@ describe('restrictions', function () {
         fakeGymApi();
         $owner = User::factory()->create();
         $this->actingAs($owner);
-        $student = Student::factory()->ownedBy($owner)->create();
+        $student = Student::factory()->assignedTo($owner)->create();
 
         Livewire::test('pages::students.restrictions-panel', ['student' => $student])
             ->set('target', 'muscle_group:pernas')
@@ -156,7 +156,7 @@ describe('restrictions', function () {
         fakeGymApi();
         $owner = User::factory()->create();
         $this->actingAs($owner);
-        $student = Student::factory()->ownedBy($owner)->create();
+        $student = Student::factory()->assignedTo($owner)->create();
 
         Livewire::test('pages::students.restrictions-panel', ['student' => $student])
             ->set('target', 'muscle:inventado')
@@ -170,7 +170,7 @@ describe('restrictions', function () {
         Http::fake(['*' => Http::response(null, 503)]);
         $owner = User::factory()->create();
         $this->actingAs($owner);
-        $student = Student::factory()->ownedBy($owner)->create();
+        $student = Student::factory()->assignedTo($owner)->create();
 
         Livewire::test('pages::students.restrictions-panel', ['student' => $student])
             ->assertSee('The muscle list is unavailable right now.');
@@ -182,7 +182,7 @@ describe('health consent', function () {
         fakeGymApi();
         $owner = User::factory()->create();
         $this->actingAs($owner);
-        $student = Student::factory()->ownedBy($owner)->create(['consent_at' => null, 'birth_date' => now()->subYears(30)]);
+        $student = Student::factory()->assignedTo($owner)->create(['consent_at' => null, 'birth_date' => now()->subYears(30)]);
 
         Livewire::test('pages::students.restrictions-panel', ['student' => $student])
             ->assertSee('No consent for health information')
@@ -252,7 +252,7 @@ describe('health consent', function () {
         fakeGymApi();
         $owner = User::factory()->create();
         $this->actingAs($owner);
-        $student = Student::factory()->ownedBy($owner)->create();
+        $student = Student::factory()->assignedTo($owner)->create();
 
         Livewire::test('pages::students.restrictions-panel', ['student' => $student])
             ->call('revokeConsent')
@@ -267,7 +267,7 @@ describe('health consent', function () {
 
     it('forbids a colleague from withdrawing the consent', function () {
         $owner = User::factory()->create();
-        $student = Student::factory()->ownedBy($owner)->create();
+        $student = Student::factory()->assignedTo($owner)->create();
         $this->actingAs(colleagueOf($owner));
 
         Livewire::test('pages::students.restrictions-panel', ['student' => $student])
@@ -280,7 +280,7 @@ describe('health consent', function () {
     it('shows the consent in the student history', function () {
         $owner = User::factory()->create();
         $this->actingAs($owner);
-        $student = Student::factory()->ownedBy($owner)->create(['consent_at' => null]);
+        $student = Student::factory()->assignedTo($owner)->create(['consent_at' => null]);
 
         Livewire::test('pages::students.timeline-panel', ['student' => $student])
             ->assertSeeHtml('data-test="note-consent-hint"');

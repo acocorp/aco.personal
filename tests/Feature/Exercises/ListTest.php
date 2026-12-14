@@ -16,7 +16,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create());
-    $this->student = Student::factory()->ownedBy($this->owner)->create();
+    $this->student = Student::factory()->assignedTo($this->owner)->create();
 });
 
 /**
@@ -59,7 +59,7 @@ describe('usage', function () {
         logUsage($this->owner, $this->student, '2026-09-25', ['api:lat-pulldown' => true, 'api:barbell-squat' => false]);
 
         $other = User::factory()->create();
-        logUsage($other, Student::factory()->ownedBy($other)->create(), '2026-09-27', ['api:lat-pulldown' => true]);
+        logUsage($other, Student::factory()->assignedTo($other)->create(), '2026-09-27', ['api:lat-pulldown' => true]);
 
         $usage = app(SummarizeUsage::class)->handle();
 

@@ -27,7 +27,7 @@ new class extends Component {
 
     public function mount(Student $student, ?Program $program = null): void
     {
-        $this->student = $student->loadMissing(['profileTemplate:id,name', 'trainer:id,name']);
+        $this->student = $student->loadMissing(['profileTemplate:id,name', 'responsible:id,name']);
         $this->programId = $program?->id;
     }
 

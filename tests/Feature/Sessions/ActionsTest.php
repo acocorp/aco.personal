@@ -31,7 +31,7 @@ beforeEach(function () {
     Carbon::setTestNow('2026-09-28 10:00');
     fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create());
-    $this->student = Student::factory()->ownedBy($this->owner)->create();
+    $this->student = Student::factory()->assignedTo($this->owner)->create();
 });
 
 afterEach(fn () => Carbon::setTestNow());
@@ -161,7 +161,7 @@ describe('history', function () {
     it('finds the last load lifted per exercise, ignoring skipped ones and other students', function () {
         logSession($this->student, '2026-09-20', ['api:lat-pulldown' => 30.0, 'api:barbell-squat' => 50.0]);
         logSession($this->student, '2026-09-24', ['api:lat-pulldown' => 32.5, 'api:barbell-squat' => null]);
-        logSession(Student::factory()->ownedBy($this->owner)->create(), '2026-09-27', ['api:lat-pulldown' => 80.0]);
+        logSession(Student::factory()->assignedTo($this->owner)->create(), '2026-09-27', ['api:lat-pulldown' => 80.0]);
 
         $last = app(FindLastPerformances::class)->handle($this->student, ['api:lat-pulldown', 'api:barbell-squat', 'api:leg-extensions']);
 

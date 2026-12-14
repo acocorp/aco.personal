@@ -9,6 +9,7 @@ use App\Models\Student;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 new class extends Component {
@@ -18,7 +19,7 @@ new class extends Component {
 
     public Forms\Student $form;
 
-    public ?int $trainerId = null;
+    public ?int $responsibleId = null;
 
     public string $status = '';
 
@@ -34,14 +35,20 @@ new class extends Component {
         $this->form->birthDate = (string) $student->birth_date?->toDateString();
         $this->form->goal = (string) $student->goal;
         $this->form->goals = $student->goals->map(fn (StudentGoal $goal) => $goal->value)->values()->all();
-        $this->trainerId = $student->trainer_id;
+        $this->responsibleId = $student->responsible_id;
         $this->status = $student->status->value;
+    }
+
+    #[Computed]
+    public function choosesResponsible(): bool
+    {
+        return $this->managesStudents && ($this->trainers->count() > 1 || $this->student->responsible_id === null);
     }
 
     protected function rules(): array
     {
         return [
-            'trainerId' => $this->trainerRules($this->student->team_id),
+            'responsibleId' => $this->responsibleRules($this->student->team_id),
             'status' => $this->studentStatusRules(),
         ];
     }

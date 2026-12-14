@@ -46,11 +46,11 @@ class AttendancePending extends Trigger
             ->where('a.team_id', $teamId)
             ->where('a.status', AppointmentStatus::Scheduled->value)
             ->where('a.ends_at', '<', $now)
-            ->get(['a.id', 'a.starts_at', 's.id as student_id', 's.name as student_name', 's.trainer_id'])
+            ->get(['a.id', 'a.starts_at', 's.id as student_id', 's.name as student_name', 's.responsible_id'])
             ->mapWithKeys(fn (object $row) => ['appointment:'.$row->id => new TriggerMatch(
                 key: 'appointment:'.$row->id,
                 studentId: (int) $row->student_id,
-                trainerId: $row->trainer_id !== null ? (int) $row->trainer_id : null,
+                responsibleId: $row->responsible_id !== null ? (int) $row->responsible_id : null,
                 values: ['aluno' => $row->student_name, 'data' => Date::parse($row->starts_at)->format('d/m H:i')],
             )]);
     }

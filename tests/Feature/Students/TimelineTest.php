@@ -24,7 +24,7 @@ describe('notes', function () {
     it('stores notes encrypted and shows them in the timeline', function () {
         $owner = User::factory()->create();
         $this->actingAs($owner);
-        $student = Student::factory()->ownedBy($owner)->create();
+        $student = Student::factory()->assignedTo($owner)->create();
 
         Livewire::test('pages::students.timeline-panel', ['student' => $student])
             ->set('body', 'Dor no joelho esquerdo após agachamento')
@@ -41,7 +41,7 @@ describe('notes', function () {
     it('lets the author delete their note', function () {
         $owner = User::factory()->create();
         $this->actingAs($owner);
-        $student = Student::factory()->ownedBy($owner)->create();
+        $student = Student::factory()->assignedTo($owner)->create();
         $note = $student->notes()->create(['author_id' => $owner->id, 'body' => 'x']);
 
         Livewire::test('pages::students.timeline-panel', ['student' => $student])->call('deleteNote', $note->id);
@@ -52,7 +52,7 @@ describe('notes', function () {
     it('does not let a personal delete a note written by the owner', function () {
         $owner = User::factory()->create();
         $trainer = teammate($owner);
-        $student = Student::factory()->ownedBy($trainer)->create();
+        $student = Student::factory()->assignedTo($trainer)->create();
         $note = $student->notes()->create(['author_id' => $owner->id, 'body' => 'nota do dono']);
 
         $this->actingAs($trainer);
@@ -67,7 +67,7 @@ describe('notes', function () {
     it('lets the owner delete any note of the team', function () {
         $owner = User::factory()->create();
         $trainer = teammate($owner);
-        $student = Student::factory()->ownedBy($trainer)->create();
+        $student = Student::factory()->assignedTo($trainer)->create();
         $note = $student->notes()->create(['author_id' => $trainer->id, 'body' => 'x']);
 
         $this->actingAs($owner);
@@ -79,7 +79,7 @@ describe('notes', function () {
 
     it('forbids a colleague from adding notes', function () {
         $owner = User::factory()->create();
-        $student = Student::factory()->ownedBy(teammate($owner))->create();
+        $student = Student::factory()->assignedTo(teammate($owner))->create();
         $this->actingAs(teammate($owner));
 
         Livewire::test('pages::students.timeline-panel', ['student' => $student])
@@ -98,7 +98,7 @@ describe('events', function () {
         ])]);
         $owner = User::factory()->create();
         $this->actingAs($owner);
-        $student = Student::factory()->ownedBy($owner)->create();
+        $student = Student::factory()->assignedTo($owner)->create();
 
         $panel = Livewire::test('pages::students.restrictions-panel', ['student' => $student])
             ->set('target', 'muscle:lombar')
@@ -119,7 +119,7 @@ describe('events', function () {
     it('records status changes', function () {
         $owner = User::factory()->create();
         $this->actingAs($owner);
-        $student = Student::factory()->ownedBy($owner)->create();
+        $student = Student::factory()->assignedTo($owner)->create();
 
         $student->update(['status' => StudentStatus::Inactive]);
 
@@ -131,7 +131,7 @@ describe('events', function () {
     it('keeps the goal out of the activity log', function () {
         $owner = User::factory()->create();
         $this->actingAs($owner);
-        $student = Student::factory()->ownedBy($owner)->create(['goal' => 'Tratar diabetes']);
+        $student = Student::factory()->assignedTo($owner)->create(['goal' => 'Tratar diabetes']);
 
         $student->update(['goal' => 'Controlar hipertensão']);
 

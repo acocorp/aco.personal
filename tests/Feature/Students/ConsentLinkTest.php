@@ -17,7 +17,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     fakeAcoApi();
     $this->actingAs($this->trainer = User::factory()->create(['name' => 'Ana Personal']));
-    $this->student = Student::factory()->ownedBy($this->trainer)->create([
+    $this->student = Student::factory()->assignedTo($this->trainer)->create([
         'name' => 'João Silva',
         'phone' => '(11) 98888-7777',
         'birth_date' => now()->subYears(30),

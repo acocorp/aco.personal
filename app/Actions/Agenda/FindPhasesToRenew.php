@@ -34,6 +34,6 @@ class FindPhasesToRenew
             ->needsRenewal()
             ->whereHas('student', fn (Builder $student) => $student
                 ->visibleTo($user)
-                ->when($trainerId, fn (Builder $query) => $query->where('trainer_id', $trainerId)));
+                ->when($trainerId, fn (Builder $query) => $query->where('responsible_id', $trainerId)));
     }
 }

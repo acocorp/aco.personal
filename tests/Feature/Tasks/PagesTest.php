@@ -21,7 +21,7 @@ beforeEach(function () {
     Storage::fake(TaskAttachment::DISK);
     $this->travelTo(Carbon::parse('2026-10-15 09:00'));
     $this->actingAs($this->owner = User::factory()->create(['name' => 'Ana Personal']));
-    $this->student = Student::factory()->ownedBy($this->owner)->create(['name' => 'João Silva']);
+    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'João Silva']);
 });
 
 /**
@@ -134,7 +134,7 @@ describe('the drawer', function () {
     });
 
     it('offers students to link before anything is typed, then the phases', function () {
-        Student::factory()->ownedBy($this->owner)->create(['name' => 'Ana Beatriz']);
+        Student::factory()->assignedTo($this->owner)->create(['name' => 'Ana Beatriz']);
 
         Livewire::test('pages::tasks.task-drawer')
             ->call('create')

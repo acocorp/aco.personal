@@ -16,7 +16,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     Carbon::setTestNow('2026-09-28 10:00');
     $this->actingAs($this->owner = User::factory()->create());
-    $this->student = Student::factory()->ownedBy($this->owner)->create(['name' => 'Maria']);
+    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
 });
 
 afterEach(fn () => Carbon::setTestNow());
@@ -70,7 +70,7 @@ it('shows the progress on the student page', function () {
     Livewire::test('pages::students.progress-panel', ['student' => $this->student])
         ->assertSee(['Squat', '40 kg', '47.5 kg', '+7.5 kg']);
 
-    Livewire::test('pages::students.progress-panel', ['student' => Student::factory()->ownedBy($this->owner)->create()])
+    Livewire::test('pages::students.progress-panel', ['student' => Student::factory()->assignedTo($this->owner)->create()])
         ->assertSee('No loads logged yet.');
 });
 
