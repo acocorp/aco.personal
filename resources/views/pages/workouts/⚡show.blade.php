@@ -203,7 +203,7 @@ new class extends Component {
         @endcan
     </x-slot:actions>
 
-    <x-client.with-summary :client="$client" :program="$program" :docked="false">
+    <x-client.with-summary :client="$client" :docked="false">
         <div @class(['grid items-start gap-6', 'lg:grid-cols-[minmax(0,1fr)_20rem]' => $this->items->isNotEmpty()])>
             <div class="min-w-0 space-y-8">
                 <x-aco.section :title="__('Exercises')" :count="$this->items->count() ?: null">

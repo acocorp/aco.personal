@@ -26,8 +26,8 @@ Definidos em `resources/css/app.css`. O tema é um só: base branca (`#f6f6f5`),
 brancas e tinta quase preta, com **blocos pretos** para destacar ([ADR-006](../ADR.md)). O
 bloco preto é a classe `dark` num elemento (`card dark` é o card preto): dentro dele os tokens
 `--aco-*` e as primitivas do Flux trocam para o escuro, sem `dark:` nas views. Usado no card
-"Hoje" do Painel, na linha do atendimento atual, no cabeçalho da tabela de Alunos e no perfil do
-aluno.
+"Hoje" do Painel, na linha do atendimento atual, no cabeçalho da tabela de Alunos, no perfil do
+aluno e no topo da coluna Dados do aluno.
 
 | Token (utilitário) | Uso |
 |---|---|
@@ -133,6 +133,8 @@ aparece quando o conteúdo precisa dela.
 | `workout.prescriber` | "Prescrito por Nome · CREF 000000-G/SP" (sem o CREF se não houver) no treino da área do aluno: o autor da fase, ou o responsável pelo aluno |
 | `workout.phase-card` | uma fase ou um cronograma numa lista: capa com as fotos dos exercícios, treinos A/B/C com miniaturas, quem criou (avatar e nome) e 📅 data de criação; o card todo abre (`href` ou `action`), ações à direita |
 | `task.card` | uma tarefa no quadro: arrasta entre colunas (`wire:sort` com `wire:sort:group`), clique abre, menu move sem arrastar (teclado e celular) |
+| `client.note-form` | nota rápida sobre o aluno (textarea, aviso sem consentimento, Cancelar e Salvar nota) dentro de um `x-data` com `open`; na coluna Lembrar do perfil e na coluna Dados do aluno |
+| `client.with-summary` | página com a coluna Dados do aluno (`clients.summary`): bloco preto com frequência, semana e contato; embaixo restrições, últimos treinos e nota. Só aparece o que existe. Fixa ao lado da fase, gaveta no treino |
 | `client.share-link` | o link do aluno para copiar, com "Enviar pelo WhatsApp" (só se o telefone é WhatsApp) e "Enviar por e-mail" e a mensagem pronta; no perfil e no fim do cadastro do aluno |
 | `task.meta` | fatos da tarefa numa linha: prioridade alta/urgente, prazo (vermelho se atrasada), repetição, aluno/fase/treino, comentários, arquivos e o responsável |
 | `livewire:exercise-picker` | seletor de exercícios dos montadores de treino: o catálogo com a busca e os filtros da aba Exercícios (`FiltersExerciseCatalog`), num `dialog` xl; "Adicionar" manda `exercise-picked` para a página |
