@@ -34,7 +34,7 @@ class EmailVerificationTest extends TestCase
     public function test_email_can_be_verified(): void
     {
         $user = User::factory()->unverified()->create();
-        $team = $user->personalTeam();
+        $team = $user->currentTeam;
 
         Event::fake();
 
@@ -72,7 +72,7 @@ class EmailVerificationTest extends TestCase
         $user = User::factory()->create([
             'email_verified_at' => now(),
         ]);
-        $team = $user->personalTeam();
+        $team = $user->currentTeam;
 
         Event::fake();
 

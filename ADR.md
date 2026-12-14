@@ -83,3 +83,17 @@ Um tema só. `:root` é o claro; a classe `.dark` deixa de ir no `<html>` e pass
 ### Consequências
 
 Não existe mais modo escuro para o usuário escolher. Toda peça nova precisa funcionar nos dois contextos (branco e bloco preto), o que vem de graça usando só os tokens. O mapa de ativação troca a escala vermelha por uma escala de tinta.
+
+## ADR-007: Sem equipe pessoal automática; onboarding antes do app
+
+### Contexto
+
+Toda conta nascia com uma equipe pessoal com o nome do personal, que não podia ser apagada e servia de volta para quem saía ou era removido de outra equipe. Quem chegava por convite ficava com uma equipe vazia além da que o convidou, e o 2FA obrigatório só aparecia depois, como um aviso na Segurança.
+
+### Decisão
+
+A conta nasce sem equipe. Na primeira entrada, `/onboarding` leva por quatro passos em ordem: ativar 2FA, guardar os códigos de recuperação, criar uma equipe ou aceitar um convite pendente, e o primeiro aluno (pode pular). O passo atual não é guardado: `OnboardingStep::current()` deduz do estado da conta (2FA ativo, `recovery_saved_at`, equipe atual, `onboarded_at`), e só os passos sem rastro próprio ganham uma data. `EnsureOnboarded` substitui o `RequireTwoFactor` no app e nas configurações. Quem sai da última equipe fica sem equipe (`resetTeam()`) e volta ao passo da equipe.
+
+### Consequências
+
+O progresso não se perde nem desincroniza: sair no meio, ativar o 2FA por outro caminho ou perder a equipe depois cai sempre no passo certo. As equipes pessoais que já existem continuam como estão (`is_personal`). Uma conta pode existir sem equipe, então tudo que supõe `currentTeam` fica atrás do `EnsureOnboarded`.

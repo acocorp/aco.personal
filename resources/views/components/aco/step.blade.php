@@ -7,6 +7,7 @@
     'label' => null,
     'back' => true,
     'cancel' => null,
+    'skip' => null,
 ])
 
 <form
@@ -36,6 +37,8 @@
             <flux:button variant="ghost" icon="arrow-left" wire:click="back" class="me-auto" data-test="step-back">{{ __('Back') }}</flux:button>
         @elseif ($cancel)
             <flux:button variant="ghost" :href="$cancel" wire:navigate class="me-auto" data-test="step-cancel">{{ __('Cancel') }}</flux:button>
+        @elseif ($skip)
+            <flux:button variant="ghost" wire:click="{{ $skip }}" class="me-auto" data-test="step-skip">{{ __('Not now') }}</flux:button>
         @endif
 
         @if ($label)

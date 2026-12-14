@@ -49,7 +49,7 @@ describe('the button', function () {
 });
 
 describe('signing in', function () {
-    it('creates the account the first time, with the email confirmed, no password and a personal team', function () {
+    it('creates the account the first time, with the email confirmed, no password and no team yet', function () {
         fakeGoogle();
 
         $response = $this->get(route('google.callback'));
@@ -59,12 +59,11 @@ describe('signing in', function () {
             ->and($user->name)->toBe('Maria Souza')
             ->and($user->hasVerifiedEmail())->toBeTrue()
             ->and($user->hasPassword())->toBeFalse()
-            ->and($user->personalTeam())->not->toBeNull();
+            ->and($user->current_team_id)->toBeNull();
         $this->assertAuthenticatedAs($user);
-        $response->assertRedirect(route('dashboard', ['current_team' => $user->personalTeam()->slug]));
+        $response->assertRedirect(route('onboarding', absolute: false));
 
-        $this->get(route('dashboard', ['current_team' => $user->personalTeam()->slug]))->assertRedirect(route('security.edit'));
-        $this->get(route('security.edit'))->assertOk()->assertSee('Create a password');
+        $this->get(route('onboarding'))->assertOk()->assertSee('data-test="step-two-factor"', false);
     });
 
     it('keeps the Google photo of a new account, in a bigger size', function () {

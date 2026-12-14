@@ -44,7 +44,8 @@ O aço.personal guarda dados de saúde de alunos. As regras abaixo explicam por 
 
 ## Login do personal
 
-- A 2FA por app autenticador é obrigatória para entrar no app (`RequireTwoFactor`); sem ela, o personal só chega às configurações. Passkey não substitui o código: o login com senha só pede o código do app, então quem tivesse só passkey entraria com um fator.
+- A 2FA por app autenticador é obrigatória para entrar no app. Conta nova passa pelo onboarding (`EnsureOnboarded`, `OnboardingStep`): ativa a 2FA, guarda os códigos de recuperação e só então cria ou entra numa equipe. Até lá, app e configurações redirecionam para `/onboarding`; quem desativa a 2FA depois volta para lá e precisa guardar os códigos novos. Passkey não substitui o código: o login com senha só pede o código do app, então quem tivesse só passkey entraria com um fator.
+- Login (senha, passkey, código da 2FA, Google) e cadastro contam como senha confirmada: a pessoa acabou de provar quem é, e o onboarding não para no meio pedindo a senha de novo. Depois de `auth.password_timeout`, Segurança e onboarding voltam a pedir.
 - O captcha (Cloudflare Turnstile) falha fechado: sem chave, sem token, token recusado ou Cloudflare fora do ar, o formulário não passa (`Turnstile`). Cobre login, cadastro e esqueci a senha do personal (`VerifyTurnstile`) e o login do aluno. O link do aluno não tem captcha: o token secreto e de uso único já é a credencial. O token vale uma verificação; as telas Livewire o zeram depois de validar.
 - O login com Google só confia no e-mail que o Google marca como confirmado (`Users\FromGoogle`):
   - Conta nova nasce com o e-mail verificado e sem senha. Ela confirma identidade pelo Google nas telas que pedem senha e só desconecta o Google depois de criar uma senha.

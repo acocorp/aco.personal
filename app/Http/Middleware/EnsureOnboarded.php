@@ -2,12 +2,13 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\OnboardingStep;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-class RequireTwoFactor
+class EnsureOnboarded
 {
     /**
      * @param  Closure(Request): (Response)  $next
@@ -16,8 +17,8 @@ class RequireTwoFactor
     {
         $user = $request->user('web');
 
-        if ($user instanceof User && ! $user->hasEnabledTwoFactorAuthentication()) {
-            return redirect()->route('security.edit');
+        if ($user instanceof User && OnboardingStep::current($user) !== null) {
+            return redirect()->route('onboarding');
         }
 
         return $next($request);

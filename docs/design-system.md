@@ -117,7 +117,7 @@ aparece quando o conteúdo precisa dela.
 | `dialog` | confirmações e formulários curtos (Flux modal); `size="xl"` é o modal de trabalho largo (tela cheia no celular), usado pelo seletor de exercícios |
 | `side-panel` | contexto ao lado (filtros, dados do aluno): coluna fixa ≥lg, gaveta abaixo |
 | `form-section` + `form-actions` | formulário longo em seções; ações no fim (fixas no celular) |
-| `steps` + `step` | formulário em passos: `steps` é o andamento ("Passo 2 de 5" e a barra), `step` é um passo (título, campos, Voltar ou Cancelar, Continuar ou o envio); ver Formulário em passos |
+| `steps` + `step` | formulário em passos: `steps` é o andamento ("Passo 2 de 5" e a barra), `step` é um passo (título, campos, Voltar, Cancelar ou `skip` ("Agora não"), Continuar ou o envio); ver Formulário em passos |
 | `new-password` | senha nova: "Sugerir uma senha" gera uma legível, mostra para copiar e leva o usuário (`username`) junto para o aparelho salvar; a página dispara `password-saved` quando a conta existe ([ADR-005](../ADR.md)) |
 | `confirm-dialog` | a confirmação do app (ver abaixo), renderizada uma vez pelo layout |
 | `timeline` + `timeline-item` | histórico (notas fortes, eventos vazados); `icons` + `icon` trocam o ponto por um círculo com o tipo do evento (notas e alterações do aluno) |
@@ -184,6 +184,10 @@ A diretiva usa o gancho do próprio Livewire (`el.__livewire_confirm`), o mesmo 
 - **< md (celular)**: barra superior (marca, conta) e barra inferior com Início, Agenda,
   Alunos, Exercícios e Mais (gaveta com o seletor de equipe e o resto); o item atual ganha a
   pílula preta. Formulários longos fixam as ações acima dela.
+- **Onboarding** (`pages::onboarding`, no `layouts/auth`): conta nova ou incompleta vê só a
+  marca, "Passo X de 4", o passo atual e "Conta errada? Sair". Sem navegação nem conta, para não
+  haver desvio; o passo vem do que a conta já fez (`OnboardingStep`), então sair e voltar retoma
+  de onde parou.
 - **Páginas públicas** (`layouts/public`, links de compartilhamento): só a marca e uma coluna
   de leitura, sem navegação nem conta, `no-referrer` e `noindex`.
 

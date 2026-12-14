@@ -94,7 +94,7 @@ class MemberTest extends TestCase
     {
         $owner = User::factory()->create();
         $member = User::factory()->create();
-        $personalTeam = $member->personalTeam();
+        $personalTeam = $member->currentTeam;
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);

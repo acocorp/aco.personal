@@ -58,13 +58,6 @@ trait HasTeams
         return $this->belongsTo(Team::class, 'current_team_id');
     }
 
-    public function personalTeam(): ?Team
-    {
-        return $this->ownedTeams()
-            ->where('teams.is_personal', true)
-            ->first();
-    }
-
     public function switchTeam(Team $team): bool
     {
         if (! $this->belongsToTeam($team)) {
@@ -142,6 +135,20 @@ trait HasTeams
             canCreateInvitation: $role?->hasPermission(TeamPermission::CreateInvitation) ?? false,
             canCancelInvitation: $role?->hasPermission(TeamPermission::CancelInvitation) ?? false,
         );
+    }
+
+    public function resetTeam(?Team $excluding = null): void
+    {
+        $team = $this->fallbackTeam($excluding);
+
+        if ($team) {
+            $this->switchTeam($team);
+
+            return;
+        }
+
+        $this->update(['current_team_id' => null]);
+        $this->unsetRelation('currentTeam');
     }
 
     public function fallbackTeam(?Team $excluding = null): ?Team
