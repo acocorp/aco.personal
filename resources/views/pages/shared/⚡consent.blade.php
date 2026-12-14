@@ -30,7 +30,7 @@ new class extends Component {
 
         $this->token = $token;
         $this->studentName = $student->name;
-        $this->trainerName = (string) $student->trainer()->value('name');
+        $this->trainerName = (string) $student->responsible()->value('name');
         $this->minor = $student->isMinor();
         $this->state = $student->consent_at === null ? 'open' : 'sent';
     }

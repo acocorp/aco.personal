@@ -17,7 +17,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     Carbon::setTestNow('2026-09-28 10:00');
     $this->actingAs($this->owner = User::factory()->create());
-    $this->student = Student::factory()->ownedBy($this->owner)->create(['name' => 'Maria']);
+    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
 });
 
 afterEach(fn () => Carbon::setTestNow());
@@ -44,7 +44,7 @@ describe('scheduling', function () {
 
     it('warns about clashes but ignores canceled sessions', function () {
         $existing = app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-29 07:30'), 60)->first();
-        $other = Student::factory()->ownedBy($this->owner)->create();
+        $other = Student::factory()->assignedTo($this->owner)->create();
 
         expect(app(FindOverlaps::class)->handle($this->owner->id, Carbon::parse('2026-09-29 07:00'), 60))->toHaveCount(1)
             ->and(app(FindOverlaps::class)->handle($this->owner->id, Carbon::parse('2026-09-29 08:30'), 60))->toBeEmpty();
@@ -56,7 +56,7 @@ describe('scheduling', function () {
 
     it('asks before scheduling over another session, then schedules on confirmation', function () {
         app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-30 07:00'), 60);
-        $other = Student::factory()->ownedBy($this->owner)->create(['name' => 'João']);
+        $other = Student::factory()->assignedTo($this->owner)->create(['name' => 'João']);
 
         $page = Livewire::test('schedule-appointment')
             ->call('start', '2026-09-30')
@@ -148,7 +148,7 @@ describe('week view', function () {
 
     it('shows a personal only their own sessions and the owner everyone', function () {
         $trainer = teamMember($this->owner);
-        $theirs = Student::factory()->ownedBy($trainer)->create(['name' => 'Carla']);
+        $theirs = Student::factory()->assignedTo($trainer)->create(['name' => 'Carla']);
         app(Schedule::class)->handle($theirs, Carbon::parse('2026-09-29 07:00'), 60);
         app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-29 09:00'), 60);
 

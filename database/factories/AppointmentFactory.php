@@ -21,7 +21,7 @@ class AppointmentFactory extends Factory
 
         return [
             'student_id' => Student::factory(),
-            'trainer_id' => fn (array $attributes) => Student::withoutGlobalScopes()->whereKey($attributes['student_id'])->value('trainer_id'),
+            'trainer_id' => fn (array $attributes) => Student::withoutGlobalScopes()->whereKey($attributes['student_id'])->firstOrFail()->trainerId(),
             'team_id' => fn (array $attributes) => Student::withoutGlobalScopes()->whereKey($attributes['student_id'])->value('team_id'),
             'starts_at' => $start,
             'ends_at' => $start->copy()->addHour(),

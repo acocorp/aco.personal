@@ -145,7 +145,7 @@ new #[Title('Agenda')] class extends Component {
     #[Computed]
     public function showsTrainers(): bool
     {
-        return $this->managesTeam && $this->trainers->count() > 1;
+        return $this->managesStudents && $this->trainers->count() > 1;
     }
 
     /**
@@ -348,7 +348,7 @@ new #[Title('Agenda')] class extends Component {
 
     private function trainerScope(): ?int
     {
-        return $this->managesTeam ? $this->trainerFilter : null;
+        return $this->managesStudents ? $this->trainerFilter : null;
     }
 
     private function shift(int $direction): void

@@ -50,13 +50,13 @@ class Absent extends Trigger
 
         return $this->students($teamId, $studentId)
             ->join('workout_sessions as w', 'w.student_id', '=', 's.id')
-            ->groupBy('s.id', 's.name', 's.trainer_id')
+            ->groupBy('s.id', 's.name', 's.responsible_id')
             ->havingRaw('max(w.performed_on) <= ?', [$since])
-            ->get(['s.id', 's.name', 's.trainer_id', DB::raw('max(w.performed_on) as last_on')])
+            ->get(['s.id', 's.name', 's.responsible_id', DB::raw('max(w.performed_on) as last_on')])
             ->mapWithKeys(fn (object $row) => ['student:'.$row->id => new TriggerMatch(
                 key: 'student:'.$row->id,
                 studentId: (int) $row->id,
-                trainerId: $row->trainer_id !== null ? (int) $row->trainer_id : null,
+                responsibleId: $row->responsible_id !== null ? (int) $row->responsible_id : null,
                 values: ['aluno' => $row->name, 'data' => Date::parse($row->last_on)->format('d/m/Y')],
             )]);
     }

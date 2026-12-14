@@ -28,7 +28,7 @@ new class extends Component {
             ->where('status', StudentStatus::Active)
             ->whereNotNull('password')
             ->whereHas('team')
-            ->with('trainer:id,name')
+            ->with('responsible:id,name')
             ->orderBy('name')
             ->get();
     }
@@ -62,7 +62,9 @@ new class extends Component {
                     <flux:avatar :name="$profile->name" size="sm" />
                 </x-slot:leading>
                 {{ $profile->name }}
-                <x-slot:meta>{{ __('with :trainer', ['trainer' => $profile->trainer?->name]) }}</x-slot:meta>
+                @if ($profile->responsible)
+                    <x-slot:meta>{{ __('with :trainer', ['trainer' => $profile->responsible->name]) }}</x-slot:meta>
+                @endif
                 <x-slot:trailing><flux:icon.chevron-right variant="micro" class="size-4 text-ink-subtle" /></x-slot:trailing>
             </x-aco.row>
         @endforeach

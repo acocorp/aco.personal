@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Concerns\BelongsToTeam;
 use App\Enums\AppointmentStatus;
-use App\Enums\TeamRole;
+use App\Enums\TeamPermission;
 use Carbon\CarbonInterface;
 use Database\Factories\AppointmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -78,7 +78,7 @@ class Appointment extends Model
     {
         $team = $user->currentTeam;
 
-        if ($team !== null && $user->teamRole($team)?->isAtLeast(TeamRole::Admin)) {
+        if ($team !== null && $user->hasTeamPermission($team, TeamPermission::ManageStudents)) {
             return;
         }
 

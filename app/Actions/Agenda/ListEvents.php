@@ -40,7 +40,7 @@ class ListEvents
      */
     private function visibleStudents(Builder $query, User $user, ?int $trainerId): Builder
     {
-        return $query->visibleTo($user)->when($trainerId, fn (Builder $query) => $query->where('trainer_id', $trainerId));
+        return $query->visibleTo($user)->when($trainerId, fn (Builder $query) => $query->where('responsible_id', $trainerId));
     }
 
     /**

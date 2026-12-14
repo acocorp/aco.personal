@@ -10,8 +10,8 @@
     @include('pages.students.fields.context')
 </x-aco.form-section>
 
-@if ($this->choosesTrainer || $withStatus)
-    <x-aco.form-section :title="__('Follow-up')" :description="$withStatus ? __('Who trains them, and whether they are active.') : __('Who trains them.')">
+@if ($this->choosesResponsible || $withStatus)
+    <x-aco.form-section :title="__('Follow-up')" :description="$withStatus ? __('Who is responsible for them, and whether they are active.') : __('Who is responsible for them.')">
         @include('pages.students.fields.follow-up', ['withStatus' => $withStatus])
     </x-aco.form-section>
 @endif

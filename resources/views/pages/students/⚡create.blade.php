@@ -22,7 +22,7 @@ new #[Title('New student')] class extends Component {
 
     public Forms\Student $form;
 
-    public ?int $trainerId = null;
+    public ?int $responsibleId = null;
 
     public string $templateId = '';
 
@@ -39,7 +39,7 @@ new #[Title('New student')] class extends Component {
     {
         Gate::authorize('create', Student::class);
 
-        $this->trainerId = Auth::id();
+        $this->responsibleId = Auth::id();
 
         $fallback = route('students.index');
         $previous = url()->previous($fallback);
@@ -52,7 +52,7 @@ new #[Title('New student')] class extends Component {
     protected function steps(): array
     {
         return [
-            'who' => ['name', 'birthDate', 'phone', 'whatsapp', 'email', 'trainerId'],
+            'who' => ['name', 'birthDate', 'phone', 'whatsapp', 'email', 'responsibleId'],
             'context' => ['goals', 'goal', 'templateId'],
         ];
     }
@@ -77,7 +77,7 @@ new #[Title('New student')] class extends Component {
         $teamId = Auth::user()->current_team_id;
 
         return [
-            'trainerId' => $this->trainerRules($teamId),
+            'responsibleId' => $this->responsibleRules($teamId),
             'templateId' => $this->profileTemplateRules($teamId),
         ];
     }

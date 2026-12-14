@@ -49,7 +49,7 @@ class Team extends Model
         });
     }
 
-    public function owner(): ?Model
+    public function owner(): ?User
     {
         return $this->members()
             ->wherePivot('role', TeamRole::Owner->value)

@@ -22,7 +22,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create());
-    $this->student = Student::factory()->ownedBy($this->owner)->create(['name' => 'Maria', 'phone' => '(11) 98765-4321']);
+    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'Maria', 'phone' => '(11) 98765-4321']);
 });
 
 function makeProgram(Student $student): Program
@@ -327,7 +327,7 @@ describe('student details sidebar', function () {
 describe('access', function () {
     it('returns 404 when the phase or the workout belongs elsewhere', function () {
         $program = makeProgram($this->student);
-        $other = Student::factory()->ownedBy($this->owner)->create();
+        $other = Student::factory()->assignedTo($this->owner)->create();
         $foreignWorkout = upperBody(makeProgram($other));
         $team = $this->owner->currentTeam->slug;
 

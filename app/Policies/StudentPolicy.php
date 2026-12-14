@@ -2,7 +2,7 @@
 
 namespace App\Policies;
 
-use App\Enums\TeamRole;
+use App\Enums\TeamPermission;
 use App\Models\Student;
 use App\Models\User;
 
@@ -46,10 +46,7 @@ class StudentPolicy
             return false;
         }
 
-        if ($student->trainer_id === $user->id) {
-            return true;
-        }
-
-        return (bool) $user->teamRole($team)?->isAtLeast(TeamRole::Admin);
+        return $student->responsible_id === $user->id
+            || $user->hasTeamPermission($team, TeamPermission::ManageStudents);
     }
 }

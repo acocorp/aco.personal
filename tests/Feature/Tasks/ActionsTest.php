@@ -30,7 +30,7 @@ beforeEach(function () {
     Storage::fake(TaskAttachment::DISK);
     $this->travelTo(Carbon::parse('2026-10-15 09:00'));
     $this->actingAs($this->owner = User::factory()->create(['name' => 'Ana Personal']));
-    $this->student = Student::factory()->ownedBy($this->owner)->create(['name' => 'João Silva']);
+    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'João Silva']);
 });
 
 /**
@@ -73,7 +73,7 @@ describe('saving', function () {
 
     it('refuses links and assignees from outside the team', function () {
         $stranger = User::factory()->create();
-        $foreign = Student::factory()->ownedBy($stranger)->create();
+        $foreign = Student::factory()->assignedTo($stranger)->create();
 
         expect(fn () => saveTask(['studentId' => $foreign->id]))->toThrow(ValidationException::class)
             ->and(fn () => saveTask(['assigneeId' => $stranger->id]))->toThrow(ValidationException::class)

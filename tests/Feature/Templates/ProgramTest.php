@@ -21,7 +21,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create(['name' => 'Ana Personal']));
-    $this->student = Student::factory()->ownedBy($this->owner)->create(['name' => 'João Silva']);
+    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'João Silva']);
 });
 
 function templateTeamMember(User $owner, TeamRole $role = TeamRole::Member): User
@@ -370,7 +370,7 @@ describe('applying to a student', function () {
     it('only offers the personal’s own active students', function () {
         $template = hypertrophyTemplate($this->owner);
         $other = User::factory()->create();
-        $foreign = Student::factory()->ownedBy($other)->create(['name' => 'De outro time']);
+        $foreign = Student::factory()->assignedTo($other)->create(['name' => 'De outro time']);
 
         templatePage($template)
             ->call('startApply')
@@ -519,7 +519,7 @@ describe('permissions', function () {
     it('lets any member browse, apply and duplicate, but only the author or an admin edit', function () {
         $template = hypertrophyTemplate($this->owner);
         $member = templateTeamMember($this->owner);
-        $ownStudent = Student::factory()->ownedBy($member)->create(['name' => 'Aluno do membro']);
+        $ownStudent = Student::factory()->assignedTo($member)->create(['name' => 'Aluno do membro']);
 
         $this->actingAs($member);
 

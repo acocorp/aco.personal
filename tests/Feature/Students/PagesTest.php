@@ -31,8 +31,8 @@ describe('listing', function () {
     it('shows a personal only their own students', function () {
         $owner = User::factory()->create();
         $trainer = member($owner);
-        Student::factory()->ownedBy($trainer)->create(['name' => 'Ana Mine']);
-        Student::factory()->ownedBy($owner)->create(['name' => 'Bruno Owner']);
+        Student::factory()->assignedTo($trainer)->create(['name' => 'Ana Mine']);
+        Student::factory()->assignedTo($owner)->create(['name' => 'Bruno Owner']);
 
         $this->actingAs($trainer);
 
@@ -43,7 +43,7 @@ describe('listing', function () {
 
     it('shows the owner every student of the team', function () {
         $owner = User::factory()->create();
-        Student::factory()->ownedBy(member($owner))->create(['name' => 'Ana Colleague']);
+        Student::factory()->assignedTo(member($owner))->create(['name' => 'Ana Colleague']);
 
         $this->actingAs($owner);
 
@@ -52,8 +52,8 @@ describe('listing', function () {
 
     it('filters by name and status', function () {
         $owner = User::factory()->create();
-        Student::factory()->ownedBy($owner)->create(['name' => 'Carla Ativa']);
-        Student::factory()->ownedBy($owner)->create(['name' => 'Diego Inativo', 'status' => StudentStatus::Inactive]);
+        Student::factory()->assignedTo($owner)->create(['name' => 'Carla Ativa']);
+        Student::factory()->assignedTo($owner)->create(['name' => 'Diego Inativo', 'status' => StudentStatus::Inactive]);
 
         $this->actingAs($owner);
 
@@ -150,7 +150,7 @@ describe('creating', function () {
         $student = Student::firstOrFail();
 
         expect($student->name)->toBe('Maria Souza')
-            ->and($student->trainer_id)->toBe($owner->id)
+            ->and($student->responsible_id)->toBe($owner->id)
             ->and($student->consent_at)->not->toBeNull()
             ->and($student->profile_template_id)->toBeNull()
             ->and($student->birth_date->toDateString())->toBe('1990-05-10');
@@ -246,11 +246,11 @@ describe('creating', function () {
         $owner = User::factory()->create();
         $this->actingAs($owner);
 
-        Livewire::test('pages::students.create')->assertDontSeeHtml('data-test="student-trainer"');
+        Livewire::test('pages::students.create')->assertDontSeeHtml('data-test="student-responsible"');
 
         member($owner);
 
-        Livewire::test('pages::students.create')->assertSeeHtml('data-test="student-trainer"');
+        Livewire::test('pages::students.create')->assertSeeHtml('data-test="student-responsible"');
     });
 
     it('ignores a personal trying to assign the student to someone else', function () {
@@ -261,11 +261,11 @@ describe('creating', function () {
         Livewire::test('pages::students.create')
             ->set('form.name', 'Maria')
             ->set('form.phone', '(11) 99999-9999')
-            ->set('trainerId', $owner->id)
+            ->set('responsibleId', $owner->id)
             ->call('save')
             ->assertHasNoErrors();
 
-        expect(Student::firstOrFail()->trainer_id)->toBe($trainer->id);
+        expect(Student::firstOrFail()->responsible_id)->toBe($trainer->id);
     });
 
     it('lets the owner assign a student to a team member', function () {
@@ -276,11 +276,11 @@ describe('creating', function () {
         Livewire::test('pages::students.create')
             ->set('form.name', 'Maria')
             ->set('form.phone', '(11) 99999-9999')
-            ->set('trainerId', $trainer->id)
+            ->set('responsibleId', $trainer->id)
             ->call('save')
             ->assertHasNoErrors();
 
-        expect(Student::firstOrFail()->trainer_id)->toBe($trainer->id);
+        expect(Student::firstOrFail()->responsible_id)->toBe($trainer->id);
     });
 
     it('rejects assigning a student to someone outside the team', function () {
@@ -290,9 +290,40 @@ describe('creating', function () {
 
         Livewire::test('pages::students.create')
             ->set('form.name', 'Maria')
-            ->set('trainerId', $outsider->id)
+            ->set('responsibleId', $outsider->id)
             ->call('save')
-            ->assertHasErrors(['trainerId']);
+            ->assertHasErrors(['responsibleId']);
+    });
+
+    it('lets the owner add a student without a responsible', function () {
+        $owner = User::factory()->create();
+        member($owner);
+        $this->actingAs($owner);
+
+        Livewire::test('pages::students.create')
+            ->set('form.name', 'Maria')
+            ->set('form.phone', '(11) 99999-9999')
+            ->set('responsibleId', null)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        expect(Student::firstOrFail()->responsible_id)->toBeNull();
+    });
+
+    it('keeps an admin as the responsible of the students they add', function () {
+        $owner = User::factory()->create();
+        $admin = member($owner, TeamRole::Admin);
+        $this->actingAs($admin);
+
+        Livewire::test('pages::students.create')
+            ->assertDontSeeHtml('data-test="student-responsible"')
+            ->set('form.name', 'Maria')
+            ->set('form.phone', '(11) 99999-9999')
+            ->set('responsibleId', $owner->id)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        expect(Student::firstOrFail()->responsible_id)->toBe($admin->id);
     });
 
     it('goes back to where the personal came from on cancel', function () {
@@ -318,7 +349,7 @@ describe('viewing and editing', function () {
     it('forbids a personal from opening a colleague\'s student', function () {
         $owner = User::factory()->create();
         $trainer = member($owner);
-        $student = Student::factory()->ownedBy(member($owner))->create();
+        $student = Student::factory()->assignedTo(member($owner))->create();
 
         $this->actingAs($trainer)->get(studentUrl('students.show', $student))->assertForbidden();
         $this->actingAs($trainer)->get(studentUrl('students.edit', $student))->assertForbidden();
@@ -326,7 +357,7 @@ describe('viewing and editing', function () {
 
     it('shows the student to their personal', function () {
         $owner = User::factory()->create();
-        $student = Student::factory()->ownedBy($owner)->create(['name' => 'Maria', 'goal' => 'Correr 10km']);
+        $student = Student::factory()->assignedTo($owner)->create(['name' => 'Maria', 'goal' => 'Correr 10km']);
 
         $this->actingAs($owner)->get(studentUrl('students.show', $student))
             ->assertOk()
@@ -337,12 +368,12 @@ describe('viewing and editing', function () {
     it('keeps the personal when a personal edits their student', function () {
         $owner = User::factory()->create();
         $trainer = member($owner);
-        $student = Student::factory()->ownedBy($trainer)->create();
+        $student = Student::factory()->assignedTo($trainer)->create();
         $this->actingAs($trainer);
 
         Livewire::test('pages::students.edit', ['student' => $student])
             ->set('form.name', 'Novo Nome')
-            ->set('trainerId', $owner->id)
+            ->set('responsibleId', $owner->id)
             ->set('status', 'inactive')
             ->call('save')
             ->assertHasNoErrors();
@@ -351,12 +382,12 @@ describe('viewing and editing', function () {
 
         expect($student->name)->toBe('Novo Nome')
             ->and($student->status)->toBe(StudentStatus::Inactive)
-            ->and($student->trainer_id)->toBe($trainer->id);
+            ->and($student->responsible_id)->toBe($trainer->id);
     });
 
     it('soft deletes a student', function () {
         $owner = User::factory()->create();
-        $student = Student::factory()->ownedBy($owner)->create();
+        $student = Student::factory()->assignedTo($owner)->create();
         $this->actingAs($owner);
 
         Livewire::test('pages::students.edit', ['student' => $student])->call('delete');
@@ -369,7 +400,7 @@ describe('viewing and editing', function () {
 describe('first steps', function () {
     it('guides the personal after signing up a student', function () {
         $owner = User::factory()->create();
-        $student = Student::factory()->ownedBy($owner)->create(['consent_at' => null]);
+        $student = Student::factory()->assignedTo($owner)->create(['consent_at' => null]);
 
         $this->actingAs($owner)->get(studentUrl('students.show', $student))
             ->assertOk()
@@ -381,7 +412,7 @@ describe('first steps', function () {
 
     it('schedules the first session without leaving the page', function () {
         $owner = User::factory()->create();
-        $student = Student::factory()->ownedBy($owner)->create(['consent_at' => null]);
+        $student = Student::factory()->assignedTo($owner)->create(['consent_at' => null]);
         $this->actingAs($owner);
 
         $this->get(studentUrl('students.show', $student))->assertSeeLivewire('schedule-appointment');
@@ -401,7 +432,7 @@ describe('first steps', function () {
 
     it('leaves once the phase and the first session are in, consent or not', function () {
         $owner = User::factory()->create();
-        $student = Student::factory()->ownedBy($owner)->create(['consent_at' => null]);
+        $student = Student::factory()->assignedTo($owner)->create(['consent_at' => null]);
         $this->actingAs($owner);
         app(Create::class)->handle($student, ['name' => 'Adaptação', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
         Appointment::factory()->create(['student_id' => $student->id]);
@@ -411,7 +442,7 @@ describe('first steps', function () {
 
     it('is not shown for students signed up long ago', function () {
         $owner = User::factory()->create();
-        $student = Student::factory()->ownedBy($owner)->create(['created_at' => now()->subDays(40)]);
+        $student = Student::factory()->assignedTo($owner)->create(['created_at' => now()->subDays(40)]);
 
         $this->actingAs($owner)->get(studentUrl('students.show', $student))->assertOk()->assertDontSee('First steps');
     });

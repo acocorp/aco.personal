@@ -3,7 +3,7 @@
 namespace App\Actions\Students;
 
 use App\Enums\StudentGoal;
-use App\Enums\TeamRole;
+use App\Enums\TeamPermission;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Support\Str;
@@ -11,15 +11,15 @@ use Illuminate\Support\Str;
 class Update
 {
     /**
-     * @param  array{name: string, phone?: ?string, whatsapp?: bool, email?: ?string, birthDate?: ?string, goal?: ?string, goals?: array<int, string>, trainerId: int, status: string}  $data
+     * @param  array{name: string, phone?: ?string, whatsapp?: bool, email?: ?string, birthDate?: ?string, goal?: ?string, goals?: array<int, string>, responsibleId: ?int, status: string}  $data
      */
     public function handle(User $actor, Student $student, array $data): Student
     {
         $team = $student->team;
-        $canAssign = $team !== null && (bool) $actor->teamRole($team)?->isAtLeast(TeamRole::Admin);
+        $canAssign = $team !== null && $actor->hasTeamPermission($team, TeamPermission::ManageStudents);
 
         $student->update([
-            'trainer_id' => $canAssign ? $data['trainerId'] : $student->trainer_id,
+            'responsible_id' => $canAssign ? $data['responsibleId'] : $student->responsible_id,
             'name' => Str::squish($data['name']),
             'phone' => blank($data['phone'] ?? null) ? null : $data['phone'],
             'whatsapp' => $data['whatsapp'] ?? true,

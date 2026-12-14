@@ -64,7 +64,7 @@ class ReconcileRules
     private function open(TaskRule $rule, TriggerMatch $match, CarbonInterface $now): Task
     {
         $assignee = match ($rule->assign_to) {
-            TaskAssignTo::Trainer => $match->trainerId,
+            TaskAssignTo::Responsible => $match->responsibleId,
             TaskAssignTo::Member => $rule->assignee_id,
             TaskAssignTo::Nobody => null,
         };

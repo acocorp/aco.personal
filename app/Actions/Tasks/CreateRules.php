@@ -32,7 +32,7 @@ class CreateRules
                 'params' => $trigger->normalize([]),
                 'title' => $trigger->defaultTitle(),
                 'description' => $trigger->defaultDescription(),
-                'assign_to' => TaskAssignTo::Trainer,
+                'assign_to' => TaskAssignTo::Responsible,
                 ...$defaults[$key],
             ]);
         }

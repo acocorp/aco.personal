@@ -46,11 +46,11 @@ class WithoutPhase extends Trigger
         return $this->students($teamId, $studentId)
             ->where('s.created_at', '<=', $now->copy()->subDays($this->param($params, 'days')))
             ->whereNotExists(fn ($programs) => $programs->selectRaw('1')->from('programs as p')->whereColumn('p.student_id', 's.id'))
-            ->get(['s.id', 's.name', 's.trainer_id'])
+            ->get(['s.id', 's.name', 's.responsible_id'])
             ->mapWithKeys(fn (object $row) => ['student:'.$row->id => new TriggerMatch(
                 key: 'student:'.$row->id,
                 studentId: (int) $row->id,
-                trainerId: $row->trainer_id !== null ? (int) $row->trainer_id : null,
+                responsibleId: $row->responsible_id !== null ? (int) $row->responsible_id : null,
                 values: ['aluno' => $row->name],
             )]);
     }

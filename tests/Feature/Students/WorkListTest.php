@@ -25,7 +25,7 @@ function listPhase(Student $student, string $startsOn, int $days = 30): void
 }
 
 it('shows where each student stands: phase, last workout and next session', function () {
-    $maria = Student::factory()->ownedBy($this->owner)->create(['name' => 'Maria']);
+    $maria = Student::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
     listPhase($maria, '2026-09-20', 60);
     app(Record::class)->handle($this->owner, $maria, null, ['performedOn' => '2026-09-26', 'status' => 'done', 'items' => []]);
     app(Schedule::class)->handle($maria, Carbon::parse('2026-09-29 07:00'), 60);
@@ -35,14 +35,14 @@ it('shows where each student stands: phase, last workout and next session', func
 });
 
 it('narrows to the students that need attention, the lists the dashboard counts', function () {
-    listPhase($renew = Student::factory()->ownedBy($this->owner)->create(['name' => 'Renova']), '2026-09-01');
-    Student::factory()->ownedBy($this->owner)->create(['name' => 'Sem Fase']);
-    listPhase($absent = Student::factory()->ownedBy($this->owner)->create(['name' => 'Sumido']), '2026-09-15', 60);
+    listPhase($renew = Student::factory()->assignedTo($this->owner)->create(['name' => 'Renova']), '2026-09-01');
+    Student::factory()->assignedTo($this->owner)->create(['name' => 'Sem Fase']);
+    listPhase($absent = Student::factory()->assignedTo($this->owner)->create(['name' => 'Sumido']), '2026-09-15', 60);
     app(Record::class)->handle($this->owner, $absent, null, ['performedOn' => '2026-09-01', 'status' => 'done', 'items' => []]);
 
     $page = Livewire::test('pages::students.index');
 
-    expect($page->instance()->attentionCounts)->toBe(['renovar' => 1, 'sem-fase' => 1, 'ausentes' => 1]);
+    expect($page->instance()->attentionCounts)->toBe(['renovar' => 1, 'sem-fase' => 1, 'ausentes' => 1, 'sem-responsavel' => 0]);
 
     $page->set('attention', 'renovar')->assertSee('Renova')->assertDontSee('Sumido')
         ->set('attention', 'sem-fase')->assertSee('Sem Fase')->assertDontSee('Renova')
@@ -55,12 +55,12 @@ it('filters by personal for owners in a team of several personals', function () 
     $trainer = User::factory()->create(['name' => 'Colega']);
     $this->owner->currentTeam->members()->attach($trainer, ['role' => TeamRole::Member->value]);
     $trainer->switchTeam($this->owner->currentTeam);
-    Student::factory()->ownedBy($trainer->fresh())->create(['name' => 'Aluna da Colega']);
-    Student::factory()->ownedBy($this->owner)->create(['name' => 'Aluno do Dono']);
+    Student::factory()->assignedTo($trainer->fresh())->create(['name' => 'Aluna da Colega']);
+    Student::factory()->assignedTo($this->owner)->create(['name' => 'Aluno do Dono']);
 
     Livewire::test('pages::students.index')
         ->assertSee(['Aluna da Colega', 'Aluno do Dono', 'All trainers'])
-        ->set('trainerFilter', $trainer->id)
+        ->set('responsibleFilter', $trainer->id)
         ->assertSee('Aluna da Colega')
         ->assertDontSee('Aluno do Dono');
 });

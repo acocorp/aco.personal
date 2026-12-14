@@ -50,7 +50,7 @@ it('refuses a goal outside the list', function () {
 });
 
 it('loads and changes the goals on the edit form', function () {
-    $student = Student::factory()->ownedBy($this->trainer)->create(['goals' => ['gain_muscle']]);
+    $student = Student::factory()->assignedTo($this->trainer)->create(['goals' => ['gain_muscle']]);
 
     Livewire::test('pages::students.edit', ['student' => $student])
         ->assertSet('form.goals', ['gain_muscle'])
@@ -62,7 +62,7 @@ it('loads and changes the goals on the edit form', function () {
 });
 
 it('lets the student tick their goals on their link, and shows them on the profile', function () {
-    $pending = Student::factory()->ownedBy($this->trainer)->create(['name' => 'João Silva', 'goal' => null]);
+    $pending = Student::factory()->assignedTo($this->trainer)->create(['name' => 'João Silva', 'goal' => null]);
     Auth::logout();
 
     onboardingAt($pending, 'goals')

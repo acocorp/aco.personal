@@ -30,7 +30,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     Carbon::setTestNow('2026-09-28 10:00');
     $this->actingAs($this->owner = User::factory()->create());
-    $this->student = Student::factory()->ownedBy($this->owner)->create(['name' => 'Maria', 'created_at' => now()->subDays(60)]);
+    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'Maria', 'created_at' => now()->subDays(60)]);
 });
 
 afterEach(fn () => Carbon::setTestNow());
@@ -171,7 +171,7 @@ describe('what needs you', function () {
     it('asks for a phase for older students and gives first steps to new ones', function () {
         expect(followUpKinds($this->student, $this->owner))->toBe([AttentionItem::WITHOUT_PHASE]);
 
-        $new = Student::factory()->ownedBy($this->owner)->create(['consent_at' => null]);
+        $new = Student::factory()->assignedTo($this->owner)->create(['consent_at' => null]);
 
         expect(followUpKinds($new, $this->owner))->toBe([AttentionItem::FIRST_STEPS]);
 
@@ -246,7 +246,7 @@ describe('what needs you', function () {
     });
 
     it('refuses to mark a session of another student', function () {
-        $other = Student::factory()->ownedBy($this->owner)->create();
+        $other = Student::factory()->assignedTo($this->owner)->create();
         $appointment = app(Schedule::class)->handle($other, Carbon::parse('2026-09-27 07:00'), 60)->first();
 
         Livewire::test('pages::students.follow-up', ['student' => $this->student])
@@ -348,7 +348,7 @@ describe('recent', function () {
     });
 
     it('fills with the sign-up for a new student', function () {
-        $new = Student::factory()->ownedBy($this->owner)->create();
+        $new = Student::factory()->assignedTo($this->owner)->create();
 
         expect(followUpContext($new, $this->owner)->recent()->pluck('title')->all())->toContain('Student registered');
     });

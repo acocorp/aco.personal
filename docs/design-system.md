@@ -130,7 +130,7 @@ aparece quando o conteúdo precisa dela.
 | `workout.activation-map` | boneco de um treino: tom por quantidade de exercícios com a área como principal (1, 2, 3+), auxiliar à parte e mais fraco; toque ou hover mostra os exercícios, chips repetem em texto |
 | `workout.exercise-list` | exercícios de um treino só para leitura (quem não edita, páginas públicas) |
 | `student.phase` | a fase atual na aba Acompanhamento: nome, datas, `segments` da semana, e um card por treino com a letra, os dias, o boneco de músculos e o último feito |
-| `workout.prescriber` | "Prescrito por Nome · CREF 000000-G/SP" (sem o CREF se não houver) no treino da área do aluno: o autor da fase, ou o personal do aluno |
+| `workout.prescriber` | "Prescrito por Nome · CREF 000000-G/SP" (sem o CREF se não houver) no treino da área do aluno: o autor da fase, ou o responsável pelo aluno |
 | `workout.phase-card` | uma fase ou um cronograma numa lista: capa com as fotos dos exercícios, treinos A/B/C com miniaturas, quem criou (avatar e nome) e 📅 data de criação; o card todo abre (`href` ou `action`), ações à direita |
 | `task.card` | uma tarefa no quadro: arrasta entre colunas (`wire:sort` com `wire:sort:group`), clique abre, menu move sem arrastar (teclado e celular) |
 | `student.share-link` | o link do aluno para copiar, com "Enviar pelo WhatsApp" (só se o telefone é WhatsApp) e "Enviar por e-mail" e a mensagem pronta; no perfil e no fim do cadastro do aluno |

@@ -54,7 +54,8 @@ class DescribeActivity
         return collect($changes)
             ->map(fn ($value, string $field) => match (true) {
                 $field === 'status' => __('Status changed to :status', ['status' => StudentStatus::tryFrom((string) $value)?->label()]),
-                $field === 'trainer_id' => __('Moved to :name', ['name' => User::query()->whereKey($value)->value('name') ?? __('another trainer')]),
+                $field === 'responsible_id' && $value === null => __('Left without a responsible'),
+                $field === 'responsible_id' => __('Moved to :name', ['name' => User::query()->whereKey($value)->value('name') ?? __('another trainer')]),
                 default => null,
             })
             ->filter()

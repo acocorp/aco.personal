@@ -23,6 +23,7 @@ new #[Title('Students')] class extends Component {
         'renovar' => 'withPhaseToRenew',
         'sem-fase' => 'withoutPhase',
         'ausentes' => 'absent',
+        'sem-responsavel' => 'unassigned',
     ];
 
     #[Url(except: '')]
@@ -34,8 +35,8 @@ new #[Title('Students')] class extends Component {
     #[Url(as: 'atencao', except: '')]
     public string $attention = '';
 
-    #[Url(as: 'trainer', except: null)]
-    public ?int $trainerFilter = null;
+    #[Url(as: 'responsavel', except: null)]
+    public ?int $responsibleFilter = null;
 
     public function mount(): void
     {
@@ -44,7 +45,7 @@ new #[Title('Students')] class extends Component {
 
     public function updated(string $property): void
     {
-        if (in_array($property, ['search', 'status', 'attention', 'trainerFilter'], true)) {
+        if (in_array($property, ['search', 'status', 'attention', 'responsibleFilter'], true)) {
             $this->resetPage();
         }
     }
@@ -60,7 +61,7 @@ new #[Title('Students')] class extends Component {
 
         return $this->visible()
             ->with([
-                'trainer:id,name',
+                'responsible:id,name',
                 'programs' => fn ($query) => $query->select(['id', 'ulid', 'student_id', 'name', 'starts_on', 'ends_on', 'duration_days']),
                 'programs.workouts:id,program_id,weekdays',
                 'sessions' => fn ($query) => $query->select(['id', 'student_id', 'performed_on'])
@@ -103,7 +104,7 @@ new #[Title('Students')] class extends Component {
 
     public function clearFilters(): void
     {
-        $this->reset('search', 'attention', 'trainerFilter');
+        $this->reset('search', 'attention', 'responsibleFilter');
         $this->status = 'active';
         $this->resetPage();
     }
@@ -115,13 +116,13 @@ new #[Title('Students')] class extends Component {
     {
         return Student::query()
             ->visibleTo(Auth::user())
-            ->when($this->managesTeam && $this->trainerFilter, fn ($query) => $query->where('trainer_id', $this->trainerFilter));
+            ->when($this->managesStudents && $this->responsibleFilter, fn ($query) => $query->where('responsible_id', $this->responsibleFilter));
     }
 }; ?>
 
 @php
-    $filtered = trim($search) !== '' || $attention !== '' || $status !== 'active' || $trainerFilter;
-    $showsTrainers = $this->managesTeam && $this->trainers->count() > 1;
+    $filtered = trim($search) !== '' || $attention !== '' || $status !== 'active' || $responsibleFilter;
+    $showsResponsible = $this->managesStudents && $this->trainers->count() > 1;
 @endphp
 
 <x-aco.page :title="__('Students')" :description="__('Everyone you train, with their context in one place.')">
@@ -139,8 +140,8 @@ new #[Title('Students')] class extends Component {
 
             <x-aco.segmented wire:model.live="status" :label="__('Status')" :options="['active' => __('Active'), 'inactive' => __('Inactive'), 'all' => __('All')]" />
 
-            @if ($showsTrainers)
-                <flux:select wire:model.live="trainerFilter" size="sm" class="sm:max-w-48" :aria-label="__('Personal trainer')">
+            @if ($showsResponsible)
+                <flux:select wire:model.live="responsibleFilter" size="sm" class="sm:max-w-48" :aria-label="__('Responsible')" data-test="student-responsible-filter">
                     <flux:select.option value="">{{ __('All trainers') }}</flux:select.option>
                     @foreach ($this->trainers as $trainer)
                         <flux:select.option :value="$trainer->id">{{ $trainer->name }}</flux:select.option>
@@ -151,10 +152,10 @@ new #[Title('Students')] class extends Component {
 
         <div class="-mx-4 flex gap-1.5 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="{{ __('Needs you') }}">
             <x-aco.filter-chip :active="$attention === ''" wire:click="$set('attention', '')">{{ __('Everyone') }}</x-aco.filter-chip>
-            @foreach (['renovar' => __('Phase to renew'), 'sem-fase' => __('No phase'), 'ausentes' => __('Absent')] as $value => $label)
+            @foreach (array_filter(['renovar' => __('Phase to renew'), 'sem-fase' => __('No phase'), 'ausentes' => __('Absent'), 'sem-responsavel' => $this->managesStudents ? __('No responsible') : null]) as $value => $label)
                 <x-aco.filter-chip :active="$attention === $value" wire:click="$set('attention', '{{ $value }}')" :count="$this->attentionCounts[$value] ?: null" data-test="attention-{{ $value }}">{{ $label }}</x-aco.filter-chip>
             @endforeach
-            <x-aco.loading target="search,status,attention,trainerFilter" class="ms-2" />
+            <x-aco.loading target="search,status,attention,responsibleFilter" class="ms-2" />
         </div>
 
         @if ($this->students->isEmpty())
@@ -185,9 +186,9 @@ new #[Title('Students')] class extends Component {
                     <span class="w-26"></span>
                 </div>
 
-                <ul role="list" class="divide-y divide-line transition-opacity duration-150" wire:loading.class="opacity-60" wire:target="search,status,attention,trainerFilter,gotoPage,nextPage,previousPage">
+                <ul role="list" class="divide-y divide-line transition-opacity duration-150" wire:loading.class="opacity-60" wire:target="search,status,attention,responsibleFilter,gotoPage,nextPage,previousPage">
                     @foreach ($this->students as $student)
-                        <x-student.row :student="$student" :trainer="$showsTrainers" wire:key="student-{{ $student->ulid }}" />
+                        <x-student.row :student="$student" :responsible="$showsResponsible" wire:key="student-{{ $student->ulid }}" />
                     @endforeach
                 </ul>
             </div>

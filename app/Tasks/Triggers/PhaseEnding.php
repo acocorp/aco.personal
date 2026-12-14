@@ -53,11 +53,11 @@ class PhaseEnding extends Trigger
             ->whereNotExists(fn ($newer) => $newer->selectRaw('1')->from('programs as n')
                 ->whereColumn('n.student_id', 'p.student_id')
                 ->whereColumn('n.starts_on', '>', 'p.starts_on'))
-            ->get(['p.id', 'p.name', 'p.ends_on', 's.id as student_id', 's.name as student_name', 's.trainer_id'])
+            ->get(['p.id', 'p.name', 'p.ends_on', 's.id as student_id', 's.name as student_name', 's.responsible_id'])
             ->mapWithKeys(fn (object $row) => ['program:'.$row->id => new TriggerMatch(
                 key: 'program:'.$row->id,
                 studentId: (int) $row->student_id,
-                trainerId: $row->trainer_id !== null ? (int) $row->trainer_id : null,
+                responsibleId: $row->responsible_id !== null ? (int) $row->responsible_id : null,
                 programId: (int) $row->id,
                 values: ['aluno' => $row->student_name, 'fase' => $row->name, 'data' => Date::parse($row->ends_on)->format('d/m/Y')],
             )]);

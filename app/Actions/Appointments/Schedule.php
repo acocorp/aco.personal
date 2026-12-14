@@ -27,7 +27,7 @@ class Schedule
 
             return Appointment::create([
                 'student_id' => $student->id,
-                'trainer_id' => $student->trainer_id,
+                'trainer_id' => $student->trainerId(),
                 'series_id' => $seriesId,
                 'starts_at' => $start,
                 'ends_at' => $start->copy()->addMinutes($minutes),

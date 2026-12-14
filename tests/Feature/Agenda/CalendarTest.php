@@ -21,7 +21,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     Carbon::setTestNow('2026-09-28 10:00');
     $this->actingAs($this->owner = User::factory()->create());
-    $this->student = Student::factory()->ownedBy($this->owner)->create(['name' => 'Maria']);
+    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
 });
 
 afterEach(fn () => Carbon::setTestNow());
@@ -75,7 +75,7 @@ describe('events', function () {
 
     it('shows a personal only their own students, and the owner everyone', function () {
         $trainer = agendaTrainer($this->owner);
-        $carla = Student::factory()->ownedBy($trainer)->create(['name' => 'Carla']);
+        $carla = Student::factory()->assignedTo($trainer)->create(['name' => 'Carla']);
         phase($carla, '2026-09-01');
         phase($this->student, '2026-09-01');
 
@@ -100,10 +100,10 @@ describe('events', function () {
 describe('phases to renew', function () {
     it('finds the latest phase of active students when it ends within a week or is over', function () {
         $ended = phase($this->student, '2026-08-01');
-        phase(Student::factory()->ownedBy($this->owner)->create(), '2026-09-15');
-        phase(Student::factory()->ownedBy($this->owner)->create(['status' => StudentStatus::Inactive]), '2026-08-01');
-        app(Renew::class)->handle(phase(Student::factory()->ownedBy($this->owner)->create(), '2026-09-01'));
-        $soon = phase(Student::factory()->ownedBy($this->owner)->create(), '2026-09-01');
+        phase(Student::factory()->assignedTo($this->owner)->create(), '2026-09-15');
+        phase(Student::factory()->assignedTo($this->owner)->create(['status' => StudentStatus::Inactive]), '2026-08-01');
+        app(Renew::class)->handle(phase(Student::factory()->assignedTo($this->owner)->create(), '2026-09-01'));
+        $soon = phase(Student::factory()->assignedTo($this->owner)->create(), '2026-09-01');
 
         expect(app(FindPhasesToRenew::class)->handle($this->owner)->modelKeys())->toBe([$ended->id, $soon->id])
             ->and(app(FindPhasesToRenew::class)->count($this->owner))->toBe(2);
@@ -111,7 +111,7 @@ describe('phases to renew', function () {
 
     it('keeps each personal to their own students', function () {
         $trainer = agendaTrainer($this->owner);
-        phase(Student::factory()->ownedBy($trainer)->create(), '2026-08-01');
+        phase(Student::factory()->assignedTo($trainer)->create(), '2026-08-01');
         phase($this->student, '2026-08-01');
 
         expect(app(FindPhasesToRenew::class)->count($this->owner))->toBe(2)
@@ -202,8 +202,8 @@ describe('agenda page', function () {
 
     it('puts overlapping sessions side by side', function () {
         app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-29 07:00'), 60);
-        app(Schedule::class)->handle(Student::factory()->ownedBy($this->owner)->create(), Carbon::parse('2026-09-29 07:30'), 60);
-        app(Schedule::class)->handle(Student::factory()->ownedBy($this->owner)->create(), Carbon::parse('2026-09-29 09:00'), 60);
+        app(Schedule::class)->handle(Student::factory()->assignedTo($this->owner)->create(), Carbon::parse('2026-09-29 07:30'), 60);
+        app(Schedule::class)->handle(Student::factory()->assignedTo($this->owner)->create(), Carbon::parse('2026-09-29 09:00'), 60);
 
         $page = Livewire::test('pages::agenda.index')->instance();
         $lanes = collect($page->lanes($page->events->filter->isTimed()))

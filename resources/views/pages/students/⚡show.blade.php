@@ -23,7 +23,7 @@ new class extends Component {
     {
         Gate::authorize('view', $student);
 
-        $this->student = $student->load(['trainer:id,name', 'profileTemplate:id,name']);
+        $this->student = $student->load(['responsible:id,name', 'profileTemplate:id,name']);
     }
 
     #[Computed]
@@ -93,7 +93,7 @@ new class extends Component {
     $today = $this->context->current()['today'];
     $facts = array_values(array_filter([
         $student->age() !== null ? trans_choice(':count year|:count years', $student->age()) : null,
-        $this->choosesTrainer ? __('With :name', ['name' => $student->trainer?->name]) : null,
+        $student->responsible === null ? __('No responsible') : ($this->choosesResponsible ? __('With :name', ['name' => $student->responsible->name]) : null),
         $student->profileTemplate?->name,
     ]));
 @endphp
@@ -292,10 +292,10 @@ new class extends Component {
                                     @endif
                                 </dd>
                             </div>
-                            @if ($this->managesTeam)
+                            @if ($this->managesStudents)
                                 <div class="{{ $field }}">
-                                    <dt class="text-ink-subtle">{{ __('Personal trainer') }}</dt>
-                                    <dd class="text-ink">{{ $student->trainer?->name }}</dd>
+                                    <dt class="text-ink-subtle">{{ __('Responsible') }}</dt>
+                                    <dd class="text-ink">{{ $student->responsible?->name ?? __('No responsible') }}</dd>
                                 </div>
                             @endif
                             <div class="{{ $field }}">
