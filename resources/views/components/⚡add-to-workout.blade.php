@@ -3,10 +3,10 @@
 use App\Actions\Programs\AddWorkoutItem;
 use App\Data\CatalogExercise;
 use App\Enums\RestrictionSeverity;
-use App\Enums\StudentStatus;
+use App\Enums\ClientStatus;
 use App\Models\Program;
-use App\Models\Student;
-use App\Models\StudentRestriction;
+use App\Models\Client;
+use App\Models\ClientRestriction;
 use App\Models\Workout;
 use App\Services\ExerciseCatalog;
 use App\Services\RestrictionChecker;
@@ -22,9 +22,9 @@ new class extends Component {
     /** @var list<string> */
     public array $keys = [];
 
-    public string $studentSearch = '';
+    public string $clientSearch = '';
 
-    public ?string $studentUlid = null;
+    public ?string $clientUlid = null;
 
     public ?int $workoutId = null;
 
@@ -39,9 +39,9 @@ new class extends Component {
     public function start(array $keys): void
     {
         $this->keys = array_values(array_unique(array_filter($keys, is_string(...))));
-        $this->reset('studentSearch', 'studentUlid', 'workoutId', 'acceptAvoid', 'addedTo');
+        $this->reset('clientSearch', 'clientUlid', 'workoutId', 'acceptAvoid', 'addedTo');
         $this->resetValidation();
-        unset($this->exercises, $this->student, $this->phases);
+        unset($this->exercises, $this->client, $this->phases);
 
         if ($this->exercises->isNotEmpty()) {
             Flux::modal('add-to-workout')->show();
@@ -60,15 +60,15 @@ new class extends Component {
     }
 
     /**
-     * @return Collection<int, Student>
+     * @return Collection<int, Client>
      */
     #[Computed]
-    public function students(): Collection
+    public function clients(): Collection
     {
-        return Student::query()
+        return Client::query()
             ->visibleTo(Auth::user())
-            ->where('status', StudentStatus::Active)
-            ->when(trim($this->studentSearch) !== '', fn ($query) => $query->whereLike('name', '%'.trim($this->studentSearch).'%'))
+            ->where('status', ClientStatus::Active)
+            ->when(trim($this->clientSearch) !== '', fn ($query) => $query->whereLike('name', '%'.trim($this->clientSearch).'%'))
             ->withCount(['programs as open_phases_count' => fn ($query) => $query->where('ends_on', '>=', now()->toDateString())])
             ->orderBy('name')
             ->limit(8)
@@ -76,10 +76,10 @@ new class extends Component {
     }
 
     #[Computed]
-    public function student(): ?Student
+    public function client(): ?Client
     {
-        return $this->studentUlid
-            ? Student::query()->visibleTo(Auth::user())->with('restrictions')->where('ulid', $this->studentUlid)->first()
+        return $this->clientUlid
+            ? Client::query()->visibleTo(Auth::user())->with('restrictions')->where('ulid', $this->clientUlid)->first()
             : null;
     }
 
@@ -89,7 +89,7 @@ new class extends Component {
     #[Computed]
     public function phases(): Collection
     {
-        return $this->student?->programs()
+        return $this->client?->programs()
             ->where('ends_on', '>=', now()->toDateString())
             ->with(['workouts' => fn ($query) => $query->withCount('items')])
             ->get() ?? collect();
@@ -102,44 +102,44 @@ new class extends Component {
     }
 
     /**
-     * @return Collection<string, Collection<int, StudentRestriction>>
+     * @return Collection<string, Collection<int, ClientRestriction>>
      */
     #[Computed]
     public function conflicts(): Collection
     {
-        if ($this->student === null) {
+        if ($this->client === null) {
             return collect();
         }
 
         $checker = app(RestrictionChecker::class);
 
         return $this->exercises
-            ->mapWithKeys(fn (CatalogExercise $exercise) => [$exercise->key() => $checker->conflicts($exercise, $this->student->restrictions)])
+            ->mapWithKeys(fn (CatalogExercise $exercise) => [$exercise->key() => $checker->conflicts($exercise, $this->client->restrictions)])
             ->filter(fn (Collection $conflicts) => $conflicts->isNotEmpty());
     }
 
     public function hitsAvoid(): bool
     {
-        return $this->conflicts->flatten()->contains(fn (StudentRestriction $restriction) => $restriction->severity === RestrictionSeverity::Avoid);
+        return $this->conflicts->flatten()->contains(fn (ClientRestriction $restriction) => $restriction->severity === RestrictionSeverity::Avoid);
     }
 
-    public function pickStudent(string $ulid): void
+    public function pickClient(string $ulid): void
     {
-        $this->studentUlid = $ulid;
+        $this->clientUlid = $ulid;
         $this->reset('workoutId', 'acceptAvoid');
-        unset($this->student, $this->phases, $this->conflicts);
+        unset($this->client, $this->phases, $this->conflicts);
 
-        abort_if($this->student === null, 404);
-        Gate::authorize('update', $this->student);
+        abort_if($this->client === null, 404);
+        Gate::authorize('update', $this->client);
 
         $workouts = $this->phases->flatMap->workouts;
         $this->workoutId = $workouts->count() === 1 ? $workouts->first()->id : null;
     }
 
-    public function changeStudent(): void
+    public function changeClient(): void
     {
-        $this->reset('studentUlid', 'workoutId', 'acceptAvoid');
-        unset($this->student, $this->phases, $this->conflicts);
+        $this->reset('clientUlid', 'workoutId', 'acceptAvoid');
+        unset($this->client, $this->phases, $this->conflicts);
     }
 
     public function add(AddWorkoutItem $addItem): void
@@ -156,7 +156,7 @@ new class extends Component {
         Gate::authorize('update', $workout->program);
 
         if ($this->hitsAvoid() && ! $this->acceptAvoid) {
-            $this->addError('acceptAvoid', __('Confirm you want to add exercises the student must avoid.'));
+            $this->addError('acceptAvoid', __('Confirm you want to add exercises the client must avoid.'));
 
             return;
         }
@@ -176,10 +176,10 @@ new class extends Component {
         :description="trans_choice(':count exercise selected|:count exercises selected', $this->exercises->count())"
         data-test="add-to-workout"
     >
-        @if ($addedTo && $this->workout && $this->student)
-            <x-aco.empty-state plain icon="check-circle" :title="__('Added to :workout of :name.', ['workout' => $this->workout->title(), 'name' => $this->student->name])" :description="__('Adjust sets, reps and load in the workout.')">
+        @if ($addedTo && $this->workout && $this->client)
+            <x-aco.empty-state plain icon="check-circle" :title="__('Added to :workout of :name.', ['workout' => $this->workout->title(), 'name' => $this->client->name])" :description="__('Adjust sets, reps and load in the workout.')">
                 <x-slot:actions>
-                    <flux:button variant="primary" size="sm" :href="route('workouts.show', ['student' => $this->student, 'program' => $this->workout->program, 'workout' => $this->workout])" wire:navigate>{{ __('Open workout') }}</flux:button>
+                    <flux:button variant="primary" size="sm" :href="route('workouts.show', ['client' => $this->client, 'program' => $this->workout->program, 'workout' => $this->workout])" wire:navigate>{{ __('Open workout') }}</flux:button>
                     <flux:modal.close>
                         <flux:button size="sm">{{ __('Keep browsing') }}</flux:button>
                     </flux:modal.close>
@@ -206,31 +206,31 @@ new class extends Component {
                 </ul>
 
                 <div class="space-y-2">
-                    <div class="eyebrow">{{ __('Student') }}</div>
+                    <div class="eyebrow">{{ __('Client') }}</div>
 
-                    @if ($student = $this->student)
+                    @if ($client = $this->client)
                         <div class="flex items-center gap-3 card px-3 py-2">
-                            <flux:avatar :name="$student->name" size="xs" />
-                            <span class="min-w-0 flex-1 truncate text-sm font-medium text-ink">{{ $student->name }}</span>
-                            <flux:button size="xs" variant="ghost" wire:click="changeStudent">{{ __('Change') }}</flux:button>
+                            <flux:avatar :name="$client->name" size="xs" />
+                            <span class="min-w-0 flex-1 truncate text-sm font-medium text-ink">{{ $client->name }}</span>
+                            <flux:button size="xs" variant="ghost" wire:click="changeClient">{{ __('Change') }}</flux:button>
                         </div>
                     @else
-                        <x-aco.search wire:model.live.debounce.250ms="studentSearch" :placeholder="__('Search by name')" size="sm" />
+                        <x-aco.search wire:model.live.debounce.250ms="clientSearch" :placeholder="__('Search by name')" size="sm" />
                         <x-aco.rows>
-                            @forelse ($this->students as $option)
-                                <x-aco.row dense :action="'pickStudent(\''.$option->ulid.'\')'" wire:key="student-{{ $option->ulid }}" data-test="add-to-workout-student">
+                            @forelse ($this->clients as $option)
+                                <x-aco.row dense :action="'pickClient(\''.$option->ulid.'\')'" wire:key="client-{{ $option->ulid }}" data-test="add-to-workout-client">
                                     <x-slot:leading><flux:avatar :name="$option->name" size="xs" /></x-slot:leading>
                                     {{ $option->name }}
                                     <x-slot:meta>{{ $option->open_phases_count ? trans_choice(':count open phase|:count open phases', $option->open_phases_count) : __('No open phase') }}</x-slot:meta>
                                 </x-aco.row>
                             @empty
-                                <li><x-aco.empty-state plain :title="__('No students match your search.')" /></li>
+                                <li><x-aco.empty-state plain :title="__('No clients match your search.')" /></li>
                             @endforelse
                         </x-aco.rows>
                     @endif
                 </div>
 
-                @if ($this->student)
+                @if ($this->client)
                     <div class="space-y-2">
                         <div class="eyebrow">{{ __('Workout') }}</div>
 
@@ -245,7 +245,7 @@ new class extends Component {
                                 @if ($phase->workouts->isEmpty())
                                     <p class="text-sm text-ink-subtle">
                                         {{ __('This phase has no workouts yet.') }}
-                                        <flux:link :href="route('programs.show', ['student' => $this->student, 'program' => $phase])" wire:navigate>{{ __('Add workout') }}</flux:link>
+                                        <flux:link :href="route('programs.show', ['client' => $this->client, 'program' => $phase])" wire:navigate>{{ __('Add workout') }}</flux:link>
                                     </p>
                                 @else
                                     <div role="radiogroup" aria-label="{{ __('Workout') }}" class="grid gap-1.5">
@@ -274,9 +274,9 @@ new class extends Component {
                                 @endif
                             </div>
                         @empty
-                            <x-aco.empty-state plain icon="clipboard-document-list" :title="__(':name has no open phase.', ['name' => $this->student->name])" :description="__('Create a phase and its workouts first.')">
+                            <x-aco.empty-state plain icon="clipboard-document-list" :title="__(':name has no open phase.', ['name' => $this->client->name])" :description="__('Create a phase and its workouts first.')">
                                 <x-slot:actions>
-                                    <flux:button size="sm" icon="plus" :href="route('programs.create', $this->student)" wire:navigate>{{ __('New program') }}</flux:button>
+                                    <flux:button size="sm" icon="plus" :href="route('programs.create', $this->client)" wire:navigate>{{ __('New program') }}</flux:button>
                                 </x-slot:actions>
                             </x-aco.empty-state>
                         @endforelse
@@ -285,7 +285,7 @@ new class extends Component {
                     </div>
 
                     @if ($this->conflicts->isNotEmpty())
-                        <x-aco.alert :tone="$this->hitsAvoid() ? 'danger' : 'warning'" :title="__(':name has restrictions', ['name' => $this->student->name])">
+                        <x-aco.alert :tone="$this->hitsAvoid() ? 'danger' : 'warning'" :title="__(':name has restrictions', ['name' => $this->client->name])">
                             <ul class="space-y-0.5">
                                 @foreach ($this->conflicts as $key => $hits)
                                     <li wire:key="conflict-{{ $key }}">

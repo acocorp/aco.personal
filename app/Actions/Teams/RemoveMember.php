@@ -4,8 +4,8 @@ namespace App\Actions\Teams;
 
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
+use App\Models\Client;
 use App\Models\Scopes\TeamScope;
-use App\Models\Student;
 use App\Models\Task;
 use App\Models\TaskRule;
 use App\Models\Team;
@@ -25,7 +25,7 @@ class RemoveMember
         }
 
         DB::transaction(function () use ($team, $member, $heir, $fallback) {
-            $this->students($team, $member)->eachById(fn (Student $student) => $student->update(['responsible_id' => $heir?->id]));
+            $this->clients($team, $member)->eachById(fn (Client $client) => $client->update(['responsible_id' => $heir?->id]));
             $this->tasks($team, $member)->eachById(fn (Task $task) => $task->update(['assignee_id' => $fallback->id]));
             $this->appointments($team, $member)->update(['trainer_id' => $fallback->id]);
             $this->rules($team, $member)->update(['assignee_id' => $fallback->id]);
@@ -40,18 +40,18 @@ class RemoveMember
 
     public function holds(Team $team, User $member): bool
     {
-        return $this->students($team, $member)->exists()
+        return $this->clients($team, $member)->exists()
             || $this->tasks($team, $member)->exists()
             || $this->appointments($team, $member)->exists()
             || $this->rules($team, $member)->exists();
     }
 
     /**
-     * @return Builder<Student>
+     * @return Builder<Client>
      */
-    private function students(Team $team, User $member): Builder
+    private function clients(Team $team, User $member): Builder
     {
-        return Student::withoutGlobalScope(TeamScope::class)
+        return Client::withoutGlobalScope(TeamScope::class)
             ->withTrashed()
             ->where('team_id', $team->id)
             ->where('responsible_id', $member->id);

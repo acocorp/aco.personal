@@ -2,7 +2,7 @@
 
 namespace App\Tasks\Triggers;
 
-use App\Enums\StudentStatus;
+use App\Enums\ClientStatus;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -43,7 +43,7 @@ abstract class Trigger
      * @param  array<string, mixed>  $params
      * @return Collection<string, TriggerMatch>
      */
-    abstract public function matches(int $teamId, array $params, ?int $studentId, CarbonInterface $now): Collection;
+    abstract public function matches(int $teamId, array $params, ?int $clientId, CarbonInterface $now): Collection;
 
     /**
      * @param  array<string, mixed>  $params
@@ -65,12 +65,12 @@ abstract class Trigger
         return collect($this->params())->mapWithKeys(fn (array $spec, string $name) => [$name => $this->param($params, $name)])->all();
     }
 
-    protected function students(int $teamId, ?int $studentId): Builder
+    protected function clients(int $teamId, ?int $clientId): Builder
     {
-        return DB::table('students as s')
+        return DB::table('clients as s')
             ->where('s.team_id', $teamId)
-            ->where('s.status', StudentStatus::Active->value)
+            ->where('s.status', ClientStatus::Active->value)
             ->whereNull('s.deleted_at')
-            ->when($studentId !== null, fn (Builder $query) => $query->where('s.id', $studentId));
+            ->when($clientId !== null, fn (Builder $query) => $query->where('s.id', $clientId));
     }
 }

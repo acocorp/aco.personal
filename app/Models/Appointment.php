@@ -21,14 +21,14 @@ use Illuminate\Support\Carbon;
  * @property string $ulid
  * @property int $team_id
  * @property int $trainer_id
- * @property int $student_id
+ * @property int $client_id
  * @property string|null $series_id
  * @property Carbon $starts_at
  * @property Carbon $ends_at
  * @property AppointmentStatus $status
  * @property string|null $notes
  */
-#[Fillable(['trainer_id', 'student_id', 'series_id', 'starts_at', 'ends_at', 'status', 'notes'])]
+#[Fillable(['trainer_id', 'client_id', 'series_id', 'starts_at', 'ends_at', 'status', 'notes'])]
 class Appointment extends Model
 {
     /** @use HasFactory<AppointmentFactory> */
@@ -48,11 +48,11 @@ class Appointment extends Model
     }
 
     /**
-     * @return BelongsTo<Student, $this>
+     * @return BelongsTo<Client, $this>
      */
-    public function student(): BelongsTo
+    public function client(): BelongsTo
     {
-        return $this->belongsTo(Student::class);
+        return $this->belongsTo(Client::class);
     }
 
     /**
@@ -78,7 +78,7 @@ class Appointment extends Model
     {
         $team = $user->currentTeam;
 
-        if ($team !== null && $user->hasTeamPermission($team, TeamPermission::ManageStudents)) {
+        if ($team !== null && $user->hasTeamPermission($team, TeamPermission::ManageClients)) {
             return;
         }
 

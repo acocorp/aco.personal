@@ -38,13 +38,13 @@
 
     <x-aco.section :title="__('Also on this day')">
         @if ($markers->isEmpty())
-            <p class="text-sm text-ink-subtle">{{ __('No phase starts or ends, no new students.') }}</p>
+            <p class="text-sm text-ink-subtle">{{ __('No phase starts or ends, no new clients.') }}</p>
         @else
             <x-aco.rows>
                 @foreach ($markers as $event)
                     <x-aco.row
                         dense
-                        :href="$event->program ? route('programs.show', ['student' => $event->student, 'program' => $event->program]) : route('students.show', $event->student)"
+                        :href="$event->program ? route('programs.show', ['client' => $event->client, 'program' => $event->program]) : route('clients.show', $event->client)"
                         wire:key="{{ $event->key }}"
                         data-test="agenda-event"
                     >
@@ -54,7 +54,7 @@
                             {{ match ($event->layer) {
                                 App\Enums\AgendaLayer::PhaseStarts => __('Phase :name starts', ['name' => $event->program->name]),
                                 App\Enums\AgendaLayer::PhaseEnds => __('Phase :name ends', ['name' => $event->program->name]).($event->attention ? ' · '.__('needs renewal') : ''),
-                                default => __('Student registered'),
+                                default => __('Client registered'),
                             } }}
                         </x-slot:meta>
                         @if ($event->attention)

@@ -18,12 +18,12 @@ class Renew
         ?CarbonInterface $startsOn = null,
         ?CarbonInterface $endsOn = null,
     ): Program {
-        $startsOn = $startsOn?->copy()->startOfDay() ?? $program->student->nextPhaseStartsOn($today);
+        $startsOn = $startsOn?->copy()->startOfDay() ?? $program->client->nextPhaseStartsOn($today);
         $custom = $endsOn !== null;
         $endsOn = $endsOn?->copy()->startOfDay() ?? $startsOn->copy()->addDays($program->lengthInDays() - 1);
 
         return DB::transaction(function () use ($program, $author, $startsOn, $endsOn, $custom) {
-            $renewal = $program->student->programs()->create([
+            $renewal = $program->client->programs()->create([
                 'name' => $program->name,
                 'starts_on' => $startsOn,
                 'ends_on' => $endsOn,

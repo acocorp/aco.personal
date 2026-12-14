@@ -7,8 +7,8 @@ use App\Actions\Programs\MoveWorkoutItem;
 use App\Actions\Programs\Renew;
 use App\Enums\ProgramStatus;
 use App\Enums\Weekday;
+use App\Models\Client;
 use App\Models\Program;
-use App\Models\Student;
 use App\Models\User;
 use App\Models\Workout;
 use App\Services\ExerciseCatalog;
@@ -20,12 +20,12 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create());
-    $this->student = Student::factory()->assignedTo($this->owner)->create();
+    $this->client = Client::factory()->assignedTo($this->owner)->create();
 });
 
 function program(array $overrides = []): Program
 {
-    return app(Create::class)->handle(test()->student, [
+    return app(Create::class)->handle(test()->client, [
         'name' => 'Hipertrofia',
         'startsOn' => '2026-10-01',
         'validity' => 'days',
@@ -179,16 +179,16 @@ describe('renewing', function () {
     });
 });
 
-describe('the student\'s line', function () {
+describe('the client\'s line', function () {
     it('starts a new phase after the one ending last, or today when none is on', function () {
-        expect($this->student->nextPhaseStartsOn(Carbon::parse('2026-10-15'))->toDateString())->toBe('2026-10-15');
+        expect($this->client->nextPhaseStartsOn(Carbon::parse('2026-10-15'))->toDateString())->toBe('2026-10-15');
 
         program(['startsOn' => '2026-10-01', 'days' => 30]);
         program(['startsOn' => '2026-10-31', 'days' => 30]);
 
-        expect($this->student->phaseToFollow(Carbon::parse('2026-10-15'))->ends_on->toDateString())->toBe('2026-11-29')
-            ->and($this->student->nextPhaseStartsOn(Carbon::parse('2026-10-15'))->toDateString())->toBe('2026-11-30')
-            ->and($this->student->nextPhaseStartsOn(Carbon::parse('2026-12-10'))->toDateString())->toBe('2026-12-10');
+        expect($this->client->phaseToFollow(Carbon::parse('2026-10-15'))->ends_on->toDateString())->toBe('2026-11-29')
+            ->and($this->client->nextPhaseStartsOn(Carbon::parse('2026-10-15'))->toDateString())->toBe('2026-11-30')
+            ->and($this->client->nextPhaseStartsOn(Carbon::parse('2026-12-10'))->toDateString())->toBe('2026-12-10');
     });
 
     it('says the length the roundest way', function (string $startsOn, int $days, string $length) {
@@ -210,7 +210,7 @@ describe('tenancy', function () {
             ->and(Program::count())->toBe(0);
     });
 
-    it('lets only who can edit the student edit the program', function () {
+    it('lets only who can edit the client edit the program', function () {
         $program = program();
         $colleague = User::factory()->create();
         $this->owner->currentTeam->members()->attach($colleague, ['role' => 'member']);

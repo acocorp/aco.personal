@@ -8,8 +8,8 @@ use App\Actions\Sessions\Record;
 use App\Enums\AppointmentStatus;
 use App\Enums\SessionStatus;
 use App\Enums\TeamRole;
+use App\Models\Client;
 use App\Models\Program;
-use App\Models\Student;
 use App\Models\User;
 use App\Models\Workout;
 use App\Models\WorkoutSession;
@@ -25,14 +25,14 @@ beforeEach(function () {
     Carbon::setTestNow('2026-09-28 10:00');
     fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create());
-    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
+    $this->client = Client::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
 });
 
 afterEach(fn () => Carbon::setTestNow());
 
-function plannedProgram(Student $student): Program
+function plannedProgram(Client $client): Program
 {
-    $program = app(Create::class)->handle($student, ['name' => 'Hipertrofia', 'startsOn' => '2026-09-01', 'validity' => 'days', 'days' => 60]);
+    $program = app(Create::class)->handle($client, ['name' => 'Hipertrofia', 'startsOn' => '2026-09-01', 'validity' => 'days', 'days' => 60]);
     $workout = app(AddWorkout::class)->handle($program, 'Superiores');
     $catalog = app(ExerciseCatalog::class);
 
@@ -53,14 +53,14 @@ function sessionsTeamMember(User $owner): User
 
 function workoutScreen(Workout $workout)
 {
-    return Livewire::test('pages::workouts.show', ['student' => $workout->program->student, 'program' => $workout->program, 'workout' => $workout]);
+    return Livewire::test('pages::workouts.show', ['client' => $workout->program->client, 'program' => $workout->program, 'workout' => $workout]);
 }
 
 describe('logging a workout', function () {
     it('prefills the planned exercises, with a plain planned load in kilograms', function () {
-        plannedProgram($this->student);
+        plannedProgram($this->client);
 
-        $page = Livewire::test('pages::sessions.create', ['student' => $this->student])
+        $page = Livewire::test('pages::sessions.create', ['client' => $this->client])
             ->assertSee('Puxar para baixo')
             ->assertSee('Plan: 4 × 8 · RPE 8');
 
@@ -71,35 +71,35 @@ describe('logging a workout', function () {
     });
 
     it('prefills the load lifted last time and says when it was', function () {
-        $program = plannedProgram($this->student);
+        $program = plannedProgram($this->client);
         $item = $program->workouts()->firstOrFail()->items()->firstOrFail();
 
-        app(Record::class)->handle($this->owner, $this->student, null, [
+        app(Record::class)->handle($this->owner, $this->client, null, [
             'performedOn' => '2026-09-21', 'status' => 'done',
             'items' => [['workoutItemId' => $item->id, 'exerciseKey' => 'api:lat-pulldown', 'exerciseName' => 'Puxar para baixo', 'done' => true, 'sets' => 3, 'reps' => '10', 'loadKg' => 22.5]],
         ]);
 
-        Livewire::test('pages::sessions.create', ['student' => $this->student])
+        Livewire::test('pages::sessions.create', ['client' => $this->client])
             ->assertSet('items.0.load', '22.5')
             ->assertSee('Last time (21/09): 3 × 10 · 22.5 kg');
     });
 
     it('suggests the next workout in the rotation', function () {
-        $program = plannedProgram($this->student);
+        $program = plannedProgram($this->client);
         $b = app(AddWorkout::class)->handle($program);
-        app(Record::class)->handle($this->owner, $this->student, $program->workouts()->firstOrFail(), [
+        app(Record::class)->handle($this->owner, $this->client, $program->workouts()->firstOrFail(), [
             'performedOn' => '2026-09-26', 'status' => 'done', 'items' => [],
         ]);
 
-        Livewire::test('pages::sessions.create', ['student' => $this->student])
+        Livewire::test('pages::sessions.create', ['client' => $this->client])
             ->assertSet('workoutId', $b->id)
             ->assertSet('items', []);
     });
 
     it('saves a partial session with effort and feedback', function () {
-        plannedProgram($this->student);
+        plannedProgram($this->client);
 
-        Livewire::test('pages::sessions.create', ['student' => $this->student])
+        Livewire::test('pages::sessions.create', ['client' => $this->client])
             ->set('items.0.load', '25,5')
             ->set('items.1.done', false)
             ->assertSee('Partial')
@@ -122,9 +122,9 @@ describe('logging a workout', function () {
     });
 
     it('rejects a load that is not a number of kilograms and a date in the future', function () {
-        plannedProgram($this->student);
+        plannedProgram($this->client);
 
-        Livewire::test('pages::sessions.create', ['student' => $this->student])
+        Livewire::test('pages::sessions.create', ['client' => $this->client])
             ->set('items.0.load', 'pesado')
             ->set('performedOn', '2026-09-29')
             ->call('save')
@@ -133,18 +133,18 @@ describe('logging a workout', function () {
         expect(WorkoutSession::count())->toBe(0);
     });
 
-    it('ignores a workout that belongs to another student', function () {
-        plannedProgram($this->student);
-        $other = plannedProgram(Student::factory()->assignedTo($this->owner)->create());
+    it('ignores a workout that belongs to another client', function () {
+        plannedProgram($this->client);
+        $other = plannedProgram(Client::factory()->assignedTo($this->owner)->create());
 
-        Livewire::test('pages::sessions.create', ['student' => $this->student])
+        Livewire::test('pages::sessions.create', ['client' => $this->client])
             ->set('workoutId', $other->workouts()->value('id'))
             ->call('save')
             ->assertHasErrors(['workoutId']);
     });
 
-    it('logs a free workout when the student has no program', function () {
-        Livewire::test('pages::sessions.create', ['student' => $this->student])
+    it('logs a free workout when the client has no program', function () {
+        Livewire::test('pages::sessions.create', ['client' => $this->client])
             ->assertSee('No program yet')
             ->assertSet('workoutId', 0)
             ->set('difficulty', 2)
@@ -155,34 +155,34 @@ describe('logging a workout', function () {
     });
 
     it('opens the workout asked for by the program page', function () {
-        $program = plannedProgram($this->student);
+        $program = plannedProgram($this->client);
         $b = app(AddWorkout::class)->handle($program);
 
         Livewire::withQueryParams(['treino' => $b->id])
-            ->test('pages::sessions.create', ['student' => $this->student])
+            ->test('pages::sessions.create', ['client' => $this->client])
             ->assertSet('workoutId', $b->id);
 
         workoutScreen($b)->assertSeeHtml('data-test="workout-log"');
     });
 
-    it('is forbidden to a personal who does not train the student', function () {
+    it('is forbidden to a personal who does not train the client', function () {
         $this->actingAs(sessionsTeamMember($this->owner))
-            ->get(route('sessions.create', ['current_team' => $this->owner->currentTeam->slug, 'student' => $this->student->ulid]))
+            ->get(route('sessions.create', ['current_team' => $this->owner->currentTeam->slug, 'client' => $this->client->ulid]))
             ->assertForbidden();
     });
 });
 
 describe('from the agenda', function () {
     it('logs the workout of an appointment, marks it done and returns to the agenda', function () {
-        plannedProgram($this->student);
-        $appointment = app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-27 07:00'), 60)->first();
+        plannedProgram($this->client);
+        $appointment = app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-27 07:00'), 60)->first();
 
         Livewire::test('pages::agenda.index')
             ->call('open', $appointment->ulid)
             ->assertSeeHtml('data-test="appointment-log"');
 
         Livewire::withQueryParams(['agenda' => $appointment->ulid])
-            ->test('pages::sessions.create', ['student' => $this->student])
+            ->test('pages::sessions.create', ['client' => $this->client])
             ->assertSet('performedOn', '2026-09-27')
             ->assertSee('It will be marked as done')
             ->call('save')
@@ -197,12 +197,12 @@ describe('from the agenda', function () {
             ->assertDontSeeHtml('data-test="appointment-log"');
 
         Livewire::withQueryParams(['agenda' => $appointment->ulid])
-            ->test('pages::sessions.create', ['student' => $this->student])
+            ->test('pages::sessions.create', ['client' => $this->client])
             ->assertRedirect();
     });
 
     it('offers no logging for a future appointment', function () {
-        $appointment = app(Schedule::class)->handle($this->student, Carbon::parse('2026-09-30 07:00'), 60)->first();
+        $appointment = app(Schedule::class)->handle($this->client, Carbon::parse('2026-09-30 07:00'), 60)->first();
 
         Livewire::test('pages::agenda.index')
             ->call('open', $appointment->ulid)
@@ -210,12 +210,12 @@ describe('from the agenda', function () {
     });
 });
 
-describe('on the student page', function () {
+describe('on the client page', function () {
     it('lists logged workouts, shows one and removes it', function () {
-        $program = plannedProgram($this->student);
+        $program = plannedProgram($this->client);
         $item = $program->workouts()->firstOrFail()->items()->firstOrFail();
 
-        $session = app(Record::class)->handle($this->owner, $this->student, $program->workouts()->firstOrFail(), [
+        $session = app(Record::class)->handle($this->owner, $this->client, $program->workouts()->firstOrFail(), [
             'performedOn' => '2026-09-26', 'status' => 'partial', 'difficulty' => 3, 'feedback' => 'Sem dor',
             'items' => [
                 ['workoutItemId' => $item->id, 'exerciseKey' => 'api:lat-pulldown', 'exerciseName' => 'Puxar para baixo', 'done' => true, 'sets' => 3, 'reps' => '10', 'loadKg' => 30.0],
@@ -223,26 +223,26 @@ describe('on the student page', function () {
             ],
         ]);
 
-        $this->get(route('students.show', ['current_team' => $this->owner->currentTeam->slug, 'student' => $this->student->ulid]))
+        $this->get(route('clients.show', ['current_team' => $this->owner->currentTeam->slug, 'client' => $this->client->ulid]))
             ->assertOk()
             ->assertSee('Logged workouts')
             ->assertSee('1 of 2 exercises')
             ->assertDontSee('Workout logged: Superiores (Partial)');
 
-        Livewire::test('pages::students.sessions-panel', ['student' => $this->student])
+        Livewire::test('pages::clients.sessions-panel', ['client' => $this->client])
             ->assertSee('1 workout in the last 30 days.')
             ->assertSeeHtml('data-test="workout-session"')
             ->assertSeeHtml('open-workout-session');
 
-        Livewire::test('pages::students.session-drawer', ['student' => $this->student])
+        Livewire::test('pages::clients.session-drawer', ['client' => $this->client])
             ->dispatch('open-workout-session', ulid: $session->ulid)
             ->assertSee('3 × 10 · 30 kg')
             ->assertSee('Not done')
             ->assertSee('Sem dor')
             ->call('delete')
-            ->assertDispatched('student-history-changed');
+            ->assertDispatched('client-history-changed');
 
-        Livewire::test('pages::students.sessions-panel', ['student' => $this->student])
+        Livewire::test('pages::clients.sessions-panel', ['client' => $this->client])
             ->assertSee('No workouts logged yet.');
 
         expect(WorkoutSession::count())->toBe(0)
@@ -251,28 +251,28 @@ describe('on the student page', function () {
 
     it('pages through older workouts', function () {
         foreach (range(1, 12) as $day) {
-            app(Record::class)->handle($this->owner, $this->student, null, [
+            app(Record::class)->handle($this->owner, $this->client, null, [
                 'performedOn' => sprintf('2026-09-%02d', $day), 'status' => 'done', 'items' => [],
             ]);
         }
 
-        Livewire::test('pages::students.sessions-panel', ['student' => $this->student])
+        Livewire::test('pages::clients.sessions-panel', ['client' => $this->client])
             ->assertSeeHtml('data-test="workout-sessions-more"')
             ->call('showMore')
             ->assertDontSeeHtml('data-test="workout-sessions-more"');
     });
 
-    it('keeps another personal from opening a student workout', function () {
-        $session = app(Record::class)->handle($this->owner, $this->student, null, [
+    it('keeps another personal from opening a client workout', function () {
+        $session = app(Record::class)->handle($this->owner, $this->client, null, [
             'performedOn' => '2026-09-26', 'status' => 'done', 'items' => [],
         ]);
 
         Livewire::actingAs(sessionsTeamMember($this->owner))
-            ->test('pages::students.session-drawer', ['student' => $this->student])
+            ->test('pages::clients.session-drawer', ['client' => $this->client])
             ->assertForbidden();
 
         Livewire::actingAs($this->owner)
-            ->test('pages::students.session-drawer', ['student' => $this->student])
+            ->test('pages::clients.session-drawer', ['client' => $this->client])
             ->call('open', $session->ulid)
             ->assertSee('Logged by')
             ->call('open', 'not-a-session')

@@ -6,9 +6,9 @@ use App\Actions\Programs\Create;
 use App\Actions\ProgramTemplates\Apply;
 use App\Actions\Sharing\Link;
 use App\Enums\TeamRole;
+use App\Models\Client;
 use App\Models\ProgramTemplate;
 use App\Models\ShareLink;
-use App\Models\Student;
 use App\Models\User;
 use App\Models\Workout;
 use App\Services\ExerciseCatalog;
@@ -22,7 +22,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create(['name' => 'Ana Personal']));
-    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'João Silva']);
+    $this->client = Client::factory()->assignedTo($this->owner)->create(['name' => 'João Silva']);
 
     $this->template = ProgramTemplate::factory()->by($this->owner)->create(['name' => 'Hipertrofia · Iniciante', 'duration_weeks' => 8]);
     $catalog = app(ExerciseCatalog::class);
@@ -32,7 +32,7 @@ beforeEach(function () {
     app(AddWorkoutItem::class)->handle($this->workoutA, $catalog->find('api:barbell-squat'));
     $this->workoutB = app(AddWorkout::class)->handle($this->template, 'Pernas');
 
-    app(Apply::class)->handle($this->template, $this->student, now()->toDateString(), now()->addDays(55)->toDateString());
+    app(Apply::class)->handle($this->template, $this->client, now()->toDateString(), now()->addDays(55)->toDateString());
 });
 
 function shareTemplateAs(ProgramTemplate $template): ShareLink
@@ -72,8 +72,8 @@ describe('creating a link', function () {
             ->and(ShareLink::count())->toBe(1);
     });
 
-    it('never shares a student’s workout', function () {
-        $phase = app(Create::class)->handle($this->student, ['name' => 'Fase', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
+    it('never shares a client’s workout', function () {
+        $phase = app(Create::class)->handle($this->client, ['name' => 'Fase', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
         $phaseWorkout = app(AddWorkout::class)->handle($phase, 'Do aluno');
 
         expect(fn () => app(Link::class)->handle($phaseWorkout, $this->owner))->toThrow(InvalidArgumentException::class);
@@ -234,7 +234,7 @@ describe('the public workout page', function () {
         $this->get('/t/'.$link->token)->assertNotFound();
     });
 
-    it('never reaches a student workout even with a forged link row', function () {
+    it('never reaches a client workout even with a forged link row', function () {
         $phaseWorkout = Workout::query()->whereNotNull('program_id')->first();
         $token = ShareLink::newToken();
         ShareLink::forceCreate([

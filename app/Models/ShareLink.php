@@ -97,7 +97,7 @@ class ShareLink extends Model
     {
         return match ($this->shareable_type) {
             (new Workout)->getMorphClass() => route('shared.workout', $this->token),
-            (new Student)->getMorphClass() => route('shared.consent', $this->token),
+            (new Client)->getMorphClass() => route('shared.consent', $this->token),
             default => route('shared.template', $this->token),
         };
     }

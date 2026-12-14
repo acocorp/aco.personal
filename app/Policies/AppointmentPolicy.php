@@ -10,12 +10,12 @@ class AppointmentPolicy
 {
     public function view(User $user, Appointment $appointment): bool
     {
-        return $appointment->student !== null && Gate::forUser($user)->allows('view', $appointment->student);
+        return $appointment->client !== null && Gate::forUser($user)->allows('view', $appointment->client);
     }
 
     public function update(User $user, Appointment $appointment): bool
     {
-        return $appointment->student !== null && Gate::forUser($user)->allows('update', $appointment->student);
+        return $appointment->client !== null && Gate::forUser($user)->allows('update', $appointment->client);
     }
 
     public function delete(User $user, Appointment $appointment): bool

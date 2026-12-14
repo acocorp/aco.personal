@@ -2,8 +2,8 @@
 
 namespace App\Actions\Programs;
 
+use App\Models\Client;
 use App\Models\Program;
-use App\Models\Student;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 
@@ -12,7 +12,7 @@ class Create
     /**
      * @param  array{name: string, startsOn: string, validity: 'date'|'days', endsOn?: ?string, days?: ?int, templateId?: ?int}  $data
      */
-    public function handle(Student $student, array $data, ?User $author = null): Program
+    public function handle(Client $client, array $data, ?User $author = null): Program
     {
         $startsOn = Carbon::parse($data['startsOn'])->startOfDay();
 
@@ -22,7 +22,7 @@ class Create
             ? [$startsOn->copy()->addDays($days - 1), $days]
             : [Carbon::parse((string) ($data['endsOn'] ?? ''))->startOfDay(), null];
 
-        return $student->programs()->create([
+        return $client->programs()->create([
             'name' => $data['name'],
             'starts_on' => $startsOn,
             'ends_on' => $endsOn,

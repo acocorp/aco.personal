@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\Student;
+use App\Models\Client;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Password;
 use Livewire\Features\SupportTesting\Testable;
@@ -63,19 +63,19 @@ function turnstile(bool $passes = true): string
 }
 
 /**
- * @return array{student: string, token: string}
+ * @return array{client: string, token: string}
  */
-function accessParams(Student $student): array
+function accessParams(Client $client): array
 {
-    return ['student' => $student->ulid, 'token' => Password::broker('students')->createToken($student)];
+    return ['client' => $client->ulid, 'token' => Password::broker('clients')->createToken($client)];
 }
 
 /**
  * @param  array<string, mixed>  $fields
  */
-function onboardingAt(Student $student, string $step, array $fields = []): Testable
+function onboardingAt(Client $client, string $step, array $fields = []): Testable
 {
-    $page = Livewire::test('pages::student.access', accessParams($student));
+    $page = Livewire::test('pages::client.access', accessParams($client));
 
     foreach (['consent' => true, 'injuries' => 'no', ...$fields] as $field => $value) {
         $page->set('form.'.$field, $value);

@@ -4,7 +4,7 @@ namespace App\Actions\Sessions;
 
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
-use App\Models\Student;
+use App\Models\Client;
 use App\Models\User;
 use App\Models\Workout;
 use App\Models\WorkoutSession;
@@ -15,10 +15,10 @@ class Record
     /**
      * @param  array{performedOn: string, status: string, difficulty?: ?int, feedback?: ?string, items: list<array{workoutItemId: ?int, exerciseKey: string, exerciseName: string, done: bool, sets: ?int, reps: ?string, loadKg: ?float}>}  $data
      */
-    public function handle(User $actor, Student $student, ?Workout $workout, array $data, ?Appointment $appointment = null): WorkoutSession
+    public function handle(User $actor, Client $client, ?Workout $workout, array $data, ?Appointment $appointment = null): WorkoutSession
     {
-        return DB::transaction(function () use ($actor, $student, $workout, $data, $appointment) {
-            $session = $student->sessions()->create([
+        return DB::transaction(function () use ($actor, $client, $workout, $data, $appointment) {
+            $session = $client->sessions()->create([
                 'workout_id' => $workout?->id,
                 'appointment_id' => $appointment?->id,
                 'logged_by' => $actor->id,
@@ -45,7 +45,7 @@ class Record
             $appointment?->update(['status' => AppointmentStatus::Done]);
 
             activity()
-                ->performedOn($student)
+                ->performedOn($client)
                 ->causedBy($actor)
                 ->event('session_logged')
                 ->withProperties(['workout' => $session->workout_label, 'status' => $session->status->value, 'difficulty' => $session->difficulty])

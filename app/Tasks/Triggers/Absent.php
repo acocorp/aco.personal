@@ -16,7 +16,7 @@ class Absent extends Trigger
 
     public function label(): string
     {
-        return __('Student absent');
+        return __('Client absent');
     }
 
     public function summary(array $params): string
@@ -44,18 +44,18 @@ class Absent extends Trigger
         return __('{aluno} has not trained since {data}. Get in touch to see how they are.');
     }
 
-    public function matches(int $teamId, array $params, ?int $studentId, CarbonInterface $now): Collection
+    public function matches(int $teamId, array $params, ?int $clientId, CarbonInterface $now): Collection
     {
         $since = $now->copy()->startOfDay()->subDays($this->param($params, 'days'))->toDateString();
 
-        return $this->students($teamId, $studentId)
-            ->join('workout_sessions as w', 'w.student_id', '=', 's.id')
+        return $this->clients($teamId, $clientId)
+            ->join('workout_sessions as w', 'w.client_id', '=', 's.id')
             ->groupBy('s.id', 's.name', 's.responsible_id')
             ->havingRaw('max(w.performed_on) <= ?', [$since])
             ->get(['s.id', 's.name', 's.responsible_id', DB::raw('max(w.performed_on) as last_on')])
-            ->mapWithKeys(fn (object $row) => ['student:'.$row->id => new TriggerMatch(
-                key: 'student:'.$row->id,
-                studentId: (int) $row->id,
+            ->mapWithKeys(fn (object $row) => ['client:'.$row->id => new TriggerMatch(
+                key: 'client:'.$row->id,
+                clientId: (int) $row->id,
                 responsibleId: $row->responsible_id !== null ? (int) $row->responsible_id : null,
                 values: ['aluno' => $row->name, 'data' => Date::parse($row->last_on)->format('d/m/Y')],
             )]);

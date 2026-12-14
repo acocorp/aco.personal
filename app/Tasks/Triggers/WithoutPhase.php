@@ -14,7 +14,7 @@ class WithoutPhase extends Trigger
 
     public function label(): string
     {
-        return __('Student without a phase');
+        return __('Client without a phase');
     }
 
     public function summary(array $params): string
@@ -22,8 +22,8 @@ class WithoutPhase extends Trigger
         $days = $this->param($params, 'days');
 
         return $days === 0
-            ? __('Student has no phase yet')
-            : trans_choice('Student has no phase :count day after registering|Student has no phase :count days after registering', $days);
+            ? __('Client has no phase yet')
+            : trans_choice('Client has no phase :count day after registering|Client has no phase :count days after registering', $days);
     }
 
     public function params(): array
@@ -41,15 +41,15 @@ class WithoutPhase extends Trigger
         return __('{aluno} has no phase yet. Create one or apply a schedule.');
     }
 
-    public function matches(int $teamId, array $params, ?int $studentId, CarbonInterface $now): Collection
+    public function matches(int $teamId, array $params, ?int $clientId, CarbonInterface $now): Collection
     {
-        return $this->students($teamId, $studentId)
+        return $this->clients($teamId, $clientId)
             ->where('s.created_at', '<=', $now->copy()->subDays($this->param($params, 'days')))
-            ->whereNotExists(fn ($programs) => $programs->selectRaw('1')->from('programs as p')->whereColumn('p.student_id', 's.id'))
+            ->whereNotExists(fn ($programs) => $programs->selectRaw('1')->from('programs as p')->whereColumn('p.client_id', 's.id'))
             ->get(['s.id', 's.name', 's.responsible_id'])
-            ->mapWithKeys(fn (object $row) => ['student:'.$row->id => new TriggerMatch(
-                key: 'student:'.$row->id,
-                studentId: (int) $row->id,
+            ->mapWithKeys(fn (object $row) => ['client:'.$row->id => new TriggerMatch(
+                key: 'client:'.$row->id,
+                clientId: (int) $row->id,
                 responsibleId: $row->responsible_id !== null ? (int) $row->responsible_id : null,
                 values: ['aluno' => $row->name],
             )]);

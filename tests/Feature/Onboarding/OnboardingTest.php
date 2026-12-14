@@ -30,7 +30,7 @@ describe('the gate', function () {
         $user = User::factory()->withoutTwoFactor()->create();
         $this->actingAs($user);
 
-        $this->get(route('students.index', ['current_team' => $user->currentTeam->slug]))->assertRedirect(route('onboarding'));
+        $this->get(route('clients.index', ['current_team' => $user->currentTeam->slug]))->assertRedirect(route('onboarding'));
         $this->get(route('profile.edit'))->assertRedirect(route('onboarding'));
         $this->get(route('teams.index'))->assertRedirect(route('onboarding'));
     });
@@ -64,7 +64,7 @@ describe('the steps', function () {
         onboarding($user->fresh())->assertSee('data-test="step-team"', false);
 
         app(Create::class)->handle($user->fresh(), 'Studio');
-        onboarding($user->fresh())->assertSee('data-test="step-student"', false);
+        onboarding($user->fresh())->assertSee('data-test="step-client"', false);
     });
 
     it('moves on to the recovery codes once two-factor authentication is on', function () {
@@ -100,7 +100,7 @@ describe('the steps', function () {
             ->set('teamName', 'Studio Força')
             ->call('createTeam')
             ->assertHasNoErrors()
-            ->assertSee('data-test="step-student"', false);
+            ->assertSee('data-test="step-client"', false);
 
         $team = $user->fresh()->currentTeam;
         expect($team->name)->toBe('Studio Força')
@@ -118,14 +118,14 @@ describe('the steps', function () {
             ->assertSee($invitation->team->name)
             ->assertDontSee($other->team->name)
             ->call('join', $invitation->code)
-            ->assertSee('data-test="step-student"', false);
+            ->assertSee('data-test="step-client"', false);
 
         expect($user->fresh()->current_team_id)->toBe($invitation->team_id)
             ->and($user->fresh()->teamRole($invitation->team))->toBe(TeamRole::Admin)
             ->and($invitation->fresh()->accepted_at)->not->toBeNull();
     });
 
-    it('lets the first student wait, and finishes on the dashboard', function () {
+    it('lets the first client wait, and finishes on the dashboard', function () {
         $user = User::factory()->create(['onboarded_at' => null]);
 
         Livewire::actingAs($user)->test('pages::onboarding')
@@ -135,12 +135,12 @@ describe('the steps', function () {
         expect($user->fresh()->onboarded_at)->not->toBeNull();
     });
 
-    it('opens the student form for the first student', function () {
+    it('opens the client form for the first client', function () {
         $user = User::factory()->create(['onboarded_at' => null]);
 
         Livewire::actingAs($user)->test('pages::onboarding')
-            ->call('student')
-            ->assertRedirect(route('students.create', ['current_team' => $user->currentTeam->slug]));
+            ->call('client')
+            ->assertRedirect(route('clients.create', ['current_team' => $user->currentTeam->slug]));
 
         expect($user->fresh()->onboarded_at)->not->toBeNull();
     });

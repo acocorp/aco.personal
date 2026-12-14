@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\ClientStatus;
 use App\Enums\DurationUnit;
 use App\Enums\ProgramStatus;
-use App\Enums\StudentStatus;
 use App\Enums\Weekday;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property string $ulid
- * @property int $student_id
+ * @property int $client_id
  * @property int|null $renewed_from_id
  * @property int|null $user_id
  * @property int|null $program_template_id
@@ -36,7 +36,7 @@ class Program extends Model
 
     protected static function booted(): void
     {
-        static::addGlobalScope('student', fn (Builder $query) => $query->whereHas('student'));
+        static::addGlobalScope('client', fn (Builder $query) => $query->whereHas('client'));
     }
 
     /**
@@ -53,11 +53,11 @@ class Program extends Model
     }
 
     /**
-     * @return BelongsTo<Student, $this>
+     * @return BelongsTo<Client, $this>
      */
-    public function student(): BelongsTo
+    public function client(): BelongsTo
     {
-        return $this->belongsTo(Student::class);
+        return $this->belongsTo(Client::class);
     }
 
     /**
@@ -110,10 +110,10 @@ class Program extends Model
         $today = ($today ?? now())->copy()->startOfDay();
 
         $query->where($this->qualifyColumn('ends_on'), '<=', $today->copy()->addDays(self::EXPIRING_DAYS)->toDateString())
-            ->whereHas('student', fn (Builder $student) => $student->where('status', StudentStatus::Active))
+            ->whereHas('client', fn (Builder $client) => $client->where('status', ClientStatus::Active))
             ->whereNotExists(fn ($newer) => $newer->selectRaw('1')
                 ->from('programs as newer')
-                ->whereColumn('newer.student_id', 'programs.student_id')
+                ->whereColumn('newer.client_id', 'programs.client_id')
                 ->whereColumn('newer.starts_on', '>', 'programs.starts_on'));
     }
 

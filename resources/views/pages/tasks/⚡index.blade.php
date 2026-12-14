@@ -4,7 +4,7 @@ use App\Actions\Tasks\ChangeStatus;
 use App\Actions\Tasks\Move;
 use App\Enums\TaskStatus;
 use App\Livewire\Concerns\InteractsWithTrainers;
-use App\Models\Student;
+use App\Models\Client;
 use App\Models\Task;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,7 +34,7 @@ new class extends Component {
     public bool $overdueOnly = false;
 
     #[Url(as: 'aluno')]
-    public string $studentUlid = '';
+    public string $clientUlid = '';
 
     #[Url(as: 'concluidas')]
     public bool $showDone = false;
@@ -52,9 +52,9 @@ new class extends Component {
     }
 
     #[Computed]
-    public function student(): ?Student
+    public function client(): ?Client
     {
-        return $this->studentUlid !== '' ? Student::query()->where('ulid', $this->studentUlid)->first() : null;
+        return $this->clientUlid !== '' ? Client::query()->where('ulid', $this->clientUlid)->first() : null;
     }
 
     /**
@@ -153,16 +153,16 @@ new class extends Component {
         $this->doneLimit += self::DONE_SHOWN;
     }
 
-    public function clearStudent(): void
+    public function clearClient(): void
     {
-        $this->studentUlid = '';
+        $this->clientUlid = '';
         $this->refreshTasks();
     }
 
     #[On('tasks-changed')]
     public function refreshTasks(): void
     {
-        unset($this->open, $this->done, $this->columns, $this->groups, $this->overdueCount, $this->student);
+        unset($this->open, $this->done, $this->columns, $this->groups, $this->overdueCount, $this->client);
     }
 
     public function updated(): void
@@ -190,14 +190,14 @@ new class extends Component {
         $user = Auth::user();
 
         return Task::query()
-            ->with(['assignee:id,name', 'student:id,ulid,name', 'program:id,name', 'workout:id,label,name'])
+            ->with(['assignee:id,name', 'client:id,ulid,name', 'program:id,name', 'workout:id,label,name'])
             ->withCount(['comments', 'attachments'])
             ->when(trim($this->search) !== '', fn (Builder $query) => $query->whereLike('title', '%'.trim($this->search).'%'))
             ->when($this->assignee === 'eu', fn (Builder $query) => $query->where('assignee_id', $user->id))
             ->when($this->assignee === 'ninguem', fn (Builder $query) => $query->whereNull('assignee_id'))
             ->when(ctype_digit($this->assignee), fn (Builder $query) => $query->where('assignee_id', (int) $this->assignee))
             ->when($overdue && $this->overdueOnly, fn (Builder $query) => $query->overdue())
-            ->when($this->studentUlid !== '', fn (Builder $query) => $query->where('student_id', $this->student?->id ?? 0))
+            ->when($this->clientUlid !== '', fn (Builder $query) => $query->where('client_id', $this->client?->id ?? 0))
             ->when($this->automatedOnly, fn (Builder $query) => $query->whereNotNull('task_rule_id'));
     }
 
@@ -208,7 +208,7 @@ new class extends Component {
 }; ?>
 
 @php
-    $filtering = trim($search) !== '' || $assignee !== '' || $overdueOnly || $studentUlid !== '' || $automatedOnly;
+    $filtering = trim($search) !== '' || $assignee !== '' || $overdueOnly || $clientUlid !== '' || $automatedOnly;
     $empty = $this->open->isEmpty() && $this->done->isEmpty();
 @endphp
 
@@ -236,9 +236,9 @@ new class extends Component {
             <x-aco.filter-chip :active="$overdueOnly" wire:click="$toggle('overdueOnly')" :count="$this->overdueCount ?: null" data-test="task-overdue-filter">{{ __('Overdue') }}</x-aco.filter-chip>
             <x-aco.filter-chip :active="$automatedOnly" wire:click="$toggle('automatedOnly')" data-test="task-automated-filter">{{ __('Automated') }}</x-aco.filter-chip>
 
-            @if ($this->student)
-                <x-aco.filter-chip active wire:click="clearStudent" data-test="task-student-filter">
-                    {{ $this->student->name }}
+            @if ($this->client)
+                <x-aco.filter-chip active wire:click="clearClient" data-test="task-client-filter">
+                    {{ $this->client->name }}
                     <flux:icon.x-mark variant="micro" class="size-3.5" />
                 </x-aco.filter-chip>
             @endif
@@ -253,7 +253,7 @@ new class extends Component {
         </div>
 
         @if ($empty && ! $filtering)
-            <x-aco.empty-state icon="check-circle" :title="__('No tasks yet.')" :description="__('Create one for anything the team has to do: call a student, review a phase, buy equipment.')">
+            <x-aco.empty-state icon="check-circle" :title="__('No tasks yet.')" :description="__('Create one for anything the team has to do: call a client, review a phase, buy equipment.')">
                 <x-slot:actions>
                     <flux:button size="sm" variant="primary" icon="plus" wire:click="$dispatch('new-task')">{{ __('New task') }}</flux:button>
                 </x-slot:actions>

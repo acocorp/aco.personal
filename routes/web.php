@@ -1,10 +1,10 @@
 <?php
 
+use App\Http\Controllers\ClientLogoutController;
 use App\Http\Controllers\GoogleController;
 use App\Http\Controllers\SharedLinkController;
-use App\Http\Controllers\StudentLogoutController;
 use App\Http\Controllers\TaskAttachmentController;
-use App\Http\Middleware\AuthenticateStudent;
+use App\Http\Middleware\AuthenticateClient;
 use App\Http\Middleware\EnsureOnboarded;
 use App\Http\Middleware\EnsureTeamMembership;
 use App\Http\Middleware\PrivateLinkHeaders;
@@ -33,20 +33,20 @@ Route::middleware('throttle:10,1')
     });
 
 Route::prefix('aluno')
-    ->name('student.')
+    ->name('client.')
     ->middleware(PrivateLinkHeaders::class)
     ->group(function () {
-        Route::livewire('entrar', 'pages::student.login')->middleware('throttle:60,1')->name('login');
-        Route::livewire('acesso/{student}/{token}', 'pages::student.access')
+        Route::livewire('entrar', 'pages::client.login')->middleware('throttle:60,1')->name('login');
+        Route::livewire('acesso/{client}/{token}', 'pages::client.access')
             ->middleware('throttle:60,1')
-            ->where(['student' => '[0-9A-Za-z]{26}', 'token' => '[0-9a-f]{64}'])
+            ->where(['client' => '[0-9A-Za-z]{26}', 'token' => '[0-9a-f]{64}'])
             ->name('access');
-        Route::livewire('perfis', 'pages::student.profiles')->name('profiles');
+        Route::livewire('perfis', 'pages::client.profiles')->name('profiles');
 
-        Route::middleware(AuthenticateStudent::class)->group(function () {
-            Route::livewire('/', 'pages::student.home')->name('home');
-            Route::livewire('treino/{label}', 'pages::student.workout')->where('label', '[A-Za-z0-9]{1,3}')->name('workout');
-            Route::post('sair', StudentLogoutController::class)->name('logout');
+        Route::middleware(AuthenticateClient::class)->group(function () {
+            Route::livewire('/', 'pages::client.home')->name('home');
+            Route::livewire('treino/{label}', 'pages::client.workout')->where('label', '[A-Za-z0-9]{1,3}')->name('workout');
+            Route::post('sair', ClientLogoutController::class)->name('logout');
         });
     });
 
@@ -55,14 +55,14 @@ Route::prefix('{current_team}')
     ->group(function () {
         Route::livewire('dashboard', 'pages::dashboard')->name('dashboard');
 
-        Route::livewire('students', 'pages::students.index')->name('students.index');
-        Route::livewire('students/create', 'pages::students.create')->name('students.create');
-        Route::livewire('students/{student}', 'pages::students.show')->name('students.show');
-        Route::livewire('students/{student}/edit', 'pages::students.edit')->name('students.edit');
-        Route::livewire('students/{student}/programs/create', 'pages::programs.create')->name('programs.create');
-        Route::livewire('students/{student}/programs/{program}', 'pages::programs.show')->name('programs.show');
-        Route::livewire('students/{student}/programs/{program}/workouts/{workout}', 'pages::workouts.show')->name('workouts.show');
-        Route::livewire('students/{student}/sessions/create', 'pages::sessions.create')->name('sessions.create');
+        Route::livewire('clients', 'pages::clients.index')->name('clients.index');
+        Route::livewire('clients/create', 'pages::clients.create')->name('clients.create');
+        Route::livewire('clients/{client}', 'pages::clients.show')->name('clients.show');
+        Route::livewire('clients/{client}/edit', 'pages::clients.edit')->name('clients.edit');
+        Route::livewire('clients/{client}/programs/create', 'pages::programs.create')->name('programs.create');
+        Route::livewire('clients/{client}/programs/{program}', 'pages::programs.show')->name('programs.show');
+        Route::livewire('clients/{client}/programs/{program}/workouts/{workout}', 'pages::workouts.show')->name('workouts.show');
+        Route::livewire('clients/{client}/sessions/create', 'pages::sessions.create')->name('sessions.create');
 
         Route::livewire('templates', 'pages::templates.index')->name('templates.index');
         Route::livewire('templates/{template}', 'pages::templates.show')->name('templates.show');

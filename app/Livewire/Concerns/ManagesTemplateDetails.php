@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Concerns;
 
-use App\Actions\ProfileTemplates\StudentTagName;
+use App\Actions\ProfileTemplates\ClientTagName;
 use App\Models\ProgramTemplate;
 
 trait ManagesTemplateDetails
@@ -40,7 +40,7 @@ trait ManagesTemplateDetails
             'name' => trim($this->name),
             'description' => blank($this->description) ? null : trim($this->description),
             'duration_weeks' => $this->weeks,
-            'tags' => StudentTagName::parse($this->tags),
+            'tags' => ClientTagName::parse($this->tags),
         ];
     }
 }

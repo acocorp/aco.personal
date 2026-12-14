@@ -17,7 +17,7 @@ class ReconcileRules
     /**
      * @return array{opened: int, closed: int}
      */
-    public function handle(int $teamId, ?int $studentId = null, ?CarbonInterface $now = null): array
+    public function handle(int $teamId, ?int $clientId = null, ?CarbonInterface $now = null): array
     {
         $now ??= now();
         $counts = ['opened' => 0, 'closed' => 0];
@@ -34,16 +34,16 @@ class ReconcileRules
                 continue;
             }
 
-            $current = $trigger->matches($teamId, $rule->params ?? [], $studentId, $now);
+            $current = $trigger->matches($teamId, $rule->params ?? [], $clientId, $now);
 
-            DB::transaction(function () use ($rule, $current, $studentId, $now, &$counts) {
+            DB::transaction(function () use ($rule, $current, $clientId, $now, &$counts) {
                 $known = $rule->matches()
-                    ->when($studentId !== null, fn ($query) => $query->where('student_id', $studentId))
+                    ->when($clientId !== null, fn ($query) => $query->where('client_id', $clientId))
                     ->get()
                     ->keyBy('subject_key');
 
                 foreach ($current->diffKeys($known) as $match) {
-                    $row = $rule->matches()->createOrFirst(['subject_key' => $match->key], ['student_id' => $match->studentId]);
+                    $row = $rule->matches()->createOrFirst(['subject_key' => $match->key], ['client_id' => $match->clientId]);
 
                     if ($row->wasRecentlyCreated) {
                         $row->update(['task_id' => $this->open($rule, $match, $now)->id]);
@@ -79,7 +79,7 @@ class ReconcileRules
             'position' => ChangeStatus::endOf($rule->team_id, TaskStatus::Todo),
             'assignee_id' => $inTeam ? $assignee : null,
             'due_on' => $rule->due_in_days !== null ? $now->copy()->startOfDay()->addDays($rule->due_in_days) : null,
-            'student_id' => $match->studentId,
+            'client_id' => $match->clientId,
             'program_id' => $match->programId,
             'workout_id' => $match->workoutId,
             'task_rule_id' => $rule->id,

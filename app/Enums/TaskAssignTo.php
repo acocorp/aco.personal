@@ -11,7 +11,7 @@ enum TaskAssignTo: string
     public function label(): string
     {
         return match ($this) {
-            self::Responsible => __("The student's responsible"),
+            self::Responsible => __("The client's responsible"),
             self::Member => __('A team member'),
             self::Nobody => __('No one'),
         };

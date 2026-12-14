@@ -9,7 +9,7 @@
             ['route' => 'dashboard', 'match' => 'dashboard', 'icon' => 'home', 'label' => __('Dashboard'), 'short' => __('Home'), 'test' => 'nav-dashboard'],
             ['route' => 'agenda.index', 'match' => 'agenda.*', 'icon' => 'calendar-days', 'label' => __('Agenda'), 'badge' => $phasesToRenew ?: null, 'test' => 'nav-agenda'],
             ['route' => 'tasks.index', 'match' => 'tasks.*', 'icon' => 'check-circle', 'label' => __('Tasks'), 'badge' => $myTasks ?: null, 'test' => 'nav-tasks'],
-            ['route' => 'students.index', 'match' => ['students.*', 'programs.*', 'workouts.*', 'sessions.*'], 'icon' => 'users', 'label' => __('Students'), 'test' => 'nav-students'],
+            ['route' => 'clients.index', 'match' => ['clients.*', 'programs.*', 'workouts.*', 'sessions.*'], 'icon' => 'users', 'label' => __('Clients'), 'test' => 'nav-clients'],
         ],
         __('Training') => [
             ['route' => 'exercises.index', 'match' => 'exercises.*', 'icon' => 'bolt', 'label' => __('Exercises'), 'test' => 'nav-exercises'],
@@ -24,7 +24,7 @@
 
     $items = collect($navigation)->flatten(1)->keyBy('route');
     $account = ['teams.show', 'profile.edit'];
-    $tabs = ['dashboard', 'agenda.index', 'students.index', 'exercises.index'];
+    $tabs = ['dashboard', 'agenda.index', 'clients.index', 'exercises.index'];
     $inMore = $items->except($tabs)->contains(fn (array $item) => request()->routeIs($item['match']));
 @endphp
 

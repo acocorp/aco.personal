@@ -1,8 +1,8 @@
 <?php
 
-use App\Actions\ProfileTemplates\StudentTagName;
+use App\Actions\ProfileTemplates\ClientTagName;
 use App\Models\ProfileTemplate;
-use App\Models\Student;
+use App\Models\Client;
 use Flux\Flux;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -61,7 +61,7 @@ new #[Title('Profiles')] class extends Component {
             'tags' => ['nullable', 'string', 'max:600'],
         ]);
 
-        $tags = StudentTagName::parse($this->tags);
+        $tags = ClientTagName::parse($this->tags);
 
         $template
             ? $template->update(['name' => $this->name, 'tags' => $tags])
@@ -100,7 +100,7 @@ new #[Title('Profiles')] class extends Component {
     #[Computed]
     public function usage(): Collection
     {
-        return Student::query()
+        return Client::query()
             ->whereNotNull('profile_template_id')
             ->groupBy('profile_template_id')
             ->selectRaw('profile_template_id, count(*) as total')
@@ -108,13 +108,13 @@ new #[Title('Profiles')] class extends Component {
     }
 }; ?>
 
-<x-aco.page width="wide" :title="__('Profiles')" :description="__('Student profiles with the tags they bring. Applying one to a student copies its tags.')">
+<x-aco.page width="wide" :title="__('Profiles')" :description="__('Client profiles with the tags they bring. Applying one to a client copies its tags.')">
     <x-slot:actions>
         <flux:button variant="primary" icon="plus" size="sm" wire:click="create" data-test="new-profile-button">{{ __('New profile') }}</flux:button>
     </x-slot:actions>
 
     @if ($this->templates->isEmpty())
-        <x-aco.empty-state icon="tag" :title="__('No profiles yet.')" :description="__('A profile, like “Senior” or “Pregnant”, fills a student in with its tags at once.')">
+        <x-aco.empty-state icon="tag" :title="__('No profiles yet.')" :description="__('A profile, like “Senior” or “Pregnant”, fills a client in with its tags at once.')">
             <x-slot:actions>
                 <flux:button size="sm" variant="primary" icon="plus" wire:click="create">{{ __('New profile') }}</flux:button>
             </x-slot:actions>
@@ -123,7 +123,7 @@ new #[Title('Profiles')] class extends Component {
         <x-aco.rows>
             @foreach ($this->templates as $template)
                 @php
-                    $students = (int) ($this->usage[$template->id] ?? 0);
+                    $clients = (int) ($this->usage[$template->id] ?? 0);
                 @endphp
                 <x-aco.row :action="'edit('.$template->id.')'" wire:key="profile-{{ $template->id }}" data-test="profile-row">
                     <x-slot:leading>
@@ -132,7 +132,7 @@ new #[Title('Profiles')] class extends Component {
                     {{ $template->name }}
                     <x-slot:meta>
                         <span class="whitespace-normal">
-                            {{ trans_choice(':count student|:count students', $students) }}
+                            {{ trans_choice(':count client|:count clients', $clients) }}
                             · {{ $template->tags ? implode(', ', $template->tags) : __('No tags') }}
                         </span>
                     </x-slot:meta>
@@ -142,7 +142,7 @@ new #[Title('Profiles')] class extends Component {
                             icon="trash"
                             :label="__('Delete :name', ['name' => $template->name])"
                             wire:click="delete({{ $template->id }})"
-                            wire:aco-confirm="{{ __('Delete the profile :name? Students keep their tags.', ['name' => $template->name]) }}"
+                            wire:aco-confirm="{{ __('Delete the profile :name? Clients keep their tags.', ['name' => $template->name]) }}"
                             data-confirm-label="{{ __('Delete') }}"
                         />
                     </x-slot:trailing>

@@ -11,7 +11,7 @@
                 {{ $slot }}
             </main>
 
-            <p class="text-center text-xs text-ink-subtle">{{ __('Students and workouts for personal trainers.') }}</p>
+            <p class="text-center text-xs text-ink-subtle">{{ __('Clients and workouts for personal trainers.') }}</p>
         </div>
 
         @persist('toast')

@@ -7,12 +7,12 @@ use App\Actions\ProgramTemplates\Apply;
 use App\Actions\ProgramTemplates\Duplicate;
 use App\Data\WorkoutActivation;
 use App\Enums\DurationUnit;
-use App\Enums\StudentStatus;
+use App\Enums\ClientStatus;
 use App\Livewire\Concerns\ChoosesPhasePeriod;
 use App\Livewire\Concerns\ManagesTemplateDetails;
 use App\Livewire\Concerns\ManagesWorkoutForm;
 use App\Models\ProgramTemplate;
-use App\Models\Student;
+use App\Models\Client;
 use App\Models\Workout;
 use App\Models\WorkoutItem;
 use Flux\Flux;
@@ -29,9 +29,9 @@ new class extends Component {
     #[Locked]
     public ProgramTemplate $template;
 
-    public string $studentSearch = '';
+    public string $clientSearch = '';
 
-    public ?string $studentUlid = null;
+    public ?string $clientUlid = null;
 
     public function mount(ProgramTemplate $template): void
     {
@@ -159,16 +159,16 @@ new class extends Component {
     }
 
     /**
-     * @return Collection<int, Student>
+     * @return Collection<int, Client>
      */
     #[Computed]
-    public function students(): Collection
+    public function clients(): Collection
     {
-        $search = trim($this->studentSearch);
+        $search = trim($this->clientSearch);
 
-        return Student::query()
+        return Client::query()
             ->visibleTo(Auth::user())
-            ->where('status', StudentStatus::Active)
+            ->where('status', ClientStatus::Active)
             ->when($search !== '', fn ($query) => $query->whereLike('name', "%{$search}%"))
             ->orderBy('name')
             ->limit(8)
@@ -176,10 +176,10 @@ new class extends Component {
     }
 
     #[Computed]
-    public function student(): ?Student
+    public function client(): ?Client
     {
-        return $this->studentUlid
-            ? Student::query()->visibleTo(Auth::user())->where('ulid', $this->studentUlid)->first()
+        return $this->clientUlid
+            ? Client::query()->visibleTo(Auth::user())->where('ulid', $this->clientUlid)->first()
             : null;
     }
 
@@ -187,22 +187,22 @@ new class extends Component {
     {
         Gate::authorize('view', $this->template);
 
-        $this->reset('studentSearch', 'studentUlid');
+        $this->reset('clientSearch', 'clientUlid');
         $this->fillPeriod(now(), DurationUnit::Weeks, $this->template->duration_weeks);
         $this->resetValidation();
-        unset($this->student);
+        unset($this->client);
 
         Flux::modal('apply-template')->show();
     }
 
-    public function pickStudent(string $ulid): void
+    public function pickClient(string $ulid): void
     {
-        $this->studentUlid = $ulid;
-        unset($this->student);
+        $this->clientUlid = $ulid;
+        unset($this->client);
 
-        abort_if($this->student === null, 404);
+        abort_if($this->client === null, 404);
 
-        $this->startsOn = $this->student->nextPhaseStartsOn()->toDateString();
+        $this->startsOn = $this->client->nextPhaseStartsOn()->toDateString();
         unset($this->periodEnd);
     }
 
@@ -210,18 +210,18 @@ new class extends Component {
     {
         Gate::authorize('view', $this->template);
 
-        $this->validate(['studentUlid' => ['required', 'string']], ['studentUlid.required' => __('Pick a student.')]);
+        $this->validate(['clientUlid' => ['required', 'string']], ['clientUlid.required' => __('Pick a client.')]);
         $period = $this->validatedPeriod();
 
-        $student = $this->student;
-        abort_if($student === null, 404);
-        Gate::authorize('update', $student);
+        $client = $this->client;
+        abort_if($client === null, 404);
+        Gate::authorize('update', $client);
 
-        $program = $apply->handle($this->template, $student, $period['startsOn'], $period['endsOn'], Auth::user());
+        $program = $apply->handle($this->template, $client, $period['startsOn'], $period['endsOn'], Auth::user());
 
-        Flux::toast(variant: 'success', text: __('Phase created for :name from the schedule.', ['name' => $student->name]));
+        Flux::toast(variant: 'success', text: __('Phase created for :name from the schedule.', ['name' => $client->name]));
 
-        $this->redirectRoute('programs.show', ['student' => $student, 'program' => $program], navigate: true);
+        $this->redirectRoute('programs.show', ['client' => $client, 'program' => $program], navigate: true);
     }
 
     public function render()
@@ -233,8 +233,8 @@ new class extends Component {
 @php
     $canEdit = auth()->user()->can('update', $template);
     $emptyHint = __('Add one workout per training day, like A · Chest + Triceps and B · Back + Biceps. Open each one to add its exercises.');
-    $current = $this->student?->currentProgram();
-    $follow = $this->student?->phaseToFollow();
+    $current = $this->client?->currentProgram();
+    $follow = $this->client?->phaseToFollow();
 @endphp
 
 <x-aco.page width="wide" :title="$template->name">
@@ -253,7 +253,7 @@ new class extends Component {
     </x-slot:meta>
 
     <x-slot:actions>
-        <flux:button size="sm" variant="primary" icon="user-plus" wire:click="startApply" :disabled="$this->workouts->isEmpty()" data-test="template-apply">{{ __('Apply to student') }}</flux:button>
+        <flux:button size="sm" variant="primary" icon="user-plus" wire:click="startApply" :disabled="$this->workouts->isEmpty()" data-test="template-apply">{{ __('Apply to client') }}</flux:button>
         <livewire:pages::templates.share-link :template="$template" wire:key="share-template" />
         <flux:dropdown align="end">
             <flux:button size="sm" icon="ellipsis-horizontal" :aria-label="__('More actions')" />
@@ -398,35 +398,35 @@ new class extends Component {
         </form>
     </x-aco.dialog>
 
-    <x-aco.dialog name="apply-template" :title="__('Apply schedule')" :description="__('Creates a new phase for the student with a copy of these workouts. Later changes to the phase or the schedule do not affect each other.')">
+    <x-aco.dialog name="apply-template" :title="__('Apply schedule')" :description="__('Creates a new phase for the client with a copy of these workouts. Later changes to the phase or the schedule do not affect each other.')">
         <form wire:submit="apply" class="space-y-5" data-test="apply-form">
-            @if ($this->student)
+            @if ($this->client)
                 <div class="flex items-center justify-between gap-3 rounded-lg bg-surface-2 px-3 py-2.5">
                     <div class="min-w-0">
-                        <div class="eyebrow">{{ __('Student') }}</div>
-                        <div class="truncate text-sm font-medium text-ink" data-test="apply-student">{{ $this->student->name }}</div>
+                        <div class="eyebrow">{{ __('Client') }}</div>
+                        <div class="truncate text-sm font-medium text-ink" data-test="apply-client">{{ $this->client->name }}</div>
                         @if ($current)
                             <p class="text-xs text-ink-subtle">{{ __('Current phase :name until :date.', ['name' => $current->name, 'date' => $current->ends_on->format('d/m/Y')]) }}</p>
                         @endif
                     </div>
-                    <flux:button size="sm" variant="ghost" wire:click="$set('studentUlid', null)">{{ __('Change') }}</flux:button>
+                    <flux:button size="sm" variant="ghost" wire:click="$set('clientUlid', null)">{{ __('Change') }}</flux:button>
                 </div>
 
                 @include('pages.programs.period-fields', ['startsHint' => $follow && $follow->isNot($current) ? __('The phase :name runs until :date.', ['name' => $follow->name, 'date' => $follow->ends_on->format('d/m/Y')]) : null])
             @else
                 <div class="space-y-2">
-                    <x-aco.search wire:model.live.debounce.250ms="studentSearch" size="sm" :placeholder="__('Search student')" data-test="apply-student-search" />
+                    <x-aco.search wire:model.live.debounce.250ms="clientSearch" size="sm" :placeholder="__('Search client')" data-test="apply-client-search" />
 
-                    @if ($this->students->isEmpty())
-                        <p class="px-1 py-3 text-sm text-ink-subtle">{{ __('No active student found.') }}</p>
+                    @if ($this->clients->isEmpty())
+                        <p class="px-1 py-3 text-sm text-ink-subtle">{{ __('No active client found.') }}</p>
                     @else
                         <x-aco.rows flush class="-mx-2">
-                            @foreach ($this->students as $option)
-                                <x-aco.row dense :action="'pickStudent(\''.$option->ulid.'\')'" wire:key="apply-student-{{ $option->ulid }}" data-test="apply-student-option">{{ $option->name }}</x-aco.row>
+                            @foreach ($this->clients as $option)
+                                <x-aco.row dense :action="'pickClient(\''.$option->ulid.'\')'" wire:key="apply-client-{{ $option->ulid }}" data-test="apply-client-option">{{ $option->name }}</x-aco.row>
                             @endforeach
                         </x-aco.rows>
                     @endif
-                    <flux:error name="studentUlid" />
+                    <flux:error name="clientUlid" />
                 </div>
             @endif
 
@@ -434,7 +434,7 @@ new class extends Component {
                 <flux:modal.close>
                     <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
                 </flux:modal.close>
-                <flux:button variant="primary" type="submit" :disabled="! $this->student" data-test="apply-confirm">{{ __('Create phase') }}</flux:button>
+                <flux:button variant="primary" type="submit" :disabled="! $this->client" data-test="apply-confirm">{{ __('Create phase') }}</flux:button>
             </x-aco.form-actions>
         </form>
     </x-aco.dialog>

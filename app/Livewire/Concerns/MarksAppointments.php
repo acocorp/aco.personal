@@ -15,7 +15,7 @@ trait MarksAppointments
         $new = AppointmentStatus::tryFrom($status);
         abort_if($new === null, 422);
 
-        $appointment = Appointment::visibleTo(Auth::user())->with('student')->where('ulid', $ulid)->firstOrFail();
+        $appointment = Appointment::visibleTo(Auth::user())->with('client')->where('ulid', $ulid)->firstOrFail();
         Gate::authorize('update', $appointment);
 
         $appointment->update(['status' => $new]);
@@ -27,7 +27,7 @@ trait MarksAppointments
 
     protected function announceMark(Appointment $appointment): void
     {
-        Flux::toast(text: __(':name: :status.', ['name' => $appointment->student?->name, 'status' => $appointment->status->label()]));
+        Flux::toast(text: __(':name: :status.', ['name' => $appointment->client?->name, 'status' => $appointment->status->label()]));
     }
 
     protected function marked(): void {}

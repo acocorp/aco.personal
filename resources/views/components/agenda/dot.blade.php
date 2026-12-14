@@ -6,6 +6,6 @@
         App\Enums\AgendaLayer::Sessions => 'bg-ink',
         App\Enums\AgendaLayer::PhaseStarts => 'ring-2 ring-inset ring-ink',
         App\Enums\AgendaLayer::PhaseEnds => $attention ? 'bg-danger' : 'bg-warning',
-        App\Enums\AgendaLayer::NewStudents => 'bg-ink-subtle',
+        App\Enums\AgendaLayer::NewClients => 'bg-ink-subtle',
     },
 ]) }}></span>

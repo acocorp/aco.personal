@@ -1,4 +1,4 @@
-@props(['workouts', 'student', 'program', 'done' => []])
+@props(['workouts', 'client', 'program', 'done' => []])
 
 @php
     $free = $workouts->filter(fn ($workout) => $workout->weekdays->isEmpty());
@@ -9,7 +9,7 @@
         @foreach (App\Enums\Weekday::cases() as $day)
             @foreach ($workouts->filter(fn ($workout) => $workout->plannedOn($day)) as $workout)
                 <li wire:key="week-phone-{{ $day->value }}-{{ $workout->id }}">
-                    <a href="{{ route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout]) }}" wire:navigate class="flex items-center gap-3 px-2.5 py-2 text-sm transition-colors hover:bg-hover focus-ring">
+                    <a href="{{ route('workouts.show', ['client' => $client, 'program' => $program, 'workout' => $workout]) }}" wire:navigate class="flex items-center gap-3 px-2.5 py-2 text-sm transition-colors hover:bg-hover focus-ring">
                         <span @class(['w-9 text-2xs font-medium uppercase', 'text-ink' => now()->dayOfWeekIso === $day->value, 'text-ink-subtle' => now()->dayOfWeekIso !== $day->value])>{{ $day->short() }}</span>
                         <span class="min-w-0 flex-1 truncate font-medium text-ink">{{ $workout->title() }}</span>
                         @if (in_array($workout->id, $done, true))
@@ -34,7 +34,7 @@
                 <div class="mt-1 space-y-1">
                     @foreach ($planned as $workout)
                         <a
-                            href="{{ route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout]) }}"
+                            href="{{ route('workouts.show', ['client' => $client, 'program' => $program, 'workout' => $workout]) }}"
                             wire:navigate
                             wire:key="week-{{ $day->value }}-{{ $workout->id }}"
                             title="{{ $workout->title() }} · {{ trans_choice(':count exercise|:count exercises', $workout->items_count) }}"
@@ -56,7 +56,7 @@
         <div class="flex flex-wrap items-center gap-1.5 text-xs text-ink-subtle">
             <span>{{ __('Any day') }}:</span>
             @foreach ($free as $workout)
-                <a href="{{ route('workouts.show', ['student' => $student, 'program' => $program, 'workout' => $workout]) }}" wire:navigate wire:key="week-free-{{ $workout->id }}" class="inline-flex items-center gap-1 rounded bg-ink/8 px-1.5 py-0.5 font-medium text-ink hover:bg-ink/15 focus-ring">
+                <a href="{{ route('workouts.show', ['client' => $client, 'program' => $program, 'workout' => $workout]) }}" wire:navigate wire:key="week-free-{{ $workout->id }}" class="inline-flex items-center gap-1 rounded bg-ink/8 px-1.5 py-0.5 font-medium text-ink hover:bg-ink/15 focus-ring">
                     {{ $workout->title() }}
                     @if (in_array($workout->id, $done, true))
                         <flux:icon.check variant="micro" class="size-3 text-success" />

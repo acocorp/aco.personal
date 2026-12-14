@@ -5,7 +5,7 @@
         App\Enums\AgendaLayer::Sessions => $event->startsAt->format('H:i').' '.$event->title,
         App\Enums\AgendaLayer::PhaseStarts => __('Starts: :name', ['name' => $event->title]),
         App\Enums\AgendaLayer::PhaseEnds => __('Ends: :name', ['name' => $event->title]),
-        App\Enums\AgendaLayer::NewStudents => __('Joined: :name', ['name' => $event->title]),
+        App\Enums\AgendaLayer::NewClients => __('Joined: :name', ['name' => $event->title]),
     };
     $base = 'relative flex w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-start text-xs leading-5 text-ink-muted transition-colors focus-ring';
 @endphp
@@ -25,7 +25,7 @@
     </button>
 @else
     <a
-        href="{{ $event->program ? route('programs.show', ['student' => $event->student, 'program' => $event->program]) : route('students.show', $event->student) }}"
+        href="{{ $event->program ? route('programs.show', ['client' => $event->client, 'program' => $event->program]) : route('clients.show', $event->client) }}"
         wire:navigate
         title="{{ $event->program ? $event->program->name.' · '.$event->title : $text }}"
         {{ $attributes->class([

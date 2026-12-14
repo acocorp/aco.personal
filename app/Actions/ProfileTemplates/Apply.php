@@ -2,24 +2,24 @@
 
 namespace App\Actions\ProfileTemplates;
 
+use App\Models\Client;
 use App\Models\ProfileTemplate;
-use App\Models\Student;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class Apply
 {
-    public function handle(Student $student, ProfileTemplate $template): void
+    public function handle(Client $client, ProfileTemplate $template): void
     {
-        if ($template->team_id !== $student->team_id) {
+        if ($template->team_id !== $client->team_id) {
             throw new InvalidArgumentException('Profile template belongs to another team.');
         }
 
-        DB::transaction(function () use ($student, $template) {
-            $student->update(['profile_template_id' => $template->id]);
+        DB::transaction(function () use ($client, $template) {
+            $client->update(['profile_template_id' => $template->id]);
 
             foreach ($template->tags as $tag) {
-                $student->tags()->firstOrCreate(['name' => StudentTagName::normalize($tag)]);
+                $client->tags()->firstOrCreate(['name' => ClientTagName::normalize($tag)]);
             }
         });
     }

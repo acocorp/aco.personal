@@ -11,7 +11,7 @@ use App\Actions\Tasks\Save;
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Enums\TeamRole;
-use App\Models\Student;
+use App\Models\Client;
 use App\Models\Task;
 use App\Models\TaskAttachment;
 use App\Models\User;
@@ -30,7 +30,7 @@ beforeEach(function () {
     Storage::fake(TaskAttachment::DISK);
     $this->travelTo(Carbon::parse('2026-10-15 09:00'));
     $this->actingAs($this->owner = User::factory()->create(['name' => 'Ana Personal']));
-    $this->student = Student::factory()->assignedTo($this->owner)->create(['name' => 'João Silva']);
+    $this->client = Client::factory()->assignedTo($this->owner)->create(['name' => 'João Silva']);
 });
 
 /**
@@ -56,9 +56,9 @@ function taskTeammate(User $owner): User
 }
 
 describe('saving', function () {
-    it('creates a task at the end of its column, and a workout brings its phase and student', function () {
+    it('creates a task at the end of its column, and a workout brings its phase and client', function () {
         $first = saveTask();
-        $program = app(Create::class)->handle($this->student, ['name' => 'Hipertrofia', 'startsOn' => '2026-10-01', 'validity' => 'days', 'days' => 30]);
+        $program = app(Create::class)->handle($this->client, ['name' => 'Hipertrofia', 'startsOn' => '2026-10-01', 'validity' => 'days', 'days' => 30]);
         $workout = app(AddWorkout::class)->handle($program, 'Superiores');
 
         $second = saveTask(['title' => 'Revisar o treino', 'workoutId' => $workout->id, 'assigneeId' => $this->owner->id, 'dueOn' => '2026-10-20']);
@@ -67,15 +67,15 @@ describe('saving', function () {
             ->and($second->position)->toBe(2)
             ->and($second->status)->toBe(TaskStatus::Todo)
             ->and($second->created_by)->toBe($this->owner->id)
-            ->and($second->only(['student_id', 'program_id', 'workout_id']))->toBe(['student_id' => $this->student->id, 'program_id' => $program->id, 'workout_id' => $workout->id])
-            ->and(Task::query()->about($this->student)->pluck('id')->all())->toBe([$second->id]);
+            ->and($second->only(['client_id', 'program_id', 'workout_id']))->toBe(['client_id' => $this->client->id, 'program_id' => $program->id, 'workout_id' => $workout->id])
+            ->and(Task::query()->about($this->client)->pluck('id')->all())->toBe([$second->id]);
     });
 
     it('refuses links and assignees from outside the team', function () {
         $stranger = User::factory()->create();
-        $foreign = Student::factory()->assignedTo($stranger)->create();
+        $foreign = Client::factory()->assignedTo($stranger)->create();
 
-        expect(fn () => saveTask(['studentId' => $foreign->id]))->toThrow(ValidationException::class)
+        expect(fn () => saveTask(['clientId' => $foreign->id]))->toThrow(ValidationException::class)
             ->and(fn () => saveTask(['assigneeId' => $stranger->id]))->toThrow(ValidationException::class)
             ->and(Task::count())->toBe(0);
     });

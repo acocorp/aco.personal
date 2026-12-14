@@ -2,8 +2,8 @@
 
 namespace App\Actions\Exercises;
 
+use App\Models\Client;
 use App\Models\SessionItemLog;
-use App\Models\Student;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -16,7 +16,7 @@ class SummarizeUsage
     {
         return SessionItemLog::query()
             ->join('workout_sessions', 'workout_sessions.id', '=', 'session_item_logs.workout_session_id')
-            ->whereIn('workout_sessions.student_id', Student::query()->select('id'))
+            ->whereIn('workout_sessions.client_id', Client::query()->select('id'))
             ->where('session_item_logs.done', true)
             ->groupBy('session_item_logs.exercise_key')
             ->selectRaw('session_item_logs.exercise_key, count(*) as uses, max(workout_sessions.performed_on) as last_on')

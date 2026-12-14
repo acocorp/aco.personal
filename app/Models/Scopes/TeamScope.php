@@ -2,7 +2,7 @@
 
 namespace App\Models\Scopes;
 
-use App\Models\Student;
+use App\Models\Client;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
@@ -23,10 +23,10 @@ class TeamScope implements Scope
             return;
         }
 
-        $student = Auth::guard('student')->user();
+        $client = Auth::guard('client')->user();
 
-        if ($student instanceof Student) {
-            $builder->where($model->qualifyColumn('team_id'), $student->team_id);
+        if ($client instanceof Client) {
+            $builder->where($model->qualifyColumn('team_id'), $client->team_id);
 
             return;
         }

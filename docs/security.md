@@ -5,7 +5,7 @@ O aço.personal guarda dados de saúde de alunos. As regras abaixo explicam por 
 ## Escopo de time
 
 - `TeamScope` é a fronteira entre times e falha fechado: uma request HTTP sem usuário autenticado não vê nada. Comandos e jobs não têm escopo e filtram por time explicitamente. Os testes se comportam como HTTP, para o caminho fechado continuar coberto.
-- O escopo só é levantado em três lugares: `ShareLink` (o token é a credencial), `SharedLinkController` (só o que o link ativo aponta) e `StudentUserProvider` (login do aluno).
+- O escopo só é levantado em três lugares: `ShareLink` (o token é a credencial), `SharedLinkController` (só o que o link ativo aponta) e `ClientUserProvider` (login do aluno).
 - Fases não têm `team_id` e dependem do escopo do aluno.
 
 ## Links compartilhados
@@ -20,8 +20,8 @@ O aço.personal guarda dados de saúde de alunos. As regras abaixo explicam por 
 
 - Anexos de tarefa podem ter exames e laudos: ficam criptografados no disco privado e só saem pela rota de download, que checa a policy da tarefa, sempre como download (nunca abertos no navegador) e sem cache (`TaskAttachment`, `TaskAttachmentController`).
 - `TaskAttachment::MAX_KB` acompanha o limite de 10 MB por request do nginx. As extensões aceitas são imagens, PDFs e documentos de escritório, nada que um navegador execute.
-- Ficam fora do histórico (activity log): objetivo e notas do aluno, e a descrição da tarefa, que também é criptografada (`Student`, `Task`).
-- O termo de saúde é aceito pelo aluno, ou pelo responsável abaixo de `Student::ADULT_AGE`. Ao mudar qualquer texto de consentimento (o diálogo do personal ou o do cadastro), suba `Students\RecordHealthConsent::TERMS_VERSION`, para cada registro dizer qual texto foi aceito.
+- Ficam fora do histórico (activity log): objetivo e notas do aluno, e a descrição da tarefa, que também é criptografada (`Client`, `Task`).
+- O termo de saúde é aceito pelo aluno, ou pelo responsável abaixo de `Client::ADULT_AGE`. Ao mudar qualquer texto de consentimento (o diálogo do personal ou o do cadastro), suba `Clients\RecordHealthConsent::TERMS_VERSION`, para cada registro dizer qual texto foi aceito.
 - Revogar o termo impede registrar dado de saúde novo; o que já existe fica para o personal revisar e remover.
 - Questão em aberto: se a revogação obriga a apagar os dados já registrados é uma decisão jurídica ainda não tomada.
 - No cadastro pelo link do aluno, a autorização tem passo próprio, antes da pergunta de saúde, e é registrada como dada pelo aluno, mesmo que o personal já tenha confirmado ao cadastrá-lo.
@@ -32,8 +32,8 @@ O aço.personal guarda dados de saúde de alunos. As regras abaixo explicam por 
 
 ## Link do aluno
 
-- O personal cadastra o aluno, com um telefone ou um e-mail, e manda o link dele: `/aluno/acesso/{ulid}/{token}`. O token é o da troca de senha do Laravel (broker `students`): aleatório, guardado só como hash, de uso único, vence em 7 dias, e um link novo cancela o anterior. Não existe link de cadastro aberto, então ninguém cria aluno sem o personal.
-- Sem senha, o link abre o cadastro em passos; com senha, só a troca de senha. Concluir o cadastro consome o token e trava a linha do aluno (`Students\Onboard`), então o mesmo link aberto em duas abas só vale numa.
+- O personal cadastra o aluno, com um telefone ou um e-mail, e manda o link dele: `/aluno/acesso/{ulid}/{token}`. O token é o da troca de senha do Laravel (broker `clients`): aleatório, guardado só como hash, de uso único, vence em 7 dias, e um link novo cancela o anterior. Não existe link de cadastro aberto, então ninguém cria aluno sem o personal.
+- Sem senha, o link abre o cadastro em passos; com senha, só a troca de senha. Concluir o cadastro consome o token e trava a linha do aluno (`Clients\Onboard`), então o mesmo link aberto em duas abas só vale numa.
 - O aluno entra com o WhatsApp, o telefone ou o e-mail, e a senha (`FindByLogin`). Um mesmo contato pode abrir mais de um aluno (personais diferentes), e o login oferece a escolha de perfil.
 
 ## Abuso e IP do cliente

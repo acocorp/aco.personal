@@ -5,8 +5,8 @@ namespace App\Actions\Tasks;
 use App\Enums\DurationUnit;
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
+use App\Models\Client;
 use App\Models\Program;
-use App\Models\Student;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workout;
@@ -18,11 +18,11 @@ class Save
     public function __construct(private ChangeStatus $changeStatus) {}
 
     /**
-     * @param  array{title: string, description: string, status?: string|null, priority: int|string, assigneeId?: int|null, dueOn?: string|null, recurrenceUnit?: string|null, recurrenceEvery?: int|null, studentId?: int|null, programId?: int|null, workoutId?: int|null}  $data
+     * @param  array{title: string, description: string, status?: string|null, priority: int|string, assigneeId?: int|null, dueOn?: string|null, recurrenceUnit?: string|null, recurrenceEvery?: int|null, clientId?: int|null, programId?: int|null, workoutId?: int|null}  $data
      */
     public function handle(User $actor, array $data, ?Task $task = null): Task
     {
-        [$studentId, $programId, $workoutId] = $this->links($data);
+        [$clientId, $programId, $workoutId] = $this->links($data);
         $assigneeId = $this->assignee($actor, $data['assigneeId'] ?? null);
         $unit = DurationUnit::tryFrom((string) ($data['recurrenceUnit'] ?? ''));
         $every = $unit ? max(1, (int) ($data['recurrenceEvery'] ?? 1)) : null;
@@ -36,7 +36,7 @@ class Save
             'due_on' => ($data['dueOn'] ?? null) ?: null,
             'recurrence_unit' => $unit,
             'recurrence_every' => $every,
-            'student_id' => $studentId,
+            'client_id' => $clientId,
             'program_id' => $programId,
             'workout_id' => $workoutId,
         ];
@@ -71,22 +71,22 @@ class Save
         $ids = array_map(fn ($id) => $id === null || $id === '' ? null : (int) $id, [
             'workout' => $data['workoutId'] ?? null,
             'program' => $data['programId'] ?? null,
-            'student' => $data['studentId'] ?? null,
+            'client' => $data['clientId'] ?? null,
         ]);
 
         $workout = $ids['workout'] ? Workout::query()->whereKey($ids['workout'])->whereHas('program')->first() : null;
         $program = $workout->program ?? ($ids['program'] ? Program::query()->whereKey($ids['program'])->first() : null);
-        $student = $program->student ?? ($ids['student'] ? Student::query()->whereKey($ids['student'])->first() : null);
+        $client = $program->client ?? ($ids['client'] ? Client::query()->whereKey($ids['client'])->first() : null);
 
         $mismatch = ($ids['workout'] && $workout === null)
             || ($ids['program'] && $program?->id !== $ids['program'])
-            || ($ids['student'] && $student?->id !== $ids['student']);
+            || ($ids['client'] && $client?->id !== $ids['client']);
 
         if ($mismatch) {
-            throw ValidationException::withMessages(['studentId' => __('Pick a student, phase or workout of your team.')]);
+            throw ValidationException::withMessages(['clientId' => __('Pick a client, phase or workout of your team.')]);
         }
 
-        return [$student?->id, $program?->id, $workout?->id];
+        return [$client?->id, $program?->id, $workout?->id];
     }
 
     private function assignee(User $actor, mixed $id): ?int

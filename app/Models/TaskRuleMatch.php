@@ -10,10 +10,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $task_rule_id
  * @property string $subject_key
- * @property int|null $student_id
+ * @property int|null $client_id
  * @property int|null $task_id
  */
-#[Fillable(['subject_key', 'student_id', 'task_id'])]
+#[Fillable(['subject_key', 'client_id', 'task_id'])]
 class TaskRuleMatch extends Model
 {
     /**

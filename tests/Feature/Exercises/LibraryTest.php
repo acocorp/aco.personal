@@ -4,8 +4,8 @@ use App\Actions\Programs\AddWorkout;
 use App\Actions\Programs\Create;
 use App\Enums\TeamRole;
 use App\Enums\Weekday;
+use App\Models\Client;
 use App\Models\ExerciseFavorite;
-use App\Models\Student;
 use App\Models\User;
 use App\Services\ExerciseCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,9 +18,9 @@ beforeEach(function () {
     $this->actingAs($this->owner = User::factory()->create());
 });
 
-function libraryWorkout(Student $student, string $name = 'Pernas')
+function libraryWorkout(Client $client, string $name = 'Pernas')
 {
-    $program = app(Create::class)->handle($student, ['name' => 'Hipertrofia', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
+    $program = app(Create::class)->handle($client, ['name' => 'Hipertrofia', 'startsOn' => now()->toDateString(), 'validity' => 'days', 'days' => 30]);
 
     return app(AddWorkout::class)->handle($program, $name, [Weekday::Monday]);
 }
@@ -89,14 +89,14 @@ describe('adding to a workout', function () {
             ->assertSet('selected', []);
     });
 
-    it('adds the picked exercises to a workout of the student', function () {
-        $student = Student::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
-        $workout = libraryWorkout($student);
+    it('adds the picked exercises to a workout of the client', function () {
+        $client = Client::factory()->assignedTo($this->owner)->create(['name' => 'Maria']);
+        $workout = libraryWorkout($client);
 
         Livewire::test('add-to-workout')
             ->dispatch('add-to-workout', keys: ['api:leg-extensions', 'api:barbell-squat', 'api:nope'])
             ->assertSee('Maria')
-            ->call('pickStudent', $student->ulid)
+            ->call('pickClient', $client->ulid)
             ->assertSet('workoutId', $workout->id)
             ->call('add')
             ->assertHasNoErrors()
@@ -106,14 +106,14 @@ describe('adding to a workout', function () {
         expect($workout->items()->pluck('exercise_key')->all())->toBe(['api:leg-extensions', 'api:barbell-squat']);
     });
 
-    it('asks before adding exercises the student must avoid', function () {
-        $student = Student::factory()->assignedTo($this->owner)->create();
-        $student->restrictions()->create(['target_type' => 'muscle', 'target_slug' => 'lombar', 'target_name' => 'Lombar', 'severity' => 'avoid']);
-        $workout = libraryWorkout($student);
+    it('asks before adding exercises the client must avoid', function () {
+        $client = Client::factory()->assignedTo($this->owner)->create();
+        $client->restrictions()->create(['target_type' => 'muscle', 'target_slug' => 'lombar', 'target_name' => 'Lombar', 'severity' => 'avoid']);
+        $workout = libraryWorkout($client);
 
         $drawer = Livewire::test('add-to-workout')
             ->dispatch('add-to-workout', keys: ['api:stiff-legged-deadlift'])
-            ->call('pickStudent', $student->ulid)
+            ->call('pickClient', $client->ulid)
             ->assertSee('Lombar')
             ->call('add')
             ->assertHasErrors(['acceptAvoid']);
@@ -125,9 +125,9 @@ describe('adding to a workout', function () {
         expect($workout->items()->count())->toBe(1);
     });
 
-    it('needs a workout, and never reaches a student of another personal', function () {
-        $student = Student::factory()->assignedTo($this->owner)->create();
-        libraryWorkout($student);
+    it('needs a workout, and never reaches a client of another personal', function () {
+        $client = Client::factory()->assignedTo($this->owner)->create();
+        libraryWorkout($client);
 
         Livewire::test('add-to-workout')
             ->dispatch('add-to-workout', keys: ['api:leg-extensions'])
@@ -141,17 +141,17 @@ describe('adding to a workout', function () {
 
         Livewire::test('add-to-workout')
             ->dispatch('add-to-workout', keys: ['api:leg-extensions'])
-            ->assertDontSee($student->name)
-            ->call('pickStudent', $student->ulid)
+            ->assertDontSee($client->name)
+            ->call('pickClient', $client->ulid)
             ->assertNotFound();
     });
 });
 
 describe('workout builder exercise picker', function () {
     it('browses a muscle group without typing and hands the pick to the builder', function () {
-        $workout = libraryWorkout(Student::factory()->assignedTo($this->owner)->create());
+        $workout = libraryWorkout(Client::factory()->assignedTo($this->owner)->create());
 
-        Livewire::test('exercise-picker', ['studentUlid' => $workout->program->student->ulid])
+        Livewire::test('exercise-picker', ['clientUlid' => $workout->program->client->ulid])
             ->assertDontSee('Puxar para baixo')
             ->call('open')
             ->set('group', 'costas')
@@ -163,7 +163,7 @@ describe('workout builder exercise picker', function () {
             ->assertSet('search', 'extens')
             ->assertDispatched('exercise-picked', key: 'api:leg-extensions');
 
-        Livewire::test('pages::workouts.show', ['student' => $workout->program->student, 'program' => $workout->program, 'workout' => $workout])
+        Livewire::test('pages::workouts.show', ['client' => $workout->program->client, 'program' => $workout->program, 'workout' => $workout])
             ->dispatch('exercise-picked', key: 'api:leg-extensions');
 
         expect($workout->items()->pluck('exercise_key')->all())->toBe(['api:leg-extensions']);

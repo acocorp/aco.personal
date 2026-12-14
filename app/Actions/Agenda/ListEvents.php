@@ -5,8 +5,8 @@ namespace App\Actions\Agenda;
 use App\Data\AgendaEvent;
 use App\Enums\AgendaLayer;
 use App\Models\Appointment;
+use App\Models\Client;
 use App\Models\Program;
-use App\Models\Student;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Closure;
@@ -24,21 +24,21 @@ class ListEvents
         $from = $from->copy()->startOfDay();
         $to = $to->copy()->endOfDay();
 
-        $visibleStudents = fn (Builder $student) => $this->visibleStudents($student, $user, $trainerId);
+        $visibleClients = fn (Builder $client) => $this->visibleClients($client, $user, $trainerId);
 
         return collect()
             ->concat(in_array(AgendaLayer::Sessions, $layers, true) ? $this->sessions($user, $from, $to, $trainerId) : [])
-            ->concat($this->phases($visibleStudents, $from, $to, $layers))
-            ->concat(in_array(AgendaLayer::NewStudents, $layers, true) ? $this->newStudents($visibleStudents, $from, $to) : [])
+            ->concat($this->phases($visibleClients, $from, $to, $layers))
+            ->concat(in_array(AgendaLayer::NewClients, $layers, true) ? $this->newClients($visibleClients, $from, $to) : [])
             ->sort(fn (AgendaEvent $a, AgendaEvent $b) => [$a->day, $a->isTimed(), $a->startsAt, $a->title] <=> [$b->day, $b->isTimed(), $b->startsAt, $b->title])
             ->values();
     }
 
     /**
-     * @param  Builder<Student>  $query
-     * @return Builder<Student>
+     * @param  Builder<Client>  $query
+     * @return Builder<Client>
      */
-    private function visibleStudents(Builder $query, User $user, ?int $trainerId): Builder
+    private function visibleClients(Builder $query, User $user, ?int $trainerId): Builder
     {
         return $query->visibleTo($user)->when($trainerId, fn (Builder $query) => $query->where('responsible_id', $trainerId));
     }
@@ -50,7 +50,7 @@ class ListEvents
     {
         return Appointment::query()
             ->visibleTo($user)
-            ->with(['student', 'trainer:id,name'])
+            ->with(['client', 'trainer:id,name'])
             ->when($trainerId, fn (Builder $query) => $query->where('trainer_id', $trainerId))
             ->whereBetween('starts_at', [$from, $to])
             ->get()
@@ -58,7 +58,7 @@ class ListEvents
                 layer: AgendaLayer::Sessions,
                 key: 'appointment-'.$appointment->ulid,
                 day: $appointment->starts_at->copy()->startOfDay(),
-                title: (string) $appointment->student?->name,
+                title: (string) $appointment->client?->name,
                 startsAt: $appointment->starts_at,
                 endsAt: $appointment->ends_at,
                 appointment: $appointment,
@@ -66,11 +66,11 @@ class ListEvents
     }
 
     /**
-     * @param  Closure(Builder<Student>): Builder<Student>  $visibleStudents
+     * @param  Closure(Builder<Client>): Builder<Client>  $visibleClients
      * @param  list<AgendaLayer>  $layers
      * @return Collection<int, AgendaEvent>
      */
-    private function phases(Closure $visibleStudents, CarbonInterface $from, CarbonInterface $to, array $layers): Collection
+    private function phases(Closure $visibleClients, CarbonInterface $from, CarbonInterface $to, array $layers): Collection
     {
         $starts = in_array(AgendaLayer::PhaseStarts, $layers, true);
         $ends = in_array(AgendaLayer::PhaseEnds, $layers, true);
@@ -82,8 +82,8 @@ class ListEvents
         $range = [$from->toDateString(), $to->toDateString()];
 
         $programs = Program::query()
-            ->whereHas('student', $visibleStudents)
-            ->with('student.team')
+            ->whereHas('client', $visibleClients)
+            ->with('client.team')
             ->where(function (Builder $query) use ($starts, $ends, $range) {
                 $query->when($starts, fn (Builder $query) => $query->orWhereBetween('starts_on', $range))
                     ->when($ends, fn (Builder $query) => $query->orWhereBetween('ends_on', $range));
@@ -100,9 +100,9 @@ class ListEvents
                     layer: AgendaLayer::PhaseStarts,
                     key: 'phase-start-'.$program->ulid,
                     day: $program->starts_on,
-                    title: (string) $program->student?->name,
+                    title: (string) $program->client?->name,
                     program: $program,
-                    student: $program->student,
+                    client: $program->client,
                 );
             }
 
@@ -111,9 +111,9 @@ class ListEvents
                     layer: AgendaLayer::PhaseEnds,
                     key: 'phase-end-'.$program->ulid,
                     day: $program->ends_on,
-                    title: (string) $program->student?->name,
+                    title: (string) $program->client?->name,
                     program: $program,
-                    student: $program->student,
+                    client: $program->client,
                     attention: $toRenew->has($program->id),
                 );
             }
@@ -123,20 +123,20 @@ class ListEvents
     }
 
     /**
-     * @param  Closure(Builder<Student>): Builder<Student>  $visibleStudents
+     * @param  Closure(Builder<Client>): Builder<Client>  $visibleClients
      * @return Collection<int, AgendaEvent>
      */
-    private function newStudents(Closure $visibleStudents, CarbonInterface $from, CarbonInterface $to): Collection
+    private function newClients(Closure $visibleClients, CarbonInterface $from, CarbonInterface $to): Collection
     {
-        return $visibleStudents(Student::query())
+        return $visibleClients(Client::query())
             ->whereBetween('created_at', [$from, $to])
             ->get(['id', 'ulid', 'name', 'created_at'])
-            ->map(fn (Student $student) => new AgendaEvent(
-                layer: AgendaLayer::NewStudents,
-                key: 'student-'.$student->ulid,
-                day: $student->created_at->copy()->startOfDay(),
-                title: $student->name,
-                student: $student,
+            ->map(fn (Client $client) => new AgendaEvent(
+                layer: AgendaLayer::NewClients,
+                key: 'client-'.$client->ulid,
+                day: $client->created_at->copy()->startOfDay(),
+                title: $client->name,
+                client: $client,
             ));
     }
 }

@@ -21,18 +21,18 @@ trait InteractsWithTrainers
     }
 
     #[Computed]
-    public function managesStudents(): bool
+    public function managesClients(): bool
     {
         $user = Auth::user();
         $team = $user?->currentTeam;
 
-        return $team !== null && $user->hasTeamPermission($team, TeamPermission::ManageStudents);
+        return $team !== null && $user->hasTeamPermission($team, TeamPermission::ManageClients);
     }
 
     #[Computed]
     public function choosesResponsible(): bool
     {
-        return $this->managesStudents && $this->trainers->count() > 1;
+        return $this->managesClients && $this->trainers->count() > 1;
     }
 
     /**

@@ -7,7 +7,7 @@ use App\Enums\TaskAssignTo;
 use App\Enums\TaskStatus;
 use App\Enums\TeamRole;
 use App\Models\Appointment;
-use App\Models\Student;
+use App\Models\Client;
 use App\Models\Task;
 use App\Models\TaskRule;
 use App\Models\Team;
@@ -80,38 +80,38 @@ class MemberTest extends TestCase
 
     public function test_owner_sees_each_members_workload(): void
     {
-        Student::factory()->assignedTo($this->member)->count(2)->create();
-        Student::factory()->assignedTo($this->member)->create(['status' => 'inactive']);
+        Client::factory()->assignedTo($this->member)->count(2)->create();
+        Client::factory()->assignedTo($this->member)->create(['status' => 'inactive']);
         Task::factory()->create(['team_id' => $this->team->id, 'assignee_id' => $this->member->id]);
 
         $this->actingAs($this->owner);
 
         $workload = Livewire::test('pages::teams.show')
-            ->assertSee('2 students')
+            ->assertSee('2 clients')
             ->assertSee('1 open task')
             ->instance()
             ->workload;
 
-        $this->assertSame(['students' => 2, 'sessions' => 0, 'tasks' => 1], $workload[$this->member->id]);
+        $this->assertSame(['clients' => 2, 'sessions' => 0, 'tasks' => 1], $workload[$this->member->id]);
     }
 
     public function test_everyone_but_the_owner_sees_the_roster_without_workload(): void
     {
-        Student::factory()->assignedTo($this->member)->create(['name' => 'Aluno do Caio']);
+        Client::factory()->assignedTo($this->member)->create(['name' => 'Aluno do Caio']);
 
         $this->actingAs($this->admin);
 
         Livewire::test('pages::teams.show')
             ->assertSee('Caio')
-            ->assertDontSee('1 student')
+            ->assertDontSee('1 client')
             ->call('open', $this->member->id)
             ->assertDontSeeHtml('data-test="member-workload"')
             ->assertDontSee('Aluno do Caio');
     }
 
-    public function test_owner_is_told_about_students_without_a_responsible(): void
+    public function test_owner_is_told_about_clients_without_a_responsible(): void
     {
-        Student::factory()->assignedTo($this->owner)->create(['responsible_id' => null]);
+        Client::factory()->assignedTo($this->owner)->create(['responsible_id' => null]);
 
         $this->actingAs($this->owner);
         Livewire::test('pages::teams.show')->assertSeeHtml('data-test="team-unassigned"');
@@ -120,10 +120,10 @@ class MemberTest extends TestCase
         Livewire::test('pages::teams.show')->assertDontSeeHtml('data-test="team-unassigned"');
     }
 
-    public function test_member_panel_lists_their_active_students(): void
+    public function test_member_panel_lists_their_active_clients(): void
     {
-        Student::factory()->assignedTo($this->member)->create(['name' => 'Davi Ativo']);
-        Student::factory()->assignedTo($this->member)->create(['name' => 'Eva Inativa', 'status' => 'inactive']);
+        Client::factory()->assignedTo($this->member)->create(['name' => 'Davi Ativo']);
+        Client::factory()->assignedTo($this->member)->create(['name' => 'Eva Inativa', 'status' => 'inactive']);
 
         $this->actingAs($this->owner);
 
@@ -197,7 +197,7 @@ class MemberTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_member_without_students_is_removed_without_a_hand_over(): void
+    public function test_member_without_clients_is_removed_without_a_hand_over(): void
     {
         $this->actingAs($this->owner);
 
@@ -213,12 +213,12 @@ class MemberTest extends TestCase
 
     public function test_removing_a_member_hands_their_portfolio_over(): void
     {
-        $student = Student::factory()->assignedTo($this->member)->create();
-        $former = Student::factory()->assignedTo($this->member)->create();
+        $client = Client::factory()->assignedTo($this->member)->create();
+        $former = Client::factory()->assignedTo($this->member)->create();
         $former->delete();
-        $upcoming = Appointment::factory()->create(['student_id' => $student->id]);
+        $upcoming = Appointment::factory()->create(['client_id' => $client->id]);
         $past = Appointment::factory()->create([
-            'student_id' => $student->id,
+            'client_id' => $client->id,
             'starts_at' => now()->subDays(2),
             'ends_at' => now()->subDays(2)->addHour(),
             'status' => AppointmentStatus::Done,
@@ -246,8 +246,8 @@ class MemberTest extends TestCase
             ->assertHasNoErrors();
 
         $this->assertFalse($this->member->fresh()->belongsToTeam($this->team));
-        $this->assertSame($this->admin->id, $student->fresh()->responsible_id);
-        $this->assertSame($this->admin->id, Student::withoutGlobalScopes()->withTrashed()->find($former->id)->responsible_id);
+        $this->assertSame($this->admin->id, $client->fresh()->responsible_id);
+        $this->assertSame($this->admin->id, Client::withoutGlobalScopes()->withTrashed()->find($former->id)->responsible_id);
         $this->assertSame($this->admin->id, $upcoming->fresh()->trainer_id);
         $this->assertSame($this->member->id, $past->fresh()->trainer_id);
         $this->assertSame($this->admin->id, $open->fresh()->assignee_id);
@@ -255,10 +255,10 @@ class MemberTest extends TestCase
         $this->assertSame($this->admin->id, $rule->fresh()->assignee_id);
     }
 
-    public function test_removing_without_someone_leaves_students_unassigned(): void
+    public function test_removing_without_someone_leaves_clients_unassigned(): void
     {
-        $student = Student::factory()->assignedTo($this->member)->create();
-        $upcoming = Appointment::factory()->create(['student_id' => $student->id]);
+        $client = Client::factory()->assignedTo($this->member)->create();
+        $upcoming = Appointment::factory()->create(['client_id' => $client->id]);
         $open = Task::factory()->create(['team_id' => $this->team->id, 'assignee_id' => $this->member->id]);
 
         $this->actingAs($this->owner);
@@ -269,14 +269,14 @@ class MemberTest extends TestCase
             ->call('remove')
             ->assertHasNoErrors();
 
-        $this->assertNull($student->fresh()->responsible_id);
+        $this->assertNull($client->fresh()->responsible_id);
         $this->assertSame($this->owner->id, $upcoming->fresh()->trainer_id);
         $this->assertSame($this->owner->id, $open->fresh()->assignee_id);
     }
 
     public function test_portfolio_only_goes_to_someone_in_the_team(): void
     {
-        Student::factory()->assignedTo($this->member)->create();
+        Client::factory()->assignedTo($this->member)->create();
         $outsider = User::factory()->create();
 
         $this->actingAs($this->owner);
@@ -330,9 +330,9 @@ class MemberTest extends TestCase
         $this->assertSame($personal->id, $this->member->fresh()->current_team_id);
     }
 
-    public function test_leaving_a_team_leaves_their_students_unassigned(): void
+    public function test_leaving_a_team_leaves_their_clients_unassigned(): void
     {
-        $student = Student::factory()->assignedTo($this->member)->create();
+        $client = Client::factory()->assignedTo($this->member)->create();
 
         $this->actingAs($this->member);
 
@@ -341,6 +341,6 @@ class MemberTest extends TestCase
             ->assertHasNoErrors();
 
         $this->assertFalse($this->member->fresh()->belongsToTeam($this->team));
-        $this->assertNull($student->fresh()->responsible_id);
+        $this->assertNull($client->fresh()->responsible_id);
     }
 }

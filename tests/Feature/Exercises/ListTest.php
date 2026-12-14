@@ -4,8 +4,8 @@ use App\Actions\Exercises\SummarizeUsage;
 use App\Actions\Sessions\Record;
 use App\Enums\ExerciseLevel;
 use App\Enums\ExerciseMechanic;
+use App\Models\Client;
 use App\Models\CustomExercise;
-use App\Models\Student;
 use App\Models\User;
 use App\Services\ExerciseCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,15 +16,15 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     fakeAcoApi();
     $this->actingAs($this->owner = User::factory()->create());
-    $this->student = Student::factory()->assignedTo($this->owner)->create();
+    $this->client = Client::factory()->assignedTo($this->owner)->create();
 });
 
 /**
  * @param  array<string, bool>  $exercises
  */
-function logUsage(User $actor, Student $student, string $on, array $exercises): void
+function logUsage(User $actor, Client $client, string $on, array $exercises): void
 {
-    app(Record::class)->handle($actor, $student, null, [
+    app(Record::class)->handle($actor, $client, null, [
         'performedOn' => $on,
         'status' => 'done',
         'items' => collect($exercises)->map(fn (bool $done, string $key) => [
@@ -55,11 +55,11 @@ describe('catalog', function () {
 
 describe('usage', function () {
     it('counts the times each exercise was done by the team, and the last day', function () {
-        logUsage($this->owner, $this->student, '2026-09-20', ['api:lat-pulldown' => true, 'api:barbell-squat' => true]);
-        logUsage($this->owner, $this->student, '2026-09-25', ['api:lat-pulldown' => true, 'api:barbell-squat' => false]);
+        logUsage($this->owner, $this->client, '2026-09-20', ['api:lat-pulldown' => true, 'api:barbell-squat' => true]);
+        logUsage($this->owner, $this->client, '2026-09-25', ['api:lat-pulldown' => true, 'api:barbell-squat' => false]);
 
         $other = User::factory()->create();
-        logUsage($other, Student::factory()->assignedTo($other)->create(), '2026-09-27', ['api:lat-pulldown' => true]);
+        logUsage($other, Client::factory()->assignedTo($other)->create(), '2026-09-27', ['api:lat-pulldown' => true]);
 
         $usage = app(SummarizeUsage::class)->handle();
 
@@ -71,8 +71,8 @@ describe('usage', function () {
     });
 
     it('shows the uses on the page and sorts by them', function () {
-        logUsage($this->owner, $this->student, now()->subDay()->toDateString(), ['api:stiff-legged-deadlift' => true]);
-        logUsage($this->owner, $this->student, now()->toDateString(), ['api:stiff-legged-deadlift' => true]);
+        logUsage($this->owner, $this->client, now()->subDay()->toDateString(), ['api:stiff-legged-deadlift' => true]);
+        logUsage($this->owner, $this->client, now()->toDateString(), ['api:stiff-legged-deadlift' => true]);
 
         Livewire::test('pages::exercises.index')
             ->assertSee(['2 uses', 'Last: today', 'Not used yet'])

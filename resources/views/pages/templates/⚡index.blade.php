@@ -142,7 +142,7 @@ new #[Title('Schedules')] class extends Component {
         <x-aco.empty-state
             icon="rectangle-stack"
             :title="__('No schedules yet.')"
-            :description="__('A schedule is a phase you reuse, like “Hypertrophy · Beginner” with workouts A, B and C. Build it once and apply it to any student.')"
+            :description="__('A schedule is a phase you reuse, like “Hypertrophy · Beginner” with workouts A, B and C. Build it once and apply it to any client.')"
             data-test="templates-empty"
         >
             @can('create', App\Models\ProgramTemplate::class)

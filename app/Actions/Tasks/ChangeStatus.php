@@ -55,7 +55,7 @@ class ChangeStatus
             'due_on' => $unit?->after($task->due_on ?? now(), $every),
             'recurrence_unit' => $unit,
             'recurrence_every' => $every,
-            'student_id' => $task->student_id,
+            'client_id' => $task->client_id,
             'program_id' => $task->program_id,
             'workout_id' => $task->workout_id,
             'recurred_from_id' => $task->id,
