@@ -14,6 +14,8 @@ class PasskeyLoginResponse implements PasskeyLoginResponseContract
 
     public function toResponse($request): Response
     {
+        $request->session()->passwordConfirmed();
+
         $redirect = $this->redirectPathForCurrentTeam($request, Fortify::redirects('login'));
 
         return $request->wantsJson()

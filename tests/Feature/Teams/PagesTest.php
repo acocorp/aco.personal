@@ -183,7 +183,7 @@ class PagesTest extends TestCase
     public function test_deleting_current_team_falls_back_to_personal_team_when_alphabetically_first(): void
     {
         $user = User::factory()->create();
-        $personalTeam = $user->personalTeam();
+        $personalTeam = $user->currentTeam;
         $team = Team::factory()->create(['name' => 'Zulu Team']);
         $team->members()->attach($user, ['role' => TeamRole::Owner->value]);
 
@@ -206,7 +206,7 @@ class PagesTest extends TestCase
     public function test_deleting_non_current_team_leaves_current_team_unchanged(): void
     {
         $user = User::factory()->create();
-        $personalTeam = $user->personalTeam();
+        $personalTeam = $user->currentTeam;
         $team = Team::factory()->create();
         $team->members()->attach($user, ['role' => TeamRole::Owner->value]);
 
@@ -274,7 +274,7 @@ class PagesTest extends TestCase
     public function test_personal_teams_cannot_be_left(): void
     {
         $user = User::factory()->create();
-        $personalTeam = $user->personalTeam();
+        $personalTeam = $user->currentTeam;
 
         $this->actingAs($user);
 
@@ -350,6 +350,7 @@ class PagesTest extends TestCase
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
         $team->members()->attach($member, ['role' => TeamRole::Member->value]);
 
+        $home = $member->currentTeam;
         $owner->update(['current_team_id' => $team->id]);
         $member->update(['current_team_id' => $team->id]);
 
@@ -360,14 +361,14 @@ class PagesTest extends TestCase
             ->call('deleteTeam')
             ->assertHasNoErrors();
 
-        $this->assertEquals($member->personalTeam()->id, $member->fresh()->current_team_id);
+        $this->assertEquals($home->id, $member->fresh()->current_team_id);
     }
 
     public function test_personal_teams_cannot_be_deleted(): void
     {
         $user = User::factory()->create();
 
-        $personalTeam = $user->personalTeam();
+        $personalTeam = $user->currentTeam;
 
         $this->actingAs($user);
 

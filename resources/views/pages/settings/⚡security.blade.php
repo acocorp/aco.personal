@@ -166,7 +166,9 @@ new #[Title('Security settings')] class extends Component {
     {
         $disableTwoFactorAuthentication(auth()->user());
 
-        $this->twoFactorEnabled = false;
+        auth()->user()->forceFill(['recovery_saved_at' => null])->save();
+
+        $this->redirectRoute('onboarding', navigate: true);
     }
 }; ?>
 
@@ -175,18 +177,6 @@ new #[Title('Security settings')] class extends Component {
 @endphp
 
 <x-pages::settings.layout :heading="__('Security')" :subheading="__('Password, two-factor authentication and passkeys.')">
-    @if ($canManageTwoFactor && ! $twoFactorEnabled)
-        <x-aco.alert tone="warning" :title="__('Two-factor authentication is required')" data-test="two-factor-required">
-            {{ __('Enable it to use :app. Your account holds your students\' health data, so a password alone is not enough.', ['app' => config('app.name', 'aço.personal')]) }}
-
-            <x-slot:actions>
-                <flux:modal.trigger name="two-factor-setup-modal">
-                    <flux:button variant="primary" size="sm" icon="shield-check" wire:click="$dispatch('start-two-factor-setup')">{{ __('Enable 2FA') }}</flux:button>
-                </flux:modal.trigger>
-            </x-slot:actions>
-        </x-aco.alert>
-    @endif
-
     <x-aco.panel
         :title="$hasPassword ? __('Update password') : __('Create a password')"
         :description="$hasPassword ? __('Ensure your account is using a long, random password to stay secure') : __('You sign in with Google. A password lets you sign in without it too.')"

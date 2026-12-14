@@ -30,6 +30,8 @@ class UserFactory extends Factory
             'two_factor_secret' => encrypt('secret'),
             'two_factor_recovery_codes' => encrypt(json_encode(['recovery-code-1'])),
             'two_factor_confirmed_at' => now(),
+            'recovery_saved_at' => now(),
+            'onboarded_at' => now(),
         ];
     }
 
@@ -53,6 +55,19 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    public function newcomer(): static
+    {
+        return $this->withoutTwoFactor()
+            ->state(fn (array $attributes) => [
+                'recovery_saved_at' => null,
+                'onboarded_at' => null,
+            ])
+            ->afterCreating(function (User $user) {
+                Team::query()->whereKey($user->current_team_id)->forceDelete();
+                $user->refresh();
+            });
     }
 
     public function withoutTwoFactor(): static

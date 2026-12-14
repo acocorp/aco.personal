@@ -1,25 +1,30 @@
 <?php
 
+use App\Http\Middleware\EnsureOnboarded;
 use App\Http\Middleware\EnsureTeamMembership;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
-Route::middleware(['auth'])->group(function () {
+$confirmsPassword = when(
+    Features::canManageTwoFactorAuthentication()
+    && Features::optionEnabled(Features::twoFactorAuthentication(), 'confirmPassword'),
+    ['password.confirm'],
+    [],
+);
+
+Route::livewire('onboarding', 'pages::onboarding')
+    ->middleware(['auth', 'verified', ...$confirmsPassword])
+    ->name('onboarding');
+
+Route::middleware(['auth', EnsureOnboarded::class])->group(function () {
     Route::redirect('settings', 'settings/profile');
 
     Route::livewire('settings/profile', 'pages::settings.profile')->name('profile.edit');
 });
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', EnsureOnboarded::class])->group(function () use ($confirmsPassword) {
     Route::livewire('settings/security', 'pages::settings.security')
-        ->middleware(
-            when(
-                Features::canManageTwoFactorAuthentication()
-                && Features::optionEnabled(Features::twoFactorAuthentication(), 'confirmPassword'),
-                ['password.confirm'],
-                [],
-            ),
-        )
+        ->middleware($confirmsPassword)
         ->name('security.edit');
 
     Route::livewire('settings/teams', 'pages::teams.index')->name('teams.index');

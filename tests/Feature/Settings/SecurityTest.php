@@ -30,7 +30,7 @@ class SecurityTest extends TestCase
 
     public function test_security_settings_page_can_be_rendered(): void
     {
-        $user = User::factory()->withoutTwoFactor()->create();
+        $user = User::factory()->create();
 
         $response = $this->actingAs($user)
             ->withSession(['auth.password_confirmed_at' => time()])
@@ -41,7 +41,7 @@ class SecurityTest extends TestCase
         $response->assertSee('Passkeys');
         $response->assertSee('No passkeys yet');
         $response->assertSee('Two-factor authentication');
-        $response->assertSee('Enable 2FA');
+        $response->assertSee('Disable 2FA');
     }
 
     public function test_security_settings_page_requires_password_confirmation_when_enabled(): void

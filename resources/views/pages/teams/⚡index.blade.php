@@ -39,16 +39,12 @@ new #[Title('Teams')] class extends Component {
 
         Gate::authorize('leave', $team);
 
-        $fallbackTeam = $user->isCurrentTeam($team)
-            ? $user->fallbackTeam($team)
-            : null;
-
         $team->memberships()
             ->where('user_id', $user->id)
             ->delete();
 
-        if ($fallbackTeam) {
-            $user->switchTeam($fallbackTeam);
+        if ($user->isCurrentTeam($team)) {
+            $user->resetTeam($team);
         }
 
         $this->dispatch('close-modal', name: "leave-team-{$teamId}");

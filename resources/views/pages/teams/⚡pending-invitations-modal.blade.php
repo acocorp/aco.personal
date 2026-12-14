@@ -1,11 +1,9 @@
 <?php
 
+use App\Actions\Teams\Accept;
 use App\Models\TeamInvitation;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
@@ -25,15 +23,9 @@ new class extends Component {
     #[Computed]
     public function pendingInvitations(): \Illuminate\Support\Collection
     {
-        $email = Str::lower(Auth::user()->email);
-
         return TeamInvitation::query()
             ->with(['inviter', 'team'])
-            ->whereRaw('LOWER(email) = ?', [$email])
-            ->whereNull('accepted_at')
-            ->where(fn ($query) => $query
-                ->whereNull('expires_at')
-                ->orWhere('expires_at', '>=', now()))
+            ->pendingFor(Auth::user())
             ->latest()
             ->get()
             ->map(fn (TeamInvitation $invitation) => [
@@ -43,59 +35,20 @@ new class extends Component {
             ]);
     }
 
-    public function acceptInvitation(string $code): void
+    public function acceptInvitation(string $code, Accept $accept): void
     {
-        $invitation = $this->findPendingInvitation($code);
-
-        $user = Auth::user();
-
-        DB::transaction(function () use ($user, $invitation) {
-            $team = $invitation->team;
-
-            $team->memberships()->firstOrCreate(
-                ['user_id' => $user->id],
-                ['role' => $invitation->role]
-            );
-
-            $invitation->update(['accepted_at' => now()]);
-
-            $user->switchTeam($team);
-        });
+        $accept->handle(Auth::user(), $code);
 
         session()->flash('team-invitation-accepted', true);
 
         $this->redirectRoute('dashboard', navigate: true);
     }
 
-    public function declineInvitation(string $code): void
+    public function declineInvitation(string $code, Accept $accept): void
     {
-        $invitation = $this->findPendingInvitation($code);
-
-        $invitation->delete();
+        $accept->find(Auth::user(), $code)->delete();
 
         Flux::toast(variant: 'success', text: __('Invitation declined.'));
-    }
-
-    private function findPendingInvitation(string $code): TeamInvitation
-    {
-        $invitation = TeamInvitation::query()
-            ->where('code', $code)
-            ->whereNull('accepted_at')
-            ->firstOrFail();
-
-        if ($invitation->isExpired()) {
-            throw ValidationException::withMessages([
-                'invitation' => [__('This invitation has expired.')],
-            ]);
-        }
-
-        if (Str::lower($invitation->email) !== Str::lower(Auth::user()->email)) {
-            throw ValidationException::withMessages([
-                'invitation' => [__('This invitation was sent to a different email address.')],
-            ]);
-        }
-
-        return $invitation;
     }
 }; ?>
 
