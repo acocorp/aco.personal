@@ -484,7 +484,7 @@ new class extends Component {
                         <ol class="space-y-4" data-test="task-comments">
                             @foreach ($task->comments as $item)
                                 <li class="flex gap-3" wire:key="comment-{{ $item->id }}">
-                                    <flux:avatar :name="$item->author?->name ?? '?'" :initials="$item->author?->initials()" size="xs" class="mt-0.5 shrink-0" />
+                                    <flux:avatar :name="$item->author?->name ?? '?'" :initials="$item->author?->initials()" :src="$item->author?->avatarUrl()" size="xs" class="mt-0.5 shrink-0" />
                                     <div class="min-w-0">
                                         <p class="text-xs text-ink-subtle"><span class="font-medium text-ink">{{ $item->author?->name ?? __('Someone') }}</span> · {{ $item->created_at->format('d/m/Y H:i') }}</p>
                                         <p class="mt-0.5 text-sm whitespace-pre-line text-ink">{{ $item->body }}</p>

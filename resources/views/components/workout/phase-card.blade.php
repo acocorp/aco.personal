@@ -80,7 +80,7 @@
                 {{ $tags ?? '' }}
                 @if ($author)
                     <span class="inline-flex min-w-0 items-center gap-1.5" data-test="phase-card-author">
-                        <flux:avatar :name="$author->name" :initials="$author->initials()" size="xs" class="shrink-0" />
+                        <flux:avatar :name="$author->name" :initials="$author->initials()" :src="$author->avatarUrl()" size="xs" class="shrink-0" />
                         <span class="truncate">{{ $author->name }}</span>
                     </span>
                 @endif

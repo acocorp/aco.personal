@@ -4,6 +4,7 @@ namespace Tests\Feature\Settings;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -70,6 +71,23 @@ class ProfileUpdateTest extends TestCase
 
         $this->assertNull($user->fresh());
         $this->assertFalse(auth()->check());
+    }
+
+    public function test_deleting_the_account_removes_its_photo(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('avatars/maria.jpg', 'photo');
+        $user = User::factory()->create();
+        $user->forceFill(['avatar' => 'avatars/maria.jpg'])->save();
+
+        $this->actingAs($user);
+
+        Livewire::test('pages::settings.delete-user-modal')
+            ->set('password', 'password')
+            ->call('deleteUser')
+            ->assertHasNoErrors();
+
+        Storage::disk('public')->assertMissing('avatars/maria.jpg');
     }
 
     public function test_correct_password_must_be_provided_to_delete_account(): void

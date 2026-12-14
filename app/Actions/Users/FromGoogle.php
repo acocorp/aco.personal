@@ -3,6 +3,7 @@
 namespace App\Actions\Users;
 
 use App\Actions\Teams\Create;
+use App\Jobs\FetchAvatar;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -63,6 +64,10 @@ class FromGoogle
         $user->forceFill(['email_verified_at' => now()])->save();
 
         $this->createTeam->handle($user, $user->name, isPersonal: true);
+
+        if (filled($account->getAvatar())) {
+            FetchAvatar::dispatch($user, (string) $account->getAvatar())->afterCommit();
+        }
 
         return $user;
     }
