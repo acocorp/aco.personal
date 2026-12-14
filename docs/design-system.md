@@ -103,11 +103,11 @@ aparece quando o conteúdo precisa dela.
 | `alert` | aviso contextual (info, warning, danger, success, neutral) com ações |
 | `badge` / `status` / `status-icon` | rótulo com tom (`Tone`) / status de um enum `Toned` (`label()` no tom de `tone()`) / forma por status |
 | `stat` | um número que leva a algum lugar (link opcional); o slot vai embaixo da dica (a semana do aluno) |
-| `ring` | anel de 0 a 100 com conteúdo no meio: frequência em volta do avatar, feitos do dia no Painel |
+| `ring` | anel de 0 a 100 com conteúdo no meio: frequência em volta do avatar, feitos do dia no Painel, treinos da semana na área do aluno; `live` recebe uma expressão Alpine (0 a 100) e o anel acompanha um `acoTimer` (descanso e série por tempo) |
 | `week` | a semana em sete bolinhas (S T Q Q S S D): preenchida = treinou, contorno = planejado, vermelha = faltou, contorno preto = hoje |
 | `segments` | as semanas de uma fase em segmentos, cheios até a semana atual, no tom do status da fase |
 | `progress`, `bars`, `sparkline` | andamento, contagens por período, tendência (série única, tinta neutra) |
-| `filter-chip` | filtro liga/desliga (botão, ou `as="checkbox"` para listas de valores); `as="radio"` para uma escolha entre opções que quebram linha (perfil inicial do aluno); `as="checkbox" choice` para várias escolhas de um campo de formulário, com a cara do rádio (objetivos do aluno, dias do treino); `icon` com `size="lg"` vira card com ícone e marca de escolhido (objetivos e lesão no cadastro pelo link) |
+| `filter-chip` | filtro liga/desliga (botão, ou `as="checkbox"` para listas de valores); `as="radio"` para uma escolha entre opções que quebram linha (perfil inicial do aluno); `as="checkbox" choice` para várias escolhas de um campo de formulário, com a cara do rádio (objetivos do aluno, dias do treino); `icon` com `size="lg"` vira card com ícone e marca de escolhido (objetivos e lesão no cadastro pelo link); o slot `figure` troca o ícone por outro desenho (as barrinhas do `workout.feeling` no "Como foi?") |
 | `chip` | valor aplicado removível (filtro ativo, tag, apelido) |
 | `search` | campo de busca, atalho `/` opcional. Com o slot `filters` vira a barra de filtros da lista: um campo só, com "Filtros" dentro abrindo um painel (o `[popover]` do `flux:dropdown`) feito de `filter-group`; `applied` põe dentro do campo um `chip` removível por filtro aplicado, `count` marca o número no botão, `clear` é a ação de "Limpar" e `result` o rótulo de "Ver N …", que fecha o painel. O estado padrão (Ativos, Todos) não vira ficha nem conta. Alunos, Tarefas e Cronogramas |
 | `filter-group` | grupo do painel de filtros: rótulo `eyebrow` e o controle (`segmented`, `filter-option`, `flux:select`, `flux:radio.group`) |
@@ -116,10 +116,12 @@ aparece quando o conteúdo precisa dela.
 | `info` | botão (i) que abre um painel curto com uma explicação (o `[popover]` do `flux:dropdown`): o que é cada técnica no montador, e a técnica do exercício na lista do aluno |
 | `segmented` | uma escolha entre poucas (Flux radio segmented) |
 | `icon-button` | botão só de ícone, com rótulo e tooltip obrigatórios |
+| `menu-item` | ação numa lista dentro de uma folha: ícone num círculo, rótulo e uma linha de ajuda; `danger` pinta de vermelho (Opções do treino do aluno) |
 | `tabs` + `tab-panel` | abas em pílula de um contexto (perfil do aluno), a atual em preto, estado no `#hash`; `live` deixa a contagem de uma aba seguir o evento `aco-tab-count` (some no zero) |
-| `drawer` | detalhes, edição rápida, formulários longos (Flux flyout) |
+| `drawer` | detalhes, edição rápida, formulários longos (Flux flyout); `position="bottom"` vira a folha que sobe de baixo no celular (descanso, "Como foi?" e opções do treino do aluno), e com `class="dark"` a folha é um bloco preto |
 | `dialog` | confirmações e formulários curtos (Flux modal); `size="xl"` é o modal de trabalho largo (tela cheia no celular), usado pelo seletor de exercícios |
 | `side-panel` | contexto ao lado (filtros, dados do aluno): coluna fixa ≥lg, gaveta abaixo |
+| `dock` | barra de ação no rodapé, ao alcance do polegar, com o degradê do fundo: `sticky` no fim da coluna ou `fixed` na largura da área do aluno (Iniciar treino, Série feita, Registrar treino) |
 | `form-section` + `form-actions` | formulário longo em seções; ações no fim (fixas no celular) |
 | `steps` + `step` | formulário em passos: `steps` é o andamento ("Passo 2 de 5" e a barra), `step` é um passo (título, campos, Voltar, Cancelar ou `skip` ("Agora não"), Continuar ou o envio); ver Formulário em passos |
 | `phone-input` | telefone com DDD e máscara (fixo, celular ou `+` internacional); repassa `wire:model`, `label` e `autocomplete` ao `flux:input` (cadastro do aluno, Perfil) |
@@ -137,6 +139,9 @@ aparece quando o conteúdo precisa dela.
 | `workout.item` | a linha do montador (fase e cronograma): alça de arrastar, rótulo, o corpo (`programs.workout-item`), remover e o `workout.link` para o próximo. O corpo (`programs.workout-item`) tem séries, Reps ou Tempo (`toggle`; no tempo, segundos num `stepper`), carga, descanso e Técnica (um `flux:select` da tabela `techniques`, com o `info`); a técnica escolhida vira etiqueta preta ao lado do nome |
 | `workout.link` | entre dois exercícios: "Vincular" centrado na divisória (só no hover onde há mouse, sempre visível no toque) ou, quando ligados, o elo preto sob a alça que desvincula. Chama `linkItem(id, bool)` do componente em volta (página do treino ou seletor) |
 | `client.phase` | a fase atual na aba Acompanhamento: nome, datas, `segments` da semana, e um card por treino com a letra, os dias, o boneco de músculos e o último feito |
+| `workout.set` | uma série no treino do aluno: número (check quando feita), carga em kg e reps ou segundos editáveis (`wire:model` pelos caminhos `kg` e `reps`), e o desfazer da série feita; `state` é `done`, `current` (contorno preto) ou `pending` (tracejado) |
+| `workout.recap` | o treino feito: bloco preto com a letra, duração, séries e volume, e "O que você fez" na ordem do treino (`App\Data\Recap`): foto com o check de feito, técnica, a supersérie no bloco do `workout.step`, o resumo, as séries uma a uma quando variam, o "Como foi?" e o recado de cada exercício; o slot vai no fim. No fim do treino (com o esforço para marcar) e na página do treino feito hoje (com o esforço marcado), no lugar do Iniciar |
+| `workout.feeling` | como o exercício foi (`App\Enums\Feeling`): barrinhas de intensidade para Leve, Na medida e Pesado, e o alerta vermelho para Senti dor |
 | `workout.prescriber` | "Prescrito por Nome · CREF 000000-G/SP" (sem o CREF se não houver) no treino da área do aluno: o autor da fase, ou o responsável pelo aluno |
 | `workout.phase-card` | uma fase ou um cronograma numa lista: capa com as fotos dos exercícios, treinos A/B/C com miniaturas, quem criou (avatar e nome) e 📅 data de criação; o card todo abre (`href` ou `action`), ações à direita |
 | `task.card` | uma tarefa no quadro: arrasta entre colunas (`wire:sort` com `wire:sort:group`), clique abre, menu move sem arrastar (teclado e celular) |
@@ -185,6 +190,28 @@ Ação destrutiva ou que cria algo em lote pede confirmação no diálogo do aç
 `.safe` (`wire:aco-confirm.safe`) troca o botão vermelho pelo primário, para o que não destrói
 nada (renovar fase). Em Alpine: `$acoConfirm({ title, body, label, danger })` devolve uma promise.
 A diretiva usa o gancho do próprio Livewire (`el.__livewire_confirm`), o mesmo do `wire:confirm`.
+
+## Treino do aluno
+
+A área do aluno (`layouts/client`) é pensada para o celular. O início (`client.home`) mostra o
+anel da semana (treinos feitos contra os dias planejados), as semanas seguidas, os treinos da fase
+em cartões (o de hoje em bloco preto com as fotos dos exercícios) e as sessões com o personal; o
+**Iniciar treino** fica fixo no rodapé, ao alcance do polegar.
+
+O treino em andamento (`client.training`, `layouts/client` com `bare`, sem a casca) é uma
+`Training` por aluno: as séries ficam no servidor a cada toque, então fechar o app e voltar
+retoma de onde parou. A ordem vem de `App\Data\Sequence` sobre os blocos de `Block`: o exercício
+da vez abre em bloco preto com as séries (`workout.set`), os feitos fecham numa linha com o
+resumo e os que faltam mostram a prescrição. Na supersérie a série feita passa para o próximo do
+bloco sem descanso, e o descanso só vem depois do último. O descanso (`acoTimer`, guardado no
+`localStorage`) sobe numa folha preta com −15s, Zerar, +15s e Pular; fechada a folha, ele segue
+num cronômetro no rodapé ao lado do Série feita. O relógio do treino é o `acoClock`.
+
+Ao terminar, o resumo pede o esforço (a mesma escala do Registrar treino) e um recado, e
+`Training\Finish` grava pelo `Sessions\Record`: cada série em `session_sets`, o "Como foi?" e o
+recado de cada exercício, a duração e `by_client`. O personal vê tudo no treino registrado. Feito
+o treino do dia, o início tira o Iniciar do rodapé e a página do treino mostra o `workout.recap`
+do que foi registrado hoje; no dia seguinte ela volta a mostrar os exercícios e o Iniciar.
 
 ## Casca
 

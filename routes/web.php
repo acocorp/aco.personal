@@ -46,6 +46,7 @@ Route::prefix('aluno')
         Route::middleware(AuthenticateClient::class)->group(function () {
             Route::livewire('/', 'pages::client.home')->name('home');
             Route::livewire('treino/{label}', 'pages::client.workout')->where('label', '[A-Za-z0-9]{1,3}')->name('workout');
+            Route::livewire('treinar', 'pages::client.training')->name('training');
             Route::post('sair', ClientLogoutController::class)->name('logout');
         });
     });

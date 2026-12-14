@@ -212,6 +212,7 @@ describe('signing in', function () {
 
 describe('the area', function () {
     it('shows today\'s workout, the current phase and the next sessions, only the client\'s', function () {
+        fakeAcoApi();
         $client = clientWithAccess($this->trainer);
         $phase = areaPhase($client);
         areaWorkout($phase, 'Pernas', [Weekday::Monday]);
@@ -226,7 +227,7 @@ describe('the area', function () {
 
         Livewire::test('pages::client.home')
             ->assertSee('Hi, João!')
-            ->assertSee('Your workouts with Ana Personal.')
+            ->assertSee('With Ana')
             ->assertSeeHtml('data-test="client-today"')
             ->assertSee('Pernas')
             ->assertSee('Hipertrofia')

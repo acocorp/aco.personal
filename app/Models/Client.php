@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -217,6 +218,14 @@ class Client extends Model implements AuthenticatableContract, CanResetPassword
     public function sessions(): HasMany
     {
         return $this->hasMany(WorkoutSession::class)->orderByDesc('performed_on')->orderByDesc('id');
+    }
+
+    /**
+     * @return HasOne<Training, $this>
+     */
+    public function training(): HasOne
+    {
+        return $this->hasOne(Training::class);
     }
 
     /**

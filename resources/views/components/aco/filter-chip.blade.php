@@ -8,7 +8,7 @@
 ])
 
 @php
-    $card = $icon !== null && $size === 'lg';
+    $card = ($icon !== null || isset($figure)) && $size === 'lg';
     $classes = 'inline-flex shrink-0 cursor-pointer items-center gap-1.5 border font-semibold select-none transition-[color,background-color,border-color,box-shadow,scale] duration-150 ease-fluid '
         .match (true) {
             $card => 'group relative min-h-24 flex-col bg-surface justify-center gap-2.5 rounded-2xl px-3 py-4 text-center text-sm leading-tight hover:shadow-raised active:scale-[0.97] motion-reduce:active:scale-100',
@@ -33,9 +33,11 @@
         @if ($card)
             <flux:icon.check-circle variant="mini" class="absolute end-2 top-2 hidden size-4 peer-checked:block" />
         @endif
-        @if ($icon)
+        @isset($figure)
+            <span {{ $figure->attributes->class('grid size-7 place-items-center') }}>{{ $figure }}</span>
+        @elseif ($icon)
             <flux:icon :icon="$icon" :variant="$card ? 'outline' : 'micro'" :class="$glyph" />
-        @endif
+        @endisset
         {{ $slot }}
         @if ($count !== null)
             <span class="tabular-nums opacity-60">{{ $count }}</span>

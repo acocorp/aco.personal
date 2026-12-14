@@ -1,21 +1,29 @@
 <?php
 
+use App\Actions\Clients\SummarizeFrequency;
 use App\Actions\Sessions\SuggestWorkout;
 use App\Enums\AppointmentStatus;
-use App\Enums\ProgramStatus;
 use App\Enums\SessionStatus;
+use App\Livewire\Concerns\StartsTraining;
 use App\Models\Appointment;
-use App\Models\Program;
-use App\Models\Scopes\TeamScope;
 use App\Models\Client;
+use App\Models\Program;
+use App\Models\ProgramTemplate;
+use App\Models\Scopes\TeamScope;
+use App\Models\Training;
 use App\Models\Workout;
+use App\Models\WorkoutSession;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 new class extends Component {
+    use StartsTraining;
+
     public const NEXT_SESSIONS = 5;
+
+    public const THUMBNAILS = 6;
 
     #[Computed]
     public function client(): Client
@@ -35,27 +43,48 @@ new class extends Component {
     {
         $suggested = $this->program ? app(SuggestWorkout::class)->handle($this->program, now()) : null;
 
-        return $suggested ? $this->program->workouts->firstWhere('id', $suggested->id) : null;
+        return $suggested ? $this->program->workouts->firstWhere('id', $suggested->id)?->load('items') : null;
+    }
+
+    #[Computed]
+    public function training(): ?Training
+    {
+        return $this->client->training()->first();
     }
 
     /**
-     * @return list<int>
+     * @return Collection<int, WorkoutSession>
      */
     #[Computed]
-    public function doneThisWeek(): array
+    public function week(): Collection
     {
-        if ($this->program === null) {
-            return [];
-        }
-
         return $this->client->sessions()->reorder()
             ->whereBetween('performed_on', [now()->startOfWeek(CarbonInterface::MONDAY)->toDateString(), now()->endOfWeek(CarbonInterface::SUNDAY)->toDateString()])
             ->where('status', '!=', SessionStatus::Skipped)
-            ->whereNotNull('workout_id')
-            ->pluck('workout_id')
-            ->unique()
-            ->values()
-            ->all();
+            ->orderBy('performed_on')
+            ->get(['id', 'workout_id', 'performed_on']);
+    }
+
+    #[Computed]
+    public function streak(): int
+    {
+        $weeks = array_reverse(app(SummarizeFrequency::class)->handle($this->client, 12)['weeks']);
+
+        if ($weeks[0]['count'] === 0) {
+            array_shift($weeks);
+        }
+
+        $streak = 0;
+
+        foreach ($weeks as $week) {
+            if ($week['count'] === 0) {
+                break;
+            }
+
+            $streak++;
+        }
+
+        return $streak;
     }
 
     /**
@@ -85,22 +114,35 @@ new class extends Component {
     $client = $this->client;
     $program = $this->program;
     $today = $this->today;
-    $done = $this->doneThisWeek;
+    $training = $this->training;
     $firstName = Illuminate\Support\Str::before($client->name, ' ') ?: $client->name;
-    $trainer = (string) $client->responsible?->name;
-    $letters = $program ? $program->workouts->values()->mapWithKeys(fn ($workout, $index) => [$workout->id => App\Models\ProgramTemplate::letter($index)]) : collect();
+    $trainer = Illuminate\Support\Str::before((string) $client->responsible?->name, ' ');
+    $letters = $program ? $program->workouts->values()->mapWithKeys(fn ($workout, $index) => [$workout->id => ProgramTemplate::letter($index)]) : collect();
+    $done = $this->week->whereNotNull('workout_id')->keyBy('workout_id');
+    $planned = $program ? $program->workouts->sum(fn ($workout) => $workout->weekdays->count()) : 0;
+    $ordered = $program ? $program->workouts->sortBy(fn ($workout) => $workout->id === $today?->id ? 0 : 1)->values() : collect();
+    $next = $training?->workout_id ? $program?->workouts->firstWhere('id', $training->workout_id) : null;
+    $doneToday = $today !== null && $this->week->contains(fn ($session) => $session->workout_id === $today->id && $session->performed_on->isToday());
+    $cta = $next ?? ($doneToday ? null : $today);
 @endphp
 
-<div class="space-y-8">
-    <header class="space-y-1.5">
-        <h1 class="text-xl font-semibold text-ink sm:text-[1.375rem]" data-test="client-greeting">{{ __('Hi, :name!', ['name' => $firstName]) }}</h1>
-        @if ($trainer !== '')
-            <p class="text-sm text-ink-muted">{{ __('Your workouts with :trainer.', ['trainer' => $trainer]) }}</p>
-        @endif
-        @if ($whatsapp = $client->responsible?->whatsappUrl())
-            <div class="pt-2">
-                <flux:button size="sm" icon="chat-bubble-left-ellipsis" :href="$whatsapp" target="_blank" rel="noopener" data-test="client-trainer-whatsapp">{{ __('Talk to :trainer on WhatsApp', ['trainer' => Illuminate\Support\Str::before($trainer, ' ') ?: $trainer]) }}</flux:button>
-            </div>
+<div @class(['space-y-7', 'pb-24' => $cta])>
+    <header class="flex items-center justify-between gap-4">
+        <div class="min-w-0 space-y-2">
+            <div class="eyebrow first-letter:uppercase">{{ now()->translatedFormat('l, d/m') }}</div>
+            <h1 class="headline text-[2.25rem] leading-none text-ink" data-test="client-greeting">{{ __('Hi, :name!', ['name' => $firstName]) }}</h1>
+            @if ($this->streak >= 2)
+                <x-aco.badge data-test="client-streak"><flux:icon.fire variant="micro" class="size-3.5" />{{ __(':count weeks in a row', ['count' => $this->streak]) }}</x-aco.badge>
+            @endif
+        </div>
+
+        @if ($planned > 0)
+            <x-aco.ring :value="$this->week->count() / $planned * 100" tone="solid" :label="__(':done of :total workouts this week', ['done' => $this->week->count(), 'total' => $planned])" class="size-17" data-test="client-week">
+                <span class="relative grid justify-items-center gap-0.5">
+                    <span class="headline text-[1.375rem] leading-none text-ink">{{ $this->week->count() }}/{{ $planned }}</span>
+                    <span class="text-[9px] font-semibold tracking-wider text-ink-subtle uppercase">{{ __('week') }}</span>
+                </span>
+            </x-aco.ring>
         @endif
     </header>
 
@@ -108,88 +150,113 @@ new class extends Component {
         <x-aco.empty-state
             icon="clipboard-document-list"
             :title="__('Your phase is not ready yet')"
-            :description="__(':trainer sets up your workouts, and they show up here.', ['trainer' => $trainer ?: __('Your personal trainer')])"
+            :description="__(':trainer sets up your workouts, and they show up here.', ['trainer' => $client->responsible?->name ?: __('Your personal trainer')])"
             data-test="client-no-phase"
         />
     @else
-        @if ($today)
-            <x-aco.section :title="__('Today\'s workout')">
-                <a
-                    href="{{ route('client.workout', $today->label) }}"
-                    wire:navigate
-                    class="flex items-center gap-4 card p-4 transition-colors hover:bg-hover focus-ring"
-                    data-test="client-today"
-                >
-                    <span class="grid size-12 shrink-0 place-items-center rounded-md bg-ink text-lg font-semibold text-canvas" aria-hidden="true">{{ $letters[$today->id] }}</span>
-                    <span class="min-w-0 flex-1">
-                        <span class="block truncate font-semibold tracking-wide text-ink uppercase">{{ $today->title() }}</span>
-                        <span class="mt-0.5 block text-sm text-ink-muted">
-                            {{ implode(' · ', array_filter([trans_choice(':count exercise|:count exercises', $today->items_count), $today->days()])) }}
-                        </span>
-                    </span>
-                    @if (in_array($today->id, $done, true))
-                        <span class="flex items-center gap-1 text-xs text-success"><flux:icon.check-circle variant="micro" class="size-4" />{{ __('Done this week') }}</span>
-                    @endif
-                    <flux:icon.chevron-right variant="micro" class="size-4 text-ink-subtle" />
-                </a>
-            </x-aco.section>
-        @endif
-
-        @php
-            $status = $program->status();
-        @endphp
-        <x-aco.section :title="__('Your phase')" data-test="client-phase">
-            <div class="space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="font-medium text-ink">{{ $program->name }}</span>
-                    <x-aco.status :value="$status" />
-                </div>
-                <p class="text-sm tabular-nums text-ink-muted">
-                    {{ __('From :start to :end', ['start' => $program->starts_on->format('d/m'), 'end' => $program->ends_on->format('d/m')]) }}
-                    @if ($status === ProgramStatus::Expired)
-                        · {{ __('Your personal trainer sets up the next one.') }}
-                    @endif
-                </p>
+        <section class="space-y-2.5" data-test="client-phase">
+            <div class="flex items-baseline justify-between gap-3">
+                <h2 class="eyebrow truncate">{{ $program->name }}</h2>
+                <span class="shrink-0 text-xs text-ink-subtle tabular-nums">{{ __('week :week of :weeks', ['week' => $program->week(), 'weeks' => $program->weeks()]) }}</span>
             </div>
 
             @if ($program->workouts->isEmpty())
                 <p class="text-sm text-ink-subtle">{{ __('The workouts of this phase are on their way.') }}</p>
             @else
-                <x-aco.rows data-test="client-workouts">
-                    @foreach ($program->workouts as $workout)
-                        <x-aco.row :href="route('client.workout', $workout->label)" wire:key="workout-{{ $workout->id }}" data-test="client-workout">
-                            <x-slot:leading>
-                                <span class="grid size-10 place-items-center rounded-md bg-ink text-sm font-semibold text-canvas" aria-hidden="true">{{ $letters[$workout->id] }}</span>
-                            </x-slot:leading>
-                            <span class="sr-only">{{ $letters[$workout->id] }} · </span><span class="uppercase tracking-wide">{{ $workout->title() }}</span>
-                            <x-slot:meta>{{ implode(' · ', array_filter([trans_choice(':count exercise|:count exercises', $workout->items_count), $workout->days()])) }}</x-slot:meta>
-                            <x-slot:trailing>
-                                @if (in_array($workout->id, $done, true))
-                                    <flux:icon.check-circle variant="micro" class="size-4 text-success" />
-                                    <span class="sr-only">{{ __('Done this week') }}</span>
+                <div class="space-y-2" data-test="client-workouts">
+                    @foreach ($ordered as $workout)
+                        @php
+                            $last = $done->get($workout->id);
+                            $going = $training?->workout_id === $workout->id;
+                            $meta = [
+                                match (true) {
+                                    $going => __('In progress'),
+                                    (bool) $last?->performed_on->isToday() => __('Done today'),
+                                    $workout->id === $today?->id => __('Today'),
+                                    $last !== null => __('Done :day', ['day' => $last->performed_on->translatedFormat('l')]),
+                                    default => null,
+                                },
+                                trans_choice(':count exercise|:count exercises', $workout->items_count),
+                                $workout->days(),
+                            ];
+                        @endphp
+
+                        @if ($workout->id === $today?->id)
+                            <a href="{{ route('client.workout', $workout->label) }}" wire:navigate wire:key="workout-{{ $workout->id }}" class="block space-y-3.5 card dark p-3.5 transition-opacity duration-150 ease-fluid hover:opacity-95 focus-ring" data-test="client-today">
+                                <span class="flex items-center gap-3">
+                                    <span class="grid size-13 shrink-0 place-items-center rounded-xl bg-ink headline text-[2rem] leading-none text-surface" aria-hidden="true">{{ $letters[$workout->id] }}</span>
+                                    <span class="min-w-0 flex-1">
+                                        <span class="sr-only">{{ $letters[$workout->id] }} · </span>
+                                        <span class="block truncate headline text-2xl leading-7 tracking-wide text-ink uppercase">{{ $workout->title() }}</span>
+                                        <x-aco.meta class="text-[12.5px] text-ink-subtle tabular-nums" :items="$meta" />
+                                    </span>
+                                    @if ($doneToday && ! $going)
+                                        <x-aco.badge data-test="client-today-done"><flux:icon.check variant="micro" class="size-3.5" />{{ __('Done') }}</x-aco.badge>
+                                    @endif
+                                    <flux:icon.chevron-right variant="micro" class="size-4 text-ink-subtle" />
+                                </span>
+                                @if ($workout->items->isNotEmpty())
+                                    <span class="grid grid-cols-6 gap-1.5" aria-hidden="true">
+                                        @foreach ($workout->items->take(self::THUMBNAILS) as $item)
+                                            <x-exercise.thumb :exercise="$item->exercise()" :interactive="false" size="square" />
+                                        @endforeach
+                                    </span>
                                 @endif
-                                <flux:icon.chevron-right variant="micro" class="size-4 text-ink-subtle" />
-                            </x-slot:trailing>
+                            </a>
+                        @else
+                            <a href="{{ route('client.workout', $workout->label) }}" wire:navigate wire:key="workout-{{ $workout->id }}" class="flex items-center gap-3 card p-3.5 transition-colors duration-150 ease-fluid hover:bg-hover focus-ring" data-test="client-workout">
+                                <span @class(['grid size-13 shrink-0 place-items-center rounded-xl headline text-[2rem] leading-none', 'bg-selected text-ink-muted' => $last, 'bg-ink text-surface' => ! $last]) aria-hidden="true">{{ $letters[$workout->id] }}</span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="sr-only">{{ $letters[$workout->id] }} · </span>
+                                    <span @class(['block truncate headline text-2xl leading-7 tracking-wide uppercase', 'text-ink-muted' => $last, 'text-ink' => ! $last])>{{ $workout->title() }}</span>
+                                    <x-aco.meta class="text-[12.5px] text-ink-subtle tabular-nums" :items="$meta" />
+                                </span>
+                                @if ($going)
+                                    <x-aco.badge tone="solid">{{ __('In progress') }}</x-aco.badge>
+                                @elseif ($last)
+                                    <x-aco.badge><flux:icon.check variant="micro" class="size-3.5" />{{ __('Done') }}</x-aco.badge>
+                                @endif
+                            </a>
+                        @endif
+                    @endforeach
+                </div>
+            @endif
+        </section>
+    @endif
+
+    @if ($this->sessions->isNotEmpty() || $client->responsible?->whatsappUrl())
+        <section class="space-y-2.5" data-test="client-sessions">
+            <h2 class="eyebrow">{{ $trainer !== '' ? __('With :name', ['name' => $trainer]) : __('Next sessions') }}</h2>
+            @if ($this->sessions->isNotEmpty())
+                <x-aco.rows>
+                    @foreach ($this->sessions as $appointment)
+                        <x-aco.row wire:key="session-{{ $appointment->id }}">
+                            <x-slot:leading><x-aco.date-tile :date="$appointment->starts_at" /></x-slot:leading>
+                            <span class="tabular-nums">{{ $appointment->starts_at->format('H:i') }}–{{ $appointment->ends_at->format('H:i') }}</span>
+                            <x-slot:meta>
+                                <span class="first-letter:uppercase">{{ $appointment->starts_at->isToday() ? __('Today') : ($appointment->starts_at->isTomorrow() ? __('Tomorrow') : $appointment->starts_at->translatedFormat('l')) }}</span>
+                            </x-slot:meta>
                         </x-aco.row>
                     @endforeach
                 </x-aco.rows>
             @endif
-        </x-aco.section>
+            @if ($whatsapp = $client->responsible?->whatsappUrl())
+                <flux:button icon="chat-bubble-left-ellipsis" :href="$whatsapp" target="_blank" rel="noopener" class="w-full" data-test="client-trainer-whatsapp">{{ __('Talk to :trainer on WhatsApp', ['trainer' => $trainer]) }}</flux:button>
+            @endif
+        </section>
     @endif
 
-    @if ($this->sessions->isNotEmpty())
-        <x-aco.section :title="__('Next sessions')" data-test="client-sessions">
-            <x-aco.rows>
-                @foreach ($this->sessions as $appointment)
-                    <x-aco.row wire:key="session-{{ $appointment->id }}">
-                        <x-slot:leading><x-aco.date-tile :date="$appointment->starts_at" /></x-slot:leading>
-                        <span class="tabular-nums">{{ $appointment->starts_at->format('H:i') }}–{{ $appointment->ends_at->format('H:i') }}</span>
-                        <x-slot:meta>
-                            <span class="first-letter:uppercase">{{ $appointment->starts_at->isToday() ? __('Today') : ($appointment->starts_at->isTomorrow() ? __('Tomorrow') : $appointment->starts_at->translatedFormat('l')) }}</span>
-                        </x-slot:meta>
-                    </x-aco.row>
-                @endforeach
-            </x-aco.rows>
-        </x-aco.section>
+    @if ($cta)
+        <x-aco.dock fixed>
+            @if ($next)
+                <flux:button variant="primary" icon="play" :href="route('client.training')" wire:navigate class="min-h-14 w-full tracking-wide uppercase" data-test="client-continue">
+                    {{ __('Continue workout :label', ['label' => $letters[$next->id] ?? $next->label]) }}
+                </flux:button>
+            @else
+                <flux:button variant="primary" icon="play" wire:click="start({{ $cta->id }})" class="min-h-14 w-full tracking-wide uppercase" data-test="client-start">
+                    {{ __('Start workout :label', ['label' => $letters[$cta->id] ?? $cta->label]) }}
+                </flux:button>
+            @endif
+        </x-aco.dock>
     @endif
 </div>
