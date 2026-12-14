@@ -2,11 +2,11 @@
 
 namespace App\Jobs;
 
+use App\Actions\Users\Avatar;
 use App\Models\User;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class FetchAvatar implements ShouldQueue
@@ -17,7 +17,7 @@ class FetchAvatar implements ShouldQueue
 
     public function __construct(public User $user, public string $url) {}
 
-    public function handle(): void
+    public function handle(Avatar $avatar): void
     {
         $response = Http::timeout(10)->get(Str::of($this->url)->replaceMatches('/=s\d+-c$/', '=s256-c')->toString());
 
@@ -32,10 +32,6 @@ class FetchAvatar implements ShouldQueue
             return;
         }
 
-        $path = 'avatars/'.Str::ulid().'.'.$extension;
-
-        Storage::disk(User::AVATARS)->put($path, $response->body());
-
-        $this->user->forceFill(['avatar' => $path])->save();
+        $avatar->store($this->user, $response->body(), $extension);
     }
 }

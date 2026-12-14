@@ -118,6 +118,7 @@ aparece quando o conteúdo precisa dela.
 | `side-panel` | contexto ao lado (filtros, dados do aluno): coluna fixa ≥lg, gaveta abaixo |
 | `form-section` + `form-actions` | formulário longo em seções; ações no fim (fixas no celular) |
 | `steps` + `step` | formulário em passos: `steps` é o andamento ("Passo 2 de 5" e a barra), `step` é um passo (título, campos, Voltar, Cancelar ou `skip` ("Agora não"), Continuar ou o envio); ver Formulário em passos |
+| `avatar-input` | foto de perfil: avatar grande, "Trocar foto" e "Remover"; o navegador recorta o centro em quadrado de 256px (webp) antes de enviar para a propriedade `model` ([ADR-008](../ADR.md)) |
 | `new-password` | senha nova: "Sugerir uma senha" gera uma legível, mostra para copiar e leva o usuário (`username`) junto para o aparelho salvar; a página dispara `password-saved` quando a conta existe ([ADR-005](../ADR.md)) |
 | `confirm-dialog` | a confirmação do app (ver abaixo), renderizada uma vez pelo layout |
 | `timeline` + `timeline-item` | histórico (notas fortes, eventos vazados); `icons` + `icon` trocam o ponto por um círculo com o tipo do evento (notas e alterações do aluno) |

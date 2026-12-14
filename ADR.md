@@ -97,3 +97,18 @@ A conta nasce sem equipe. Na primeira entrada, `/onboarding` leva por quatro pas
 ### Consequências
 
 O progresso não se perde nem desincroniza: sair no meio, ativar o 2FA por outro caminho ou perder a equipe depois cai sempre no passo certo. As equipes pessoais que já existem continuam como estão (`is_personal`). Uma conta pode existir sem equipe, então tudo que supõe `currentTeam` fica atrás do `EnsureOnboarded`.
+
+## ADR-008: Foto de perfil recortada no navegador
+
+### Contexto
+
+A foto enviada pelo Perfil aparece como avatar pequeno em todo o app, e a de celular chega com vários MB e fora do quadrado. O servidor não tem GD nem Imagick, e nenhuma dependência instalada recorta ou reduz imagem.
+
+### Decisão
+
+`aco.avatar-input` e `js/aco/avatar-input.js`: o navegador lê a imagem com `createImageBitmap`, recorta o centro num canvas de 256×256 e envia um webp (png onde o navegador não gera webp) por `$wire.upload`. O servidor só aceita jpg, png ou webp de até 1 MB e 512×512 (`Users\Avatar` salva e apaga a anterior), o que barra quem tentar mandar o original sem passar pelo recorte.
+
+### Consequências
+
+Sem dependência nova e sem mexer no Dockerfile. O enquadramento é sempre o centro; ajustar a área fica para quando fizer falta. Imagem que o navegador não lê (HEIC fora do Safari) pede JPG, PNG ou WebP.
+
