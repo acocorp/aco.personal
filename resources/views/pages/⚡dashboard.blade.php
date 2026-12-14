@@ -468,10 +468,10 @@ new #[Title('Dashboard')] class extends Component {
 
                     @php
                         $more = array_filter([
-                            [$this->renewals->count(), route('clients.index', ['atencao' => 'renovar']), __('phases to renew')],
-                            [$this->counts['unassigned'], route('clients.index', ['atencao' => 'sem-responsavel']), __('clients without a responsible')],
-                            [$this->counts['withoutPhase'], route('clients.index', ['atencao' => 'sem-fase']), __('clients without a phase')],
-                            [$this->counts['absent'], route('clients.index', ['atencao' => 'ausentes']), __('absent clients')],
+                            [$this->renewals->count(), route('clients.index', ['atencao' => ['renovar']]), __('phases to renew')],
+                            [$this->counts['unassigned'], route('clients.index', ['atencao' => ['sem-responsavel']]), __('clients without a responsible')],
+                            [$this->counts['withoutPhase'], route('clients.index', ['atencao' => ['sem-fase']]), __('clients without a phase')],
+                            [$this->counts['absent'], route('clients.index', ['atencao' => ['ausentes']]), __('absent clients')],
                         ], fn (array $kind) => $kind[0] > $this::ATTENTION_LIMIT);
                     @endphp
                     @if ($more)

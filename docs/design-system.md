@@ -109,7 +109,9 @@ aparece quando o conteúdo precisa dela.
 | `progress`, `bars`, `sparkline` | andamento, contagens por período, tendência (série única, tinta neutra) |
 | `filter-chip` | filtro liga/desliga (botão, ou `as="checkbox"` para listas de valores); `as="radio"` para uma escolha entre opções que quebram linha (perfil inicial do aluno); `as="checkbox" choice` para várias escolhas de um campo de formulário, com a cara do rádio (objetivos do aluno, dias do treino); `icon` com `size="lg"` vira card com ícone e marca de escolhido (objetivos e lesão no cadastro pelo link) |
 | `chip` | valor aplicado removível (filtro ativo, tag, apelido) |
-| `search` | campo de busca da lista, atalho `/` opcional |
+| `search` | campo de busca, atalho `/` opcional. Com o slot `filters` vira a barra de filtros da lista: um campo só, com "Filtros" dentro abrindo um painel (o `[popover]` do `flux:dropdown`) feito de `filter-group`; `applied` põe dentro do campo um `chip` removível por filtro aplicado, `count` marca o número no botão, `clear` é a ação de "Limpar" e `result` o rótulo de "Ver N …", que fecha o painel. O estado padrão (Ativos, Todos) não vira ficha nem conta. Alunos, Tarefas e Cronogramas |
+| `filter-group` | grupo do painel de filtros: rótulo `eyebrow` e o controle (`segmented`, `filter-option`, `flux:select`, `flux:radio.group`) |
+| `filter-option` | caixa de um filtro no painel (`flux:checkbox`, repassa `wire:model` e `value`) com a contagem em âmbar à direita; várias dentro de um `flux:checkbox.group` |
 | `segmented` | uma escolha entre poucas (Flux radio segmented) |
 | `icon-button` | botão só de ícone, com rótulo e tooltip obrigatórios |
 | `tabs` + `tab-panel` | abas em pílula de um contexto (perfil do aluno), a atual em preto, estado no `#hash`; `live` deixa a contagem de uma aba seguir o evento `aco-tab-count` (some no zero) |

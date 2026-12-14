@@ -44,11 +44,28 @@ it('narrows to the clients that need attention, the lists the dashboard counts',
 
     expect($page->instance()->attentionCounts)->toBe(['renovar' => 1, 'sem-fase' => 1, 'ausentes' => 1, 'sem-responsavel' => 0]);
 
-    $page->set('attention', 'renovar')->assertSee('Renova')->assertDontSee('Sumido')
-        ->set('attention', 'sem-fase')->assertSee('Sem Fase')->assertDontSee('Renova')
-        ->set('attention', 'ausentes')->assertSee('Sumido')->assertDontSee('Sem Fase')
-        ->set('attention', 'nope')->assertSee(['Renova', 'Sem Fase', 'Sumido'])
-        ->call('clearFilters')->assertSet('attention', '');
+    $page->set('attention', ['renovar'])->assertSee('Renova')->assertDontSee('Sumido')
+        ->set('attention', ['sem-fase'])->assertSee('Sem Fase')->assertDontSee('Renova')
+        ->set('attention', ['ausentes'])->assertSee('Sumido')->assertDontSee('Sem Fase')
+        ->set('attention', ['renovar', 'ausentes'])->assertSee(['Renova', 'Sumido'])->assertDontSee('Sem Fase')
+        ->call('dropAttention', 'renovar')->assertSet('attention', ['ausentes'])->assertDontSee('Renova')
+        ->set('attention', ['nope'])->assertSee(['Renova', 'Sem Fase', 'Sumido'])
+        ->call('clearFilters')->assertSet('attention', []);
+});
+
+it('opens already narrowed from the dashboard links', function () {
+    listPhase(Client::factory()->assignedTo($this->owner)->create(['name' => 'Renova']), '2026-09-01');
+    Client::factory()->assignedTo($this->owner)->create(['name' => 'Sem Fase']);
+
+    Livewire::withQueryParams(['atencao' => ['renovar']])
+        ->test('pages::clients.index')
+        ->assertSet('attention', ['renovar'])
+        ->assertSee('Renova')
+        ->assertDontSee('Sem Fase');
+
+    Livewire::withQueryParams(['atencao' => 'renovar'])
+        ->test('pages::clients.index')
+        ->assertSee('Renova');
 });
 
 it('filters by personal for owners in a team of several personals', function () {

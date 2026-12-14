@@ -259,7 +259,7 @@ new class extends Component {
             <x-aco.alert tone="warning" :title="trans_choice(':count client without a responsible|:count clients without a responsible', $this->unassigned)" data-test="team-unassigned">
                 {{ __('Only you see them until someone is responsible for them.') }}
                 <x-slot:actions>
-                    <flux:button size="sm" :href="route('clients.index', ['atencao' => 'sem-responsavel'])" wire:navigate>{{ __('Assign') }}</flux:button>
+                    <flux:button size="sm" :href="route('clients.index', ['atencao' => ['sem-responsavel']])" wire:navigate>{{ __('Assign') }}</flux:button>
                 </x-slot:actions>
             </x-aco.alert>
         @endif
